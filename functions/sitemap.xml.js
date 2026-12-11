@@ -5,7 +5,7 @@
 
 import { neon } from '@neondatabase/serverless';
 
-const SITE = 'https://www.carvingdezine.com';
+const SITE = 'https://carvingdezine.com';
 
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -17,7 +17,7 @@ export async function onRequestGet(context) {
     const sql = neon(context.env.DATABASE_URL);
     const rows = await sql`select id, updated_at from projects order by updated_at desc`;
     projectUrls = rows.map((r) => ({
-      loc: `${SITE}/project.html?id=${encodeURIComponent(r.id)}`,
+      loc: `${SITE}/project?id=${encodeURIComponent(r.id)}`,   // the address pages are served at (project.html redirects here)
       lastmod: new Date(r.updated_at).toISOString().slice(0, 10),
     }));
   } catch (err) {
@@ -27,7 +27,9 @@ export async function onRequestGet(context) {
 
   const staticUrls = [
     { loc: `${SITE}/`, priority: '1.0' },
-    { loc: `${SITE}/work.html`, priority: '0.8' },
+    { loc: `${SITE}/work`, priority: '0.8' },
+    { loc: `${SITE}/brand-centre`, priority: '0.8' },
+    { loc: `${SITE}/samples/ux-audit-sample`, priority: '0.5' },
   ];
 
   const urlEntries = staticUrls

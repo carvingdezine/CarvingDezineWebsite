@@ -11,14 +11,15 @@
 <meta name="author" content="Tanvi Shah - Carving Dezine"/>
 <meta name="theme-color" content="#000000"/>
 <meta name="color-scheme" content="dark"/>
-<link rel="canonical" id="pj-canonical" href="https://www.carvingdezine.com/project.html"/>
+<meta name="description" content="A design project by Carving Dezine, the boutique design studio of Tanvi Shah: UX/UI, brand identity, print and interactive web."/>
+<link rel="canonical" id="pj-canonical" href="https://carvingdezine.com/work"/>
 <!-- OG - updated by JS per project -->
 <meta property="og:type" content="article"/>
 <meta property="og:site_name" content="Carving Dezine"/>
 <meta property="og:title" content="Project - Carving Dezine"/>
 <meta property="og:description" content="A project by Carving Dezine - boutique design studio by Tanvi Shah."/>
-<meta property="og:url" content="https://www.carvingdezine.com/project.html"/>
-<meta property="og:image" content="https://www.carvingdezine.com/og-image.jpg"/>
+<meta property="og:url" content="https://carvingdezine.com/work"/>
+<meta property="og:image" content="https://carvingdezine.com/og-image.jpg"/>
 <meta property="og:image:width" content="1200"/>
 <meta property="og:image:height" content="630"/>
 <meta property="og:locale" content="en_IN"/>
@@ -28,7 +29,7 @@
 <meta name="twitter:creator" content="@carvingdezine"/>
 <meta name="twitter:title" content="Project - Carving Dezine"/>
 <meta name="twitter:description" content="A project by Carving Dezine - boutique design studio by Tanvi Shah."/>
-<meta name="twitter:image" content="https://www.carvingdezine.com/og-image.jpg"/>
+<meta name="twitter:image" content="https://carvingdezine.com/og-image.jpg"/>
 <!-- Apple -->
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="Carving Dezine"/>
@@ -105,7 +106,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 /* Right panel content */
 .pj-cat{font-family:var(--m);font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--red);margin-bottom:16px;display:flex;align-items:center;gap:10px;}
 .pj-cat::before{content:'';display:block;width:20px;height:1px;background:var(--red);}
-.pj-title{font-size:clamp(20px,2.4vw,34px);font-weight:800;letter-spacing:-.025em;line-height:1.1;color:var(--white);margin-bottom:20px;}
+.pj-title{margin-top:0;font-size:clamp(20px,2.4vw,34px);font-weight:800;letter-spacing:-.025em;line-height:1.1;color:var(--white);margin-bottom:20px;}
 .pj-meta{display:flex;flex-direction:column;gap:7px;margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid var(--line);}
 .pj-meta-row{display:flex;align-items:baseline;gap:10px;font-family:var(--m);font-size:10px;letter-spacing:.12em;text-transform:uppercase;}
 .pj-meta-label{color:rgba(var(--white-rgb),.25);width:72px;flex-shrink:0;}
@@ -370,14 +371,15 @@ function renderPage(){
 
 function renderPjBody(pj,id,projects,coverImage,root){
   var catLabel=CMAP[pj.cat]||pj.cat||'Project';
-  var pjDesc=pj.body?pj.body.slice(0,160).replace(/\n/g,' '):(pj.desc||('A '+(CMAP[pj.cat]||pj.cat||'design')+' project by Carving Dezine.'));
-  // Update canonical
+  // same values the server puts in (functions/project.js): short description first, one clean canonical address
+  var pjDesc=String(pj.desc||pj.body||('A '+(CMAP[pj.cat]||pj.cat||'design')+' project by Carving Dezine.')).replace(/\s+/g,' ').trim().slice(0,160);
+  var pjUrl='https://carvingdezine.com/project?id='+encodeURIComponent(id);
   var canon=document.getElementById('pj-canonical');
-  if(canon)canon.href=window.location.href;
+  if(canon)canon.href=pjUrl;
   // OG
   setMeta('og:title',pj.title+' \u2014 Carving Dezine');
   setMeta('og:description',pjDesc);
-  setMeta('og:url',window.location.href);
+  setMeta('og:url',pjUrl);
   if(coverImage){setMeta('og:image',coverImage);setMeta('twitter:image',coverImage);}
   // Twitter
   setMeta('twitter:title',pj.title+' \u2014 Carving Dezine');
@@ -391,8 +393,8 @@ function renderPjBody(pj,id,projects,coverImage,root){
     "@context":"https://schema.org",
     "@type":"CreativeWork",
     "name":pj.title,
-    "creator":{"@type":"Person","name":"Tanvi Shah","url":"https://www.carvingdezine.com"},
-    "url":window.location.href,
+    "creator":{"@type":"Person","name":"Tanvi Shah","url":"https://carvingdezine.com/"},
+    "url":pjUrl,
     "description":pjDesc,
     "genre":catLabel
   };
@@ -513,7 +515,7 @@ function renderPjBody(pj,id,projects,coverImage,root){
     +'<div class="pj-right">'
       +'<div class="pj-progress"><div class="pj-progress-bar" id="pj-prog"></div></div>'
       +'<div class="pj-cat">'+catLabel+'</div>'
-      +'<div class="pj-title">'+esc(pj.title)+'</div>'
+      +'<h1 class="pj-title">'+esc(pj.title)+'</h1>'
       +'<div class="pj-meta">'+metaH+'</div>'
       +descH
       +'<div class="pj-actions">'+shareH+extH+'</div>'
