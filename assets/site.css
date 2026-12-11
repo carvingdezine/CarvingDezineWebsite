@@ -51,20 +51,18 @@ html.cd-dim #bg-nodes,#bg-nodes[data-dim]{opacity:.42}
 .cd-btn-primary:hover{background:var(--red-dark)}
 .cd-btn-outline{border-color:var(--t-20);color:var(--white)}
 .cd-btn-outline:hover{border-color:var(--white);background:var(--t-08)}
-.cd-btn-ghost{padding:14px 0;border:0;border-bottom:1px solid var(--red);color:var(--white)}
-.cd-btn-ghost:hover{color:var(--red)}
+
 .light .cd-btn-outline,.red .cd-btn-outline{border-color:rgba(0,0,0,.35);color:#000}
 .light .cd-btn-outline:hover{border-color:#000;background:rgba(0,0,0,.06)}
-.light .cd-btn-ghost{color:#000}
+
 .red .cd-btn-primary{background:#000;color:#fff}
 .red .cd-btn-primary:hover{background:#fff;color:#000}
 /* tags */
 .cd-tag{display:inline-block;padding:5px 14px;font-family:var(--m);font-size:10px;letter-spacing:.2em;text-transform:uppercase}
 .cd-tag-red{background:var(--red);color:#fff}
-.cd-tag-outline{border:1px solid var(--t-20);color:var(--t-72)}
+
 /* card: grey-900 surface + 3px red bar */
-.cd-card{background:var(--grey-900);padding:var(--s6);border:1px solid var(--t-04);position:relative}
-.cd-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--red)}
+
 /* label: mono, caps, wide tracking, red dash */
 .cd-label{font-family:var(--m);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--t-72);display:flex;align-items:center;gap:var(--s3)}
 .cd-label::before{content:"";width:var(--s6);height:2px;background:var(--red);flex:none}
@@ -72,9 +70,9 @@ html.cd-dim #bg-nodes,#bg-nodes[data-dim]{opacity:.42}
 .red .cd-label::before{background:#000}
 /* titles: ONE rule everywhere — white/black text, the key word in red (white on a red panel) */
 .cd-h{font-weight:700;line-height:1.02;letter-spacing:0}
-.cd-h em,.cd-display em,.cd-h1 em{font-style:normal;color:var(--red)}
+.cd-h em,.cd-display em{font-style:normal;color:var(--red)}
 .red .cd-h em{color:#000}
-.cd-h1{font-weight:800;letter-spacing:-.03em;text-transform:uppercase;line-height:.95}
+
 .cd-display{font-weight:900;letter-spacing:-.04em;text-transform:uppercase;line-height:.88}
 
 /* ---------- header ---------- */
@@ -147,9 +145,9 @@ footer.cd-ft{display:block;margin:0;padding:var(--s9) var(--pad) var(--s6);borde
 @media(max-width:620px){#wa{right:var(--s4);bottom:var(--s4);width:48px;height:48px}#wa-panel{right:var(--s4);bottom:76px}}
 
 /* ---------- three-colour guard for older page components (status/category tags) ---------- */
-.pc-tag,.pc-tags-ov span{background:transparent!important;color:rgba(255,255,255,.85)!important;border-color:rgba(255,255,255,.32)!important}
+.pc-tags-ov span{background:transparent!important;color:rgba(255,255,255,.85)!important;border-color:rgba(255,255,255,.32)!important}
 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* ALL TITLES IN CAPITALS (headings only; body text and questions stay sentence case) */
-h1,h2,h3,.cd-h,.cd-h1,.pj-title,.wk-title,.rp-body h2,.cd-ft-brand p{text-transform:uppercase}
+h1,h2,h3,.cd-h,.pj-title,.wk-title,.rp-body h2,.cd-ft-brand p{text-transform:uppercase}
