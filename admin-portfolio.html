@@ -2295,9 +2295,13 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
               <div style="font-family:var(--m);font-size:9px;letter-spacing:.14em;color:rgba(var(--white-rgb),.35);margin-bottom:8px;line-height:1.7">
                 Type the filename or path relative to your website root.<br/>
                 e.g. <strong style="color:rgba(var(--white-rgb),.55)">images/cover.jpg</strong> or <strong style="color:rgba(var(--white-rgb),.55)">projects/brandpot/cover.jpg</strong><br/>
-                Upload the file to the same folder on your server first.
+                Or click <strong style="color:rgba(var(--white-rgb),.55)">Choose from images/ folder</strong> and pick the file - the path fills in for you.
               </div>
-              <input class="adm-in" id="ap-path" placeholder="images/my-project-cover.jpg"/>
+              <input type="file" id="ap-path-file" accept="image/*" style="display:none"/>
+              <div style="display:flex;gap:8px;align-items:stretch;">
+                <input class="adm-in" id="ap-path" placeholder="images/my-project-cover.jpg" style="flex:1"/>
+                <button type="button" class="gi-add-btn" style="flex:0 0 auto;margin-top:0" onclick="document.getElementById('ap-path-file').click()">Choose from images/ folder</button>
+              </div>
               <img id="prev-path" class="img-prev" alt="Preview"/ loading="lazy">
             </div>
           </div>
@@ -2308,9 +2312,11 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
             <label class="adm-l">Gallery Images <span style="color:rgba(var(--white-rgb),.28);font-size:9px">(up to 20 · shown on project page)</span></label>
             <div class="gi-list" id="gi-list"></div>
             <input type="file" class="gi-add-input" id="gi-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" multiple/>
+            <input type="file" class="gi-add-input" id="gi-pick" accept="image/*,video/mp4,video/webm" multiple/>
             <div style="display:flex;gap:8px;margin-top:4px;">
               <button class="gi-add-btn" style="flex:1" onclick="document.getElementById('gi-file').click()">+ Upload Images</button>
-              <button class="gi-add-btn" style="flex:1" onclick="giAddPath()">+ Local Path</button>
+              <button class="gi-add-btn" style="flex:1" onclick="document.getElementById('gi-pick').click()" title="Pick files already in your website's images/ folder - paths fill in automatically, nothing is uploaded">+ From images/ folder</button>
+              <button class="gi-add-btn" style="flex:1" onclick="giAddPath()">+ Path / YouTube</button>
               <button class="gi-add-btn" style="flex:0 0 auto;border-color:rgba(255,60,60,.4);color:rgba(255,120,120,.85)" onclick="giDelAll()" title="Remove every gallery image from this project">Delete All</button>
             </div>
             <div id="gi-upload-hint" style="display:none;font-family:var(--m);font-size:9px;letter-spacing:.12em;color:rgba(255,165,0,.8);margin-top:8px;line-height:1.7;"></div>
@@ -4039,7 +4045,7 @@ function renderGiList(){
       +'<span class="gi-drag" title="Drag to reorder">☰</span>'
       +(img.type==='video'?'<div class="gi-thumb" style="background:var(--g3);display:flex;align-items:center;justify-content:center;color:rgba(var(--white-rgb),.3);font-size:18px;">-</div>':'<img class="gi-thumb" src="'+img.url+'" alt="img '+(i+1)+'" loading="lazy" onerror="this.style.opacity=0.2"/>')
       +'<div class="gi-info">'
-        +'<div class="gi-name">Image '+(i+1)+'</div>'
+        +'<div class="gi-name" title="'+esc2(img.url)+'">'+(i+1)+' · '+esc2(img.url)+'</div>'
         +'<div class="gi-layout">'
           +'<button class="'+(img.layout==='full'?'on':'')+'" data-i="'+i+'" data-layout="full" onclick="giSetLayout(this)">Full Width</button>'
           +'<button class="'+(img.layout==='side'?'on':'')+'" data-i="'+i+'" data-layout="side" onclick="giSetLayout(this)">Side by Side</button>'
@@ -4129,6 +4135,20 @@ document.getElementById('gi-file').addEventListener('change',function(e){
   var names=files.slice(0,remaining).map(function(f){return f.name;}).join(', ');
   var hint=document.getElementById('gi-upload-hint');
   if(hint){hint.textContent='Selected: '+names+' - these files will upload to GitHub automatically when you save the project.';hint.style.display='block';}
+  e.target.value='';
+});
+
+// Pick files that already live in the site's images/ folder: keep the exact filename, upload nothing
+function localAssetPath(file){return 'images/'+file.name;}
+document.getElementById('gi-pick').addEventListener('change',function(e){
+  var files=Array.from(e.target.files);
+  var remaining=20-_giImages.length;
+  if(files.length>remaining)alert('Maximum 20 items - only the first '+remaining+' were added.');
+  files.slice(0,remaining).forEach(function(file){
+    var isVideo=file.type.startsWith('video/')||/\.(mp4|webm|mov)$/i.test(file.name);
+    _giImages.push({url:localAssetPath(file),layout:'full',gap:false,type:isVideo?'video':'image'});
+  });
+  renderGiList();
   e.target.value='';
 });
 
@@ -4594,6 +4614,14 @@ document.getElementById('ap-path').addEventListener('input',function(){
   var v=this.value.trim(),p=document.getElementById('prev-path');
   if(v){p.src=v;p.classList.add('show');p.onerror=function(){p.classList.remove('show');};}
   else{p.classList.remove('show');}
+});
+
+document.getElementById('ap-path-file').addEventListener('change',function(){
+  var file=this.files[0];if(!file)return;
+  var inp=document.getElementById('ap-path');
+  inp.value=localAssetPath(file);
+  inp.dispatchEvent(new Event('input'));
+  this.value='';
 });
 
 // file upload
