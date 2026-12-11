@@ -3381,6 +3381,14 @@ function getProjectCover(p){
   return first?first.url:'';
 }
 
+/* a bare filename like "cover.jpg" has no folder, so the site serves a page instead of the picture: put it in images/ */
+function fixAssetPath(u){
+  u=String(u||'').trim();
+  if(!u||u.indexOf('/')!==-1||u.indexOf(':')!==-1)return u;
+  return /\.(jpe?g|png|webp|gif|svg|avif|mp4|webm|mov)$/i.test(u)?'images/'+u:u;
+}
+function fixGalleryPaths(list){return (list||[]).map(function(it){return it&&it.url?Object.assign({},it,{url:fixAssetPath(it.url)}):it})}
+
 function sanitizeAssetName(name){
   return String(name||'file').replace(/[^a-zA-Z0-9._-]/g,'-').toLowerCase();
 }
@@ -4081,7 +4089,7 @@ function giAddPath(){
   var path=prompt('File path or YouTube URL (e.g. images/slide.jpg, videos/demo.mp4, https://youtu.be/abc123):');
   if(!path||!path.trim())return;
   if(_giImages.length>=20){alert('Maximum 20 items.');return;}
-  var p=path.trim();
+  var p=fixAssetPath(path.trim());
   var isYT=p.indexOf('youtube.com')!==-1||p.indexOf('youtu.be/')!==-1;
   var isVideo=!isYT&&/.(mp4|webm|mov)$/i.test(p);
   var type=isYT?'youtube':isVideo?'video':'image';
@@ -4691,7 +4699,7 @@ function loadEdit(id){
   document.getElementById('ap-url').value='';
   document.getElementById('ap-path').value='';
   // Cover image
-  var cover=getProjectCover(p);
+  var cover=fixAssetPath(getProjectCover(p));
   if(cover){
     var isBase64=cover.startsWith('data:');
     var isLocal=cover&&!cover.startsWith('http')&&!cover.startsWith('data:');
@@ -4708,7 +4716,7 @@ function loadEdit(id){
   // Tags
   setSelectedTags(p.tags||[]);
   // Gallery images
-  _giImages=(p.images||[]).slice();
+  _giImages=fixGalleryPaths(p.images);
   renderGiList();
   // Update button label
   document.getElementById('ap-save').textContent='Update Project';
@@ -4937,6 +4945,8 @@ document.getElementById('ap-save').addEventListener('click',function(){
   }else{
     imgSrc=document.getElementById('ap-url').value.trim();
   }
+  imgSrc=fixAssetPath(imgSrc);
+  _giImages=fixGalleryPaths(_giImages);
   if(!imgSrc)imgSrc=getProjectCover({images:_giImages});
 
   var pendingUploads=collectPendingAssetUploads(imgSrc);
