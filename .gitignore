@@ -4,3 +4,9 @@
 !.dev.vars.example
 .env*
 !.env.example
+
+# local notes and archives - not part of the website (everything in this repo is served publicly)
+*.zip
+START-HERE.txt
+website/
+images/New Text Document.txt

@@ -137,6 +137,10 @@ html.light-mode .theme-toggle .tt-sun{display:block}
 .pj-meta-val{color:rgba(var(--white-rgb),.65);}
 .pj-desc-text{font-size:14px;font-weight:300;line-height:1.9;color:rgba(var(--white-rgb),.6);flex:1;overflow-y:auto;scrollbar-width:none;white-space:pre-wrap;margin-bottom:24px;}
 .pj-desc-text::-webkit-scrollbar{display:none;}
+/* body: takes the remaining space and shows a thin scrollbar so it is clear there is more to read */
+.pj-desc-text:not(.pj-desc-short){min-height:120px;scrollbar-width:thin;scrollbar-color:rgba(var(--white-rgb),.25) transparent;padding-right:10px;}
+.pj-desc-text:not(.pj-desc-short)::-webkit-scrollbar{display:block;width:4px;}
+.pj-desc-text:not(.pj-desc-short)::-webkit-scrollbar-thumb{background:rgba(var(--white-rgb),.25);border-radius:4px;}
 .pj-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:20px;border-top:1px solid var(--line);margin-top:auto;}
 
 /* Share */
@@ -492,7 +496,7 @@ function renderPjBody(pj,id,projects,coverImage,root){
   metaH+='<div class="pj-meta-row"><span class="pj-meta-label">Category</span><span class="pj-meta-val">'+catLabel+'</span></div>';
 
   var descH='';
-  if(pj.desc)descH+='<div class="pj-desc-text pj-desc-short">'+esc(pj.desc)+'</div>';
+  // the short description (pj.desc) is shown only on the project thumbnails, not here
   if(pj.body)descH+='<div class="pj-desc-text">'+esc(pj.body)+'</div>';
 
   var shareH='<button class="pj-share-btn" onclick="togglePjShare(this)">'
