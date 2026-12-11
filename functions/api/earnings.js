@@ -3,7 +3,7 @@
 // Same auth as the other functions:  Authorization: Bearer <ADMIN_KEY>
 // Same settings as the other functions: DATABASE_URL and ADMIN_KEY (Cloudflare Pages > Settings > Variables).
 //
-//   GET   /api/earnings   -> { projects, payments, meta }
+//   GET   /api/earnings   -> { projects, payments, meta }   (rows with payout=true are money paid to freelancers)
 //   POST  { projects, payments, meta }  -> replaces everything with the new import
 //
 // The three tables are created automatically on the first import, so there is no SQL step.
@@ -44,6 +44,9 @@ async function ensureTables(sql) {
     amount_inr NUMERIC NOT NULL, date_label TEXT, matched BOOLEAN NOT NULL DEFAULT false
   )`;
   await sql`CREATE TABLE IF NOT EXISTS earn_meta (key TEXT PRIMARY KEY, value JSONB NOT NULL)`;
+  // "payout" = money paid TO a freelancer (Project Source "Freelancer"), kept apart from income
+  await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS payout BOOLEAN NOT NULL DEFAULT false`;
+  await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS payout BOOLEAN NOT NULL DEFAULT false`;
 }
 
 export async function onRequest(context) {
@@ -55,11 +58,12 @@ export async function onRequest(context) {
     if (request.method === 'GET') {
       let projects = [], payments = [], meta = null;
       try {
+        await ensureTables(sql);
         projects = await sql`SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
-                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag
+                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout
                              FROM earn_projects ORDER BY num DESC`;
-        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, date_label, matched
+        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, date_label, matched, payout
                              FROM earn_payments ORDER BY year DESC, id`;
         const m = await sql`SELECT value FROM earn_meta WHERE key = 'import'`;
         meta = m.length ? m[0].value : null;
@@ -84,17 +88,17 @@ export async function onRequest(context) {
         sql`DELETE FROM earn_projects`,
         sql`DELETE FROM earn_payments`,
         sql`INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                       mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag)
+                                       mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout)
             SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                   mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, COALESCE(counted, false), flag
+                   mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, COALESCE(counted, false), flag, COALESCE(payout, false)
             FROM json_to_recordset(${P}::json) AS x(
               num integer, status text, name text, scope text, client text, country text, source text,
               start_label text, start_year integer, end_label text, mode text, pay_status text, currency text,
-              received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text)`,
-        sql`INSERT INTO earn_payments (year, project, client, amount_inr, date_label, matched)
-            SELECT year, project, client, amount_inr, date_label, COALESCE(matched, false)
+              received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean)`,
+        sql`INSERT INTO earn_payments (year, project, client, amount_inr, date_label, matched, payout)
+            SELECT year, project, client, amount_inr, date_label, COALESCE(matched, false), COALESCE(payout, false)
             FROM json_to_recordset(${Y}::json) AS x(
-              year integer, project text, client text, amount_inr numeric, date_label text, matched boolean)`,
+              year integer, project text, client text, amount_inr numeric, date_label text, matched boolean, payout boolean)`,
         sql`INSERT INTO earn_meta (key, value) VALUES ('import', ${M}::jsonb)
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       ]);
