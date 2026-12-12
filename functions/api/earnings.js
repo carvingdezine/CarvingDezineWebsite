@@ -57,6 +57,9 @@ async function ensureTables(sql) {
   // each payment belongs to a project (by its #), and may be in any currency
   await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS project_num INTEGER`;
   await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'INR'`;
+  // TDS an Indian client deducted before paying (the amount received is after TDS)
+  await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS tds NUMERIC`;
+  await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS tds NUMERIC`;
 }
 
 // ---- single-row edits ----
@@ -73,7 +76,7 @@ function cleanProject(p) {
     source: str(p.source, 80), start_label: str(p.start_label, 40) || (year ? String(year) : ''), start_year: year && year > 1990 && year < 2100 ? year : null,
     end_label: str(p.end_label, 40), mode: str(p.mode, 80), pay_status: str(p.pay_status, 60),
     currency: CURRENCIES.indexOf(p.currency) > -1 ? p.currency : null,
-    received: num(p.received), cost: num(p.cost), payout: !!p.payout,
+    received: num(p.received), cost: num(p.cost), payout: !!p.payout, tds: num(p.tds),
     // count "Amount received" as income (when Paid)? No for projects whose money is recorded as dated payments
     counted: p.counted !== false && p.counted !== 'no',
   };
@@ -91,17 +94,17 @@ async function editOne(sql, body) {
     // amounts typed in the admin replace the spreadsheet's raw text, so the "as written" columns follow the numbers
     const rows = await sql`
       INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout)
+                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds)
       VALUES (${p.num}, ${p.status}, ${p.name}, ${p.scope}, ${p.client}, ${p.country}, ${p.source}, ${p.start_label}, ${p.start_year},
               ${p.end_label}, ${p.mode}, ${p.pay_status}, ${p.currency}, ${p.received}, ${p.cost},
-              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout})
+              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds})
       ON CONFLICT (num) DO UPDATE SET status = EXCLUDED.status, name = EXCLUDED.name, scope = EXCLUDED.scope, client = EXCLUDED.client,
         country = EXCLUDED.country, source = EXCLUDED.source, start_label = EXCLUDED.start_label, start_year = EXCLUDED.start_year,
         end_label = EXCLUDED.end_label, mode = EXCLUDED.mode, pay_status = EXCLUDED.pay_status, currency = EXCLUDED.currency,
         received = EXCLUDED.received, cost = EXCLUDED.cost, recv_raw = EXCLUDED.recv_raw, cost_raw = EXCLUDED.cost_raw,
-        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout
+        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds
       RETURNING num, status, name, scope, client, country, source, start_label, start_year, end_label, mode, pay_status, currency,
-        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout`;
+        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds`;
     // keep the project's payments labelled with its current name, client and payout flag
     await sql`UPDATE earn_payments SET project = ${p.name}, client = ${p.client}, payout = ${p.payout}, matched = true WHERE project_num = ${p.num}`;
     return json({ ok: true, project: rows[0] });
@@ -119,21 +122,22 @@ async function editOne(sql, body) {
     const x = body.payment || {};
     const id = int(x.id), pn = int(x.project_num), year = int(x.year), amount = num(x.amount);
     const cur = CURRENCIES.indexOf(x.currency) > -1 ? x.currency : 'INR';
+    const tds = num(x.tds);
     if (pn == null || year == null || year < 1990 || year > 2100 || amount == null) return json({ error: 'A payment needs a project, a year and an amount.' }, 400);
     const pr = await sql`SELECT name, client, payout FROM earn_projects WHERE num = ${pn}`;
     if (!pr.length) return json({ error: 'That project no longer exists.' }, 404);
     const sel = (rows) => json({ ok: true, payment: rows[0] });
     if (id == null) {
       return sel(await sql`
-        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num)
-        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn})
-        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num`);
+        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, tds)
+        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn}, ${tds})
+        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds`);
     }
     const rows = await sql`
       UPDATE earn_payments SET year = ${year}, amount_inr = ${amount}, currency = ${cur}, date_label = ${str(x.date_label, 40)},
-        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true
+        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true, tds = ${tds}
       WHERE id = ${id}
-      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num`;
+      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds`;
     if (!rows.length) return json({ error: 'That payment no longer exists.' }, 404);
     return sel(rows);
   }
@@ -172,9 +176,9 @@ export async function onRequest(context) {
         await ensureTables(sql);
         projects = await sql`SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
-                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout
+                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds
                              FROM earn_projects ORDER BY num DESC`;
-        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num
+        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds
                              FROM earn_payments ORDER BY year DESC, id`;
         const m = await sql`SELECT value FROM earn_meta WHERE key = 'import'`;
         meta = m.length ? m[0].value : null;

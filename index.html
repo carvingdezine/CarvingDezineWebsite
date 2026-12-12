@@ -142,7 +142,16 @@ h1 .ln:nth-child(3)>span{animation-delay:.24s}
 
 /* testimonials (from the admin, via /api/testimonials) */
 #testimonials[hidden]{display:none}
-.tm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:clamp(32px,4vw,56px)}
+.tm-grid{--gap:clamp(16px,2vw,28px);--per:3;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - var(--gap)*(var(--per) - 1))/var(--per));gap:var(--gap);margin-top:clamp(32px,4vw,56px);overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;overscroll-behavior-x:contain}
+.tm-grid::-webkit-scrollbar{display:none}
+.tm-grid .tm{scroll-snap-align:start}
+.tm-nav{display:flex;gap:8px}
+.tm-nav button{width:48px;height:48px;display:grid;place-items:center;background:none;border:1.5px solid var(--t-20);color:#fff;cursor:pointer;transition:background .2s,border-color .2s}
+.tm-nav button:hover:not(:disabled){background:var(--red);border-color:var(--red)}
+.tm-nav button:disabled{opacity:.3;cursor:default}
+.tm-nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tm-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.tm-count{font-family:var(--m);font-size:11px;letter-spacing:.16em;color:var(--t-72);min-width:52px;text-align:center}
 .tm{margin:0;display:flex;flex-direction:column;gap:var(--s5);padding:var(--s6) 0 0;border-top:2px solid var(--red)}
 .tm[hidden]{display:none}
 .tm::before{content:"\201C";font-size:64px;line-height:.6;color:var(--red);font-weight:800;height:28px}
@@ -157,8 +166,8 @@ h1 .ln:nth-child(3)>span{animation-delay:.24s}
 .tm-sort button[aria-pressed=true]{background:#fff;color:#000}
 .tm-work{align-self:flex-start;font-family:var(--m);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#fff;border:1px solid var(--red);padding:6px 9px;line-height:1.3}
 .tm figcaption .tm-meta{color:#fff}
-@media(max-width:980px){.tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.tm-grid{grid-template-columns:1fr}}
+@media(max-width:980px){.tm-grid{--per:2}}
+@media(max-width:640px){.tm-grid{--per:1}}
 
 /* ---- home visuals ---- */
 .sv-ill{flex:none;width:min(240px,62%);height:auto;margin-bottom:auto;position:relative;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
@@ -591,9 +600,10 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
 <!-- TESTIMONIALS: added in the admin (Portfolio > Testimonials); stays hidden until there is at least one -->
 <section id="testimonials" hidden aria-labelledby="tm-h">
   <div class="tm-head"><div class="rv"><div class="cd-label">Kind words</div><h2 class="cd-h" id="tm-h">What clients <em>say</em>.</h2></div>
-  <div class="tm-sort rv" role="group" aria-label="Sort testimonials"><button type="button" data-sort="new" aria-pressed="true">Newest first</button><button type="button" data-sort="old" aria-pressed="false">Oldest first</button></div></div>
-  <div class="tm-grid" id="tm-grid"></div>
-  <button class="cd-btn tm-more" id="tm-more" type="button" hidden>Show more</button>
+  <div class="tm-ctl rv"><div class="tm-sort" role="group" aria-label="Sort testimonials"><button type="button" data-sort="new" aria-pressed="true">Newest first</button><button type="button" data-sort="old" aria-pressed="false">Oldest first</button></div>
+  <div class="tm-nav"><button type="button" id="tm-prev" aria-label="Previous testimonials"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><span class="tm-count" id="tm-count" aria-live="polite"></span><button type="button" id="tm-next" aria-label="Next testimonials"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div></div>
+  <div class="tm-grid" id="tm-grid" tabindex="0" aria-label="Testimonials, scroll sideways or use the arrows"></div>
+  
 </section>
 
 <!-- FAQ -->
@@ -742,22 +752,31 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
       if(c&&c.length)render(c,false);else render(FALLBACK,true);
     });
 
-  /* testimonials: read from /api/testimonials; the section stays hidden if there are none or it cannot load.
-     Sorted by year (newest or oldest first); ones without a year go last. */
+  /* testimonials: a carousel (3 at once on desktop, 2 on tablets, 1 on phones) with arrows.
+     Sorted by year, newest or oldest first; ones without a year go last. Hidden if there are none. */
   (function(){
-    var sec=$('#testimonials'),grid=$('#tm-grid'),more=$('#tm-more'),SHOW=6,L=[],ORDER='new',open=false;if(!sec||!grid)return;
-    function fig(t,i){var by=[t.role,t.company].filter(Boolean).join(', '),meta=[t.country,t.year].filter(Boolean).join(' · ');
-      return '<figure class="tm rv in"'+(!open&&i>=SHOW?' hidden':'')+'>'+(t.work?'<span class="tm-work">'+esc(t.work)+'</span>':'')+'<blockquote>'+esc(t.quote)+'</blockquote><figcaption><b>'+esc(t.name)+'</b>'+(by?'<span>'+esc(by)+'</span>':'')+(meta?'<span class="tm-meta">'+esc(meta)+'</span>':'')+(t.platform?'<span>via '+esc(t.platform)+'</span>':'')+'</figcaption></figure>'}
+    var sec=$('#testimonials'),grid=$('#tm-grid'),prev=$('#tm-prev'),next=$('#tm-next'),cnt=$('#tm-count'),L=[],ORDER='new';if(!sec||!grid)return;
+    function fig(t){var by=[t.role,t.company].filter(Boolean).join(', '),meta=[t.country,t.year].filter(Boolean).join(' · ');
+      return '<figure class="tm">'+(t.work?'<span class="tm-work">'+esc(t.work)+'</span>':'')+'<blockquote>'+esc(t.quote)+'</blockquote><figcaption><b>'+esc(t.name)+'</b>'+(by?'<span>'+esc(by)+'</span>':'')+(meta?'<span class="tm-meta">'+esc(meta)+'</span>':'')+(t.platform?'<span>via '+esc(t.platform)+'</span>':'')+'</figcaption></figure>'}
     function sorted(){return L.map(function(t,i){return {t:t,i:i}}).sort(function(a,b){var ya=a.t.year||0,yb=b.t.year||0;if(!ya!==!yb)return ya?-1:1;return (ORDER==='new'?yb-ya:ya-yb)||a.i-b.i}).map(function(x){return x.t})}
-    function draw(){var l=sorted();grid.innerHTML=l.map(fig).join('');more.hidden=open||l.length<=SHOW;more.textContent='Show all '+l.length;
+    function step(){var c=grid.firstElementChild;return c?c.getBoundingClientRect().width+parseFloat(getComputedStyle(grid).columnGap||0):grid.clientWidth}
+    function per(){return Math.max(1,Math.round(grid.clientWidth/step()))}
+    function upd(){var n=grid.children.length,st=step(),first=Math.round(grid.scrollLeft/st),p=per();
+      prev.disabled=grid.scrollLeft<4;next.disabled=grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-4;
+      cnt.textContent=n?(first+1)+(p>1?'–'+Math.min(n,first+p):'')+' / '+n:'';
+      $('.tm-nav').style.display=n>p?'':'none'}
+    function draw(){grid.innerHTML=sorted().map(fig).join('');grid.scrollLeft=0;upd();
       $$('.tm-sort button').forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-sort')===ORDER)})}
     $$('.tm-sort button').forEach(function(b){b.addEventListener('click',function(){ORDER=b.getAttribute('data-sort');draw()})});
-    more.addEventListener('click',function(){open=true;draw()});
+    prev.addEventListener('click',function(){grid.scrollBy({left:-step()*per(),behavior:'smooth'})});
+    next.addEventListener('click',function(){grid.scrollBy({left:step()*per(),behavior:'smooth'})});
+    grid.addEventListener('keydown',function(e){if(e.key==='ArrowRight'){e.preventDefault();next.click()}if(e.key==='ArrowLeft'){e.preventDefault();prev.click()}});
+    var tmr;grid.addEventListener('scroll',function(){clearTimeout(tmr);tmr=setTimeout(upd,60)},{passive:true});addEventListener('resize',upd);
     getJSON('/api/testimonials')
       .catch(function(){return offline?getJSON('https://carvingdezine.com/api/testimonials'):Promise.reject()})
       .then(function(d){L=((d&&d.testimonials)||[]).filter(function(t){return t&&t.quote&&t.name});if(!L.length)return;
-        sec.hidden=false;var any=L.some(function(t){return t.year});var so=$('.tm-sort');if(so)so.hidden=!any;draw();
-        $$('.rv:not(.in)',sec).forEach(function(el){setTimeout(function(){el.classList.add('in')},60)});
+        sec.hidden=false;var so=$('.tm-sort');if(so)so.hidden=!L.some(function(t){return t.year});draw();
+        $$('.rv:not(.in)',sec).forEach(function(el){setTimeout(function(){el.classList.add('in')},60)});setTimeout(upd,300);
       }).catch(function(){});
   })();
 
