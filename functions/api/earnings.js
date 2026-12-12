@@ -9,6 +9,8 @@
 //   PATCH { op: 'delete-project', num }               -> deletes the project and its payments
 //   PATCH { op: 'save-payment',   payment: {...} }   -> add (no id) or update one dated payment, returns it
 //   PATCH { op: 'delete-payment', id }                -> deletes one payment
+//   PATCH { op: 'rename-client', names: [...], to, freelancer } -> merges duplicate spellings of one client
+//         (or one freelancer: payouts only) into a single name, on their projects and payments
 // After the first import the database is the master copy: everything can be edited in the admin.
 //
 // The three tables are created automatically on the first import, so there is no SQL step.
@@ -140,6 +142,20 @@ async function editOne(sql, body) {
     if (id == null) return json({ error: 'Which payment?' }, 400);
     await sql`DELETE FROM earn_payments WHERE id = ${id}`;
     return json({ ok: true });
+  }
+  if (op === 'rename-client') {
+    const names = (Array.isArray(body.names) ? body.names : []).map((n) => str(n, 200)).filter(Boolean).slice(0, 100);
+    const to = str(body.to, 200), fr = !!body.freelancer;
+    if (!names.length || !to) return json({ error: 'Which names, and what to call them?' }, 400);
+    // only the same kind of row: a client merge never touches freelancer payouts, and the other way round
+    const rows = await sql`
+      UPDATE earn_projects SET client = ${to}
+      WHERE client = ANY(${names})
+        AND (payout OR lower(coalesce(source, '')) IN ('freelancer', 'freelancers')) = ${fr}
+      RETURNING num`;
+    const nums = rows.map((r) => r.num);
+    if (nums.length) await sql`UPDATE earn_payments SET client = ${to} WHERE project_num = ANY(${nums})`;
+    return json({ ok: true, projects: nums.length, nums });
   }
   return json({ error: 'Unknown edit' }, 400);
 }

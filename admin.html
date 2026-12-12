@@ -428,7 +428,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
       <!-- CLIENTS -->
       <section class="page" id="page-clients">
-        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Clients</h1><div class="row"><input class="input" id="clientSearch" placeholder="Search clients" style="width:220px"/><button class="btn btn--primary" id="clientAdd" type="button"></button></div></div><p class="lead">Everyone you work with, with their quotes, invoices, files and tasks in one place.</p></div>
+        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Clients</h1><div class="row"><input class="input" id="clientSearch" placeholder="Search clients" style="width:220px"/><button class="btn" id="clientDupes" type="button">Find duplicates</button><button class="btn btn--primary" id="clientAdd" type="button"></button></div></div><p class="lead">Everyone you work with, with their quotes, invoices, files and tasks in one place.</p></div>
         <div class="seg block" id="clientSeg"><button data-f="all" class="on">All clients</button><button data-f="Active">Active</button><button data-f="Prospect">Prospect</button><button data-f="Past">Past</button><button data-f="freelancer">Freelancers</button></div>
         <div id="clientList"></div>
       </section>
@@ -997,6 +997,7 @@ function clientDrawer(id){
   var docs=S.docs.filter(function(d){return d.clientId===id}),tasks=S.tasks.filter(function(t){return t.clientId===id&&!t.done}),files=S.files.filter(function(f){return f.clientId===id}),leads=S.leads.filter(function(l){return l.email&&l.email===c.email||l.name===c.name});
   var h='<div class="grid g2" style="margin-bottom:var(--sp-5)"><div><div class="label">Contact</div><p class="strong">'+esc(c.name)+(c.company?' · '+esc(c.company):'')+'</p><p class="muted">'+(c.email?'<a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'')+(c.phone?' · '+esc(c.phone):'')+'</p></div><div><div class="label">Region</div><p class="strong">'+esc(c.region||'India')+' <span class="badge">'+esc(c.status||'Active')+'</span></p><p class="muted">'+(c.web?'<a href="'+esc(c.web)+'" target="_blank" rel="noopener">Website</a> ':'')+(c.drive?'<a href="'+esc(c.drive)+'" target="_blank" rel="noopener">Shared folder</a>':'')+'</p></div></div>';
   if(c.notes)h+='<p class="muted" style="margin-bottom:var(--sp-5);white-space:pre-wrap">'+esc(c.notes)+'</p>';
+  if(c.aka&&c.aka.length)h+='<p class="faint" style="margin:-8px 0 var(--sp-5);font-size:var(--fs-sm)">Also known as: '+esc(c.aka.join(', '))+'</p>';
   var csh=cSheet(c);
   if(csh)h+=sheetMetrics(c,csh);
   if(csh){var sh=csh,amt=Object.keys(sh.amounts||{}).map(function(k){return em(sh.amounts[k],k)}).join(' + ')||'-',fr=c.kind==='freelancer';
@@ -1018,10 +1019,184 @@ function rClients(){
   eQuiet();
   $('#clientAdd').innerHTML=ic('plus')+'Add client';
   var q=($('#clientSearch').value||'').toLowerCase();
-  var list=S.clients.filter(function(c){var fr=c.kind==='freelancer';return (clientFilter==='freelancer'?fr:!fr&&(clientFilter==='all'||c.status===clientFilter))&&(!q||(c.name+' '+c.company+' '+c.email).toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return a.name.localeCompare(b.name)});
+  var list=S.clients.filter(function(c){var fr=c.kind==='freelancer';return (clientFilter==='freelancer'?fr:!fr&&(clientFilter==='all'||c.status===clientFilter))&&(!q||(c.name+' '+c.company+' '+c.email+' '+(c.aka||[]).join(' ')).toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return a.name.localeCompare(b.name)});
   if(!list.length){$('#clientList').innerHTML='<div class="card"><div class="empty"><h5>'+(clientFilter==='freelancer'?'No freelancers yet':S.clients.length?'No clients match':'No clients yet')+'</h5><p>Add clients here, or they are created when you mark a lead as Won.</p><button class="btn btn--primary" id="cAdd2" type="button">'+ic('plus')+'Add a client</button></div></div>';var b=$('#cAdd2');if(b)b.addEventListener('click',function(){clientForm()});return}
   $('#clientList').innerHTML='<div class="table-wrap"><table><thead><tr><th>Client</th><th>Contact</th><th>Region</th><th>Status</th><th class="num">Projects</th><th class="num">Documents</th></tr></thead><tbody>'+list.map(function(c){var n=S.docs.filter(function(d){return d.clientId===c.id}).length;return '<tr class="click" data-id="'+c.id+'"><td><b class="strong">'+esc(c.name)+'</b><div class="faint" style="font-size:var(--fs-xs)">'+esc(c.company||c.place||'')+'</div></td><td>'+esc(c.email||'')+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(c.phone||'')+'</div></td><td>'+esc(c.region||'India')+'</td><td><span class="badge'+(c.status==='Active'?' badge--accent':'')+'">'+esc(c.status||'Active')+'</span></td><td class="num">'+((cSheet(c)||{}).projects||'-')+'</td><td class="num">'+n+'</td></tr>'}).join('')+'</tbody></table></div>';
   $$('#clientList tr.click').forEach(function(r){r.addEventListener('click',function(){clientDrawer(r.getAttribute('data-id'))})});
+}
+
+/* ============ DUPLICATE CLIENTS ============
+   Finds people saved more than once under different spellings ("Ryan Estaphan" / "Ryan Astaphan"), with or without a
+   company ("Bhavin Chandarana" / "Bhavin Chandarana, Indialinks"), or sharing an email or phone. Clients and freelancers
+   are never mixed. A link through a first name alone ("Greg" / "Greg Black") is shown as a weaker pair of its own. */
+function dupFind(list) {
+  // list: [{id, name, company, email, phone, kind}] -> [{people:[...], why:'...'}]
+  var STOP = { pvt: 1, private: 1, ltd: 1, limited: 1, llp: 1, llc: 1, inc: 1, co: 1, corp: 1, company: 1, the: 1, mr: 1, mrs: 1, ms: 1, dr: 1, and: 1 };
+  function toks(s) {
+    return String(s || '').toLowerCase().replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/g, ' ').replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(function (t) { return t && !STOP[t]; });
+  }
+  function lev(a, b) {
+    var p = [], i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var prev = p[0], best = p[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        var t = p[j];
+        p[j] = Math.min(p[j] + 1, p[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = t; if (p[j] < best) best = p[j];
+      }
+      if (best > 3) return 9;
+    }
+    return p[b.length];
+  }
+  function digits(s) { return String(s || '').replace(/\D/g, '').slice(-10); }
+  var items = list.map(function (c, idx) {
+    var all = [];
+    // "Nishesh Jambhudi for Rockers Info" or "James Riley - Explosive Designs" name a person and a company: compare each half too
+    String(c.name || '').split(/\s+(?:for|from|at|of|c\/o|-|\/|\|)\s+|,\s*/i).concat([c.name, c.company]).forEach(function (part) {
+      var t = toks(part); if (t.length) all.push({ t: t, k: t.join(''), s: t.slice().sort().join(' ') });
+    });
+    return { i: idx, c: c, keys: all, email: String(c.email || '').trim().toLowerCase(), phone: digits(c.phone) };
+  });
+  // returns [reason, strong?]; a link through a lone first name ("Greg" ~ "Greg Black") is weak
+  function why(a, b) {
+    if (a.email && a.email === b.email) return ['same email', true];
+    if (a.phone.length >= 8 && a.phone === b.phone) return ['same phone', true];
+    var weak = null;
+    for (var i = 0; i < a.keys.length; i++) for (var j = 0; j < b.keys.length; j++) {
+      var x = a.keys[i], y = b.keys[j], short = x.k.length <= y.k.length ? x : y, long = short === x ? y : x;
+      if (x.k === y.k) return ['same name', true];
+      if (x.s === y.s) return ['same words, different order', true];
+      // word by word: "Damon C" ~ "Damon", "Explosive Design" ~ "Explosive Designs", not "Christoph" ~ "Christopher Mills"
+      if (short.k.length >= 4 && short.t.every(function (w, n) { return n < short.t.length - 1 ? long.t[n] === w : !!long.t[n] && long.t[n].indexOf(w) === 0 && (w.length >= 3 || short.t.length > 1); })
+          && (short.t.length > 1 || long.t[0] === short.t[0])) {
+        if (short.t.length > 1) return ['one name starts with the other', true];
+        weak = weak || ['first name only', false];
+        continue;
+      }
+      if (short.k.length >= 6 && x.k[0] === y.k[0] && Math.abs(x.k.length - y.k.length) <= 2 && lev(x.k, y.k) <= Math.max(1, Math.floor(short.k.length / 7))) return ['spelling differs slightly', true];
+      if (short.t.length >= 2 && short.t.every(function (w) { return long.t.indexOf(w) > -1; })) return ['name contained in the other', true];
+    }
+    return weak;
+  }
+  // only compare people who share a word beginning (or email / phone): fast enough for thousands of names
+  var block = {};
+  items.forEach(function (it) {
+    var seen = {};
+    it.keys.forEach(function (k) { k.t.forEach(function (w) { if (w.length >= 2) seen['w' + w.slice(0, 3)] = 1; }); });
+    if (it.email) seen['e' + it.email] = 1;
+    if (it.phone.length >= 8) seen['p' + it.phone] = 1;
+    Object.keys(seen).forEach(function (b) { (block[b] = block[b] || []).push(it.i); });
+  });
+  var tried = {}, parent = items.map(function (_, i) { return i; }), reason = {}, weakPairs = [];
+  function root(i) { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; }
+  Object.keys(block).forEach(function (b) {
+    var ids = block[b];
+    for (var x = 0; x < ids.length; x++) for (var y = x + 1; y < ids.length; y++) {
+      var i = ids[x], j = ids[y], key = i < j ? i + ':' + j : j + ':' + i;
+      if (tried[key]) continue; tried[key] = 1;
+      if ((items[i].c.kind === 'freelancer') !== (items[j].c.kind === 'freelancer')) continue;
+      var w = why(items[i], items[j]); if (!w) continue;
+      if (w[1]) { var a = root(i), r = root(j); if (a !== r) parent[r] = a; reason[i] = reason[i] || w[0]; reason[j] = reason[j] || w[0]; }
+      else weakPairs.push([i, j]);
+    }
+  });
+  var groups = {};
+  items.forEach(function (it) { var r = root(it.i); (groups[r] = groups[r] || []).push(it.i); });
+  var out = Object.keys(groups).map(function (k) { return groups[k]; }).filter(function (g) { return g.length > 1; })
+    .map(function (g) { return { people: g.map(function (i) { return items[i].c; }), why: g.map(function (i) { return reason[i]; }).filter(Boolean)[0] || '' }; });
+  weakPairs.forEach(function (p) {
+    if (root(p[0]) === root(p[1])) return;   // already together in a stronger group
+    out.push({ people: [items[p[0]].c, items[p[1]].c], why: 'first name only', weak: true });
+  });
+  return out;
+}
+function mergeSheet(a,b){
+  if(!a)return b;if(!b)return a;
+  var o={projects:(a.projects||0)+(b.projects||0),active:(a.active||0)+(b.active||0),cancelled:(a.cancelled||0)+(b.cancelled||0),closed:(a.closed||0)+(b.closed||0),
+    statuses:{},amounts:{},first:a.first==null?b.first:(b.first==null?a.first:Math.min(a.first,b.first)),last:a.last==null?b.last:(b.last==null?a.last:Math.max(a.last,b.last)),
+    scopes:(a.scopes||[]).concat((b.scopes||[]).filter(function(x){return (a.scopes||[]).indexOf(x)<0})).slice(0,4),
+    sources:(a.sources||[]).concat((b.sources||[]).filter(function(x){return (a.sources||[]).indexOf(x)<0})),
+    list:[],source:a.source||b.source,at:Date.now()};
+  [a,b].forEach(function(x){Object.keys(x.statuses||{}).forEach(function(k){o.statuses[k]=(o.statuses[k]||0)+x.statuses[k]});Object.keys(x.amounts||{}).forEach(function(k){o.amounts[k]=Math.round(((o.amounts[k]||0)+x.amounts[k])*100)/100})});
+  var seen={};(a.list||[]).concat(b.list||[]).forEach(function(x){if(!seen[x.num]){seen[x.num]=1;o.list.push(x)}});o.list.sort(function(x,y){return y.num-x.num});
+  if(!a.statuses&&!b.statuses)delete o.statuses;
+  return o;
+}
+function dupSig(g){return g.people.map(function(c){return c.id}).sort().join('|')}
+function dupIgnored(){return (S.settings&&S.settings.dupIgnore)||[]}
+function dupGroups(){var ign=dupIgnored();return dupFind(S.clients).filter(function(g){return ign.indexOf(dupSig(g))<0}).sort(function(a,b){return (a.weak?1:0)-(b.weak?1:0)})}
+/* keep one record, fold the others into it, move everything that pointed at them, then delete them */
+function mergeClients(keep,others){
+  var nn=CDEarn.normName,k=Object.assign({},keep),aka=(k.aka||[]).slice(),ids=others.map(function(o){return o.id}),fr=k.kind==='freelancer';
+  others.forEach(function(o){
+    ['company','email','phone','place','web','drive','region'].forEach(function(f){if(!k[f]&&o[f])k[f]=o[f]});
+    if(o.notes&&String(k.notes||'').indexOf(o.notes)<0)k.notes=(k.notes?k.notes+'\n\n':'')+o.notes;
+    if(o.status==='Active')k.status='Active';
+    [o.name].concat(o.aka||[]).forEach(function(n){if(n&&nn(n)!==nn(k.name)&&aka.indexOf(n)<0)aka.push(n)});
+    if(o.sheet)k.sheet=mergeSheet(k.sheet,o.sheet);
+  });
+  k.aka=aka;
+  var jobs=[];
+  S.docs.forEach(function(d){if(ids.indexOf(d.clientId)>-1)jobs.push(function(){return put('docs',Object.assign({},d,{clientId:k.id}))})});
+  S.tasks.forEach(function(t){if(ids.indexOf(t.clientId)>-1)jobs.push(function(){return put('tasks',Object.assign({},t,{clientId:k.id}))})});
+  S.files.forEach(function(f){if(ids.indexOf(f.clientId)>-1)jobs.push(function(){f.clientId=k.id;return Files.put(f)})});
+  // the earnings projects filed under the other spellings take the kept name
+  var names=[];
+  if(E.d&&E.d.projects){var want={};aka.forEach(function(n){want[nn(n)]=1});
+    E.d.projects.forEach(function(p){if(ePay(p)===fr&&want[nn(p.client)]&&p.client!==k.name&&names.indexOf(p.client)<0)names.push(p.client)})}
+  else names=aka.slice();
+  var moved=jobs.length;
+  return jobs.reduce(function(ch,f){return ch.then(f)},Promise.resolve())
+    .then(function(){return put('clients',k)})
+    .then(function(){return others.reduce(function(ch,o){return ch.then(function(){return del('clients',o.id)})},Promise.resolve())})
+    .then(function(){
+      if(!names.length)return{earn:0};
+      if(!ekey())return{earn:0,note:'Earnings projects were not renamed: add your admin key in Site connection. The Clients page still shows them, through the old spellings.'};
+      return eApi({op:'rename-client',names:names,to:k.name,freelancer:fr}).then(function(j){
+        if(E.d){E.d.projects.forEach(function(p){if(j.nums.indexOf(p.num)>-1)p.client=k.name});E.d.payments.forEach(function(x){if(j.nums.indexOf(x.project_num)>-1)x.client=k.name});E.ver=(E.ver||0)+1}
+        return{earn:j.projects};
+      }).catch(function(e){return{earn:0,note:'Earnings projects were not renamed ('+e.message+'). The Clients page still shows them, through the old spellings.'}});
+    })
+    .then(function(r){r.moved=moved;log('Merged '+others.map(function(o){return o.name}).join(', ')+' into '+k.name);return r});
+}
+function clientDupes(){
+  eQuiet();
+  var groups=dupGroups();
+  var m=modal({title:'Possible duplicates',wide:true,noFocus:true,body:'<div id="dupBody"></div>',foot:[{label:'Close',cls:'btn--ghost',fn:function(c){c();refresh()}}]});
+  var box=$('#dupBody',m.el);
+  function refs(c){return S.docs.filter(function(d){return d.clientId===c.id}).length+S.tasks.filter(function(t){return t.clientId===c.id}).length+S.files.filter(function(f){return f.clientId===c.id}).length}
+  function weight(c){var sh=cSheet(c);return ((sh&&sh.projects)||0)*10+refs(c)*20+(c.email?5:0)+(c.phone?3:0)}
+  function paint(){
+    if(!groups.length){box.innerHTML='<div class="empty"><h5>No duplicates found</h5><p>Every client and freelancer has a name of their own. Suggestions you marked "Not the same" stay hidden.</p></div>';return}
+    box.innerHTML='<p class="muted" style="margin-bottom:var(--sp-4)">'+groups.length+' suggestion'+(groups.length>1?'s':'')+'. Pick the name to keep and tick who to fold into it. Their quotes, invoices, tasks, files and earnings history move to the kept record; the old spellings are remembered.</p>'
+      +groups.map(function(g,gi){var best=g.people.slice().sort(function(a,b){return weight(b)-weight(a)})[0];
+        return '<div class="card" style="margin-bottom:var(--sp-4)" data-g="'+gi+'"><div class="row-end" style="margin-bottom:8px"><span class="muted" style="font-size:var(--fs-sm)">'+(g.people[0].kind==='freelancer'?'Freelancers \u00b7 ':'')+'Why: '+esc(g.why)+'</span>'+(g.weak?'<span class="badge badge--warn">Check carefully</span>':'')+'</div>'
+          +'<div class="table-wrap"><table><thead><tr><th>Keep</th><th>Merge</th><th>Name</th><th class="num">Projects</th><th class="num">Docs, tasks, files</th></tr></thead><tbody>'
+          +g.people.map(function(c){var sh=cSheet(c);return '<tr><td><input type="radio" name="keep'+gi+'" value="'+c.id+'"'+(c===best?' checked':'')+' aria-label="Keep '+esc(c.name)+'"/></td><td><input type="checkbox" data-inc="'+c.id+'"'+(g.weak?'':' checked')+' aria-label="Merge '+esc(c.name)+'"/></td>'
+            +'<td><b class="strong">'+esc(c.name)+'</b><div class="faint" style="font-size:var(--fs-xs)">'+esc([c.company,c.place,c.email,c.phone].filter(Boolean).join(' \u00b7 '))+'</div></td><td class="num">'+((sh&&sh.projects)||0)+'</td><td class="num">'+refs(c)+'</td></tr>'}).join('')
+          +'</tbody></table></div><div class="row" style="margin-top:12px"><button class="btn btn--primary btn--sm" type="button" data-merge="'+gi+'">Merge into the kept name</button><button class="btn btn--ghost btn--sm" type="button" data-ignore="'+gi+'">Not the same</button></div></div>'}).join('');
+    $$('[data-merge]',box).forEach(function(b){b.addEventListener('click',function(){
+      var gi=Number(b.getAttribute('data-merge')),g=groups[gi],card=$('[data-g="'+gi+'"]',box);
+      var keepId=($('input[type=radio]:checked',card)||{}).value,keep=g.people.find(function(c){return c.id===keepId});
+      var others=g.people.filter(function(c){return c.id!==keepId&&$('[data-inc="'+c.id+'"]',card).checked});
+      if(!keep){toast('Pick the name to keep');return}
+      if(!others.length){toast('Tick at least one other name to merge into '+keep.name);return}
+      confirmBox('Merge '+others.map(function(o){return o.name}).join(', ')+' into '+keep.name+'? The other record'+(others.length>1?'s are':' is')+' deleted after everything is moved across.','Merge').then(function(y){if(!y)return;
+        b.disabled=true;b.textContent='Merging ...';
+        mergeClients(keep,others).then(function(r){
+          toast('Merged into '+keep.name+(r.earn?' \u00b7 '+r.earn+' earnings project'+(r.earn>1?'s':'')+' renamed':''));if(r.note)toast(r.note);
+          groups=dupGroups();paint();rClients();
+        }).catch(function(){b.disabled=false;b.textContent='Merge into the kept name'});
+      })})});
+    $$('[data-ignore]',box).forEach(function(b){b.addEventListener('click',function(){
+      var g=groups[Number(b.getAttribute('data-ignore'))],st=Object.assign({},S.settings,{dupIgnore:dupIgnored().concat([dupSig(g)])});
+      DB.setSettings(st).then(function(){S.settings=st;groups=dupGroups();paint()}).catch(function(){toast('Could not save. Check the database connection.')});
+    })});
+  }
+  box.innerHTML='<p class="muted">Checking '+S.clients.length+' names ...</p>';
+  setTimeout(paint,30);
 }
 
 /* ============ DOCUMENTS (quotes + invoices) ============ */
@@ -1369,17 +1544,17 @@ function eSave(){
 /* save the sheet's clients and freelancers into the Clients list (one by one: the browser store is read-modify-write) */
 function syncPeople(list,src){
   var nn=CDEarn.normName,idx={};
-  S.clients.forEach(function(c){idx[(c.kind==='freelancer'?'freelancer':'client')+':'+nn(c.name)]=c});
-  var added=0,updated=0;
+  S.clients.forEach(function(c){var kd=(c.kind==='freelancer'?'freelancer':'client')+':';[c.name].concat(c.aka||[]).forEach(function(n){if(!idx[kd+nn(n)])idx[kd+nn(n)]=c})});
+  var added=0,updated=0,touched={};
   return list.reduce(function(ch,x){return ch.then(function(){
     var ex=idx[x.kind+':'+nn(x.name)],place=[x.location,x.country].filter(function(v,i,a){return v&&a.indexOf(v)===i}).join(', ');
     var sheet={projects:x.projects,active:x.active,cancelled:x.cancelled,closed:x.closed,statuses:x.statuses,first:x.first,last:x.last,amounts:x.amounts,scopes:x.scopes,sources:x.sources,list:x.list,source:src,at:Date.now()};
     var o=ex?Object.assign({},ex):{id:uid(),name:x.name,created:Date.now()};
-    o.kind=x.kind;o.sheet=sheet;
+    o.kind=x.kind;o.sheet=touched[o.id]?mergeSheet(o.sheet,sheet):sheet;touched[o.id]=1;   // two old spellings of one merged person add up
     if(!o.place)o.place=place;
     if(!ex||ex.fromSheet){o.region=/^india$/i.test(x.country||'')?'India':'International';o.status=x.active?'Active':'Past';o.fromSheet=true}
     if(ex)updated++;else added++;
-    return put('clients',o).then(function(){idx[x.kind+':'+nn(x.name)]=o});
+    return put('clients',o).then(function(){var kd=x.kind+':';[o.name].concat(o.aka||[],[x.name]).forEach(function(n){idx[kd+nn(n)]=o})});
   })},Promise.resolve()).then(function(){return{added:added,updated:updated}});
 }
 /* Project Source "Freelancer" = money you paid out, never income (works for imports made before this rule too) */
@@ -1429,7 +1604,8 @@ function ePersonStats(c){
   var nn=CDEarn.normName,fr=c.kind==='freelancer';
   // index projects by client name once per data version (the Clients list asks for every person)
   if(E._ix!==E.d||E._ixv!==E.ver){var ix={};E.d.projects.forEach(function(p){var k=(ePay(p)?'f:':'c:')+nn(p.client);(ix[k]=ix[k]||[]).push(p)});E._idx=ix;E._lk=eLinks(E.d);E._ix=E.d;E._ixv=E.ver}
-  var L=E._lk,ps=E._idx[(fr?'f:':'c:')+nn(c.name)]||[];
+  var L=E._lk,ps=[],seen={};
+  [c.name].concat(c.aka||[]).forEach(function(n){(E._idx[(fr?'f:':'c:')+nn(n)]||[]).forEach(function(p){if(!seen[p.num]){seen[p.num]=1;ps.push(p)}})});
   if(!ps.length)return null;
   var o={projects:ps.length,active:0,cancelled:0,closed:0,statuses:{},first:null,last:null,amounts:{},scopes:[],list:[],live:true},sc={};
   ps.forEach(function(p){var st=String(p.status||'').trim()||'No status';o.statuses[st]=(o.statuses[st]||0)+1;
@@ -1729,7 +1905,7 @@ function boot(){
   $('#storeChip').textContent=DB!==Local?'Storage: database':(storageOK?'Storage: this browser':'Storage: not available');
   bindTasks();bindFiles();bindSettings();bindEarn();
   $('#leadAdd').addEventListener('click',function(){leadForm()});$('#leadSearch').addEventListener('input',rLeads);
-  $('#clientAdd').addEventListener('click',function(){clientForm()});$('#clientSearch').addEventListener('input',rClients);
+  $('#clientAdd').addEventListener('click',function(){clientForm()});$('#clientDupes').addEventListener('click',clientDupes);$('#clientSearch').addEventListener('input',rClients);
   $$('#clientSeg button').forEach(function(b){b.addEventListener('click',function(){clientFilter=b.getAttribute('data-f');$$('#clientSeg button').forEach(function(x){x.classList.toggle('on',x===b)});rClients()})});
   $$('#docSeg button').forEach(function(b){b.addEventListener('click',function(){docTab=b.getAttribute('data-f');$$('#docSeg button').forEach(function(x){x.classList.toggle('on',x===b)});rDocs()})});
   $('#newQuote').addEventListener('click',function(){newDoc('quote')});$('#newInvoice').addEventListener('click',function(){newDoc('invoice')});
