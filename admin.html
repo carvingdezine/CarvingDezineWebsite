@@ -1734,17 +1734,15 @@ function rEarn(){
     if(AT.inr)tk.push(kpi('Total earned \u00b7 rupees',em(AT.inr,'INR'),esc('All years'+(span?' ('+span+')':'')+', rupee payments and projects')));
     if(AT.usd)tk.push(kpi('Total earned \u00b7 dollars',em(AT.usd,'USD'),esc('All years'+(span?' ('+span+')':'')+', dollar payments and projects')));
     Object.keys(AT.oth).filter(function(k){return AT.oth[k]>0}).forEach(function(k){tk.push(kpi('Total earned \u00b7 '+k,em(AT.oth[k],k),'All years'))});
-    if(tk.length)tk.push(kpi('Paid items counted',String(AT.n),esc('Payments and paid projects. Currencies are kept apart, never converted.')));
+    /* Total paid to freelancers: one card, main currency large, the rest underneath */
+    var OT=A.out,otk=Object.keys(OT.tot).filter(function(k){return OT.tot[k]>0}).sort(function(x,y){var o={INR:0,USD:1};return (x in o?o[x]:2)-(y in o?o[y]:2)});
+    if(otk.length){var big=otk.slice().sort(function(x,y){return OT.tot[y]*(y==='INR'?1:85)-OT.tot[x]*(x==='INR'?1:85)})[0],rest=otk.filter(function(k){return k!==big});
+      tk.push(kpi('Total paid to freelancers','\u2212 '+em(OT.tot[big],big),esc((rest.length?'+ '+rest.map(function(k){return em(OT.tot[k],k)}).join(' + ')+' \u00b7 ':'')+OT.people.length+' freelancer'+(OT.people.length===1?'':'s')+', '+OT.n+' paid project'+(OT.n===1?'':'s')+'. Not counted as income.')))}
     if(tk.length)b.push('<div class="grid g4 block">'+tk.join('')+'</div>');
     var kp=yrs.map(function(y,i){var py=Y24[i+1];return kpi('Received in '+y.y,em(y.inr,'INR'),dchip(y.inr,py&&py.inr,py?'vs '+py.y:'')+also(y)+' <span class="faint" style="margin-left:6px">'+y.n+' payments</span>')});
     var oth=Object.keys(A.older.oth).map(function(k){return ' + '+em(A.older.oth[k],k)}).join('');
     kp.push(kpi('Before 2024',em(A.older.usd,'USD'),esc('+ '+em(A.older.inr,'INR')+oth+' recorded in rupees. '+A.older.n+' paid projects, not converted.')));
     b.push('<div class="grid g4 block">'+kp.join('')+'</div>');
-    var OT=A.out,otk=Object.keys(OT.tot).sort(function(a,b2){return a==='USD'?-1:b2==='USD'?1:0});
-    if(OT.n){
-      b.push('<div class="grid g4 block">'+otk.map(function(k){return kpi('Paid to freelancers ('+k+')','\u2212 '+em(OT.tot[k],k),'Not counted as income')}).join('')
-        +kpi('Freelancers paid',String(OT.people.length),esc(OT.n+' paid projects with Source "Freelancer"'))+'</div>');
-    }
     var D=[];
     var inrY=NY.filter(function(y){return y.inr>0}).sort(function(a,b2){return a.y-b2.y}),usdY=NY.filter(function(y){return y.usd>0}).sort(function(a,b2){return a.y-b2.y});
     var lab=function(y,n){return n>12?"'"+String(y.y).slice(2):String(y.y)};

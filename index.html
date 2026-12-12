@@ -131,6 +131,20 @@ h1 .ln:nth-child(3)>span{animation-delay:.24s}
 .worked{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--t-14);font-family:var(--m);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--t-72);line-height:2.2}
 .worked b{color:#fff;font-weight:400}
 
+/* testimonials (from the admin, via /api/testimonials) */
+#testimonials[hidden]{display:none}
+.tm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:clamp(32px,4vw,56px)}
+.tm{margin:0;display:flex;flex-direction:column;gap:var(--s5);padding:var(--s6) 0 0;border-top:2px solid var(--red)}
+.tm[hidden]{display:none}
+.tm::before{content:"\201C";font-size:64px;line-height:.6;color:var(--red);font-weight:800;height:28px}
+.tm blockquote{margin:0;font-size:clamp(17px,1.3vw,19px);line-height:1.65;color:#fff;flex:1}
+.tm figcaption{display:flex;flex-direction:column;gap:4px}
+.tm figcaption b{font-size:16px;font-weight:600}
+.tm figcaption span{font-family:var(--m);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--t-72)}
+.tm-more{margin-top:clamp(28px,3vw,40px)}
+@media(max-width:980px){.tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.tm-grid{grid-template-columns:1fr}}
+
 /* faq */
 .faq{max-width:980px;margin-top:clamp(32px,4vw,56px)}
 .faq h3{font-family:var(--m);font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:400;color:var(--t-72);margin:var(--s8) 0 var(--s4);display:flex;align-items:center;gap:var(--s3)}
@@ -479,6 +493,13 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
   <div class="rv" style="margin-top:var(--s6)"><a class="cd-btn cd-btn-primary" href="brand-centre.html">See the Brand Centre, options and pricing <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
 </section>
 
+<!-- TESTIMONIALS: added in the admin (Portfolio > Testimonials); stays hidden until there is at least one -->
+<section id="testimonials" hidden aria-labelledby="tm-h">
+  <div class="rv"><div class="cd-label">Kind words</div><h2 class="cd-h" id="tm-h">What clients <em>say</em>.</h2></div>
+  <div class="tm-grid" id="tm-grid"></div>
+  <button class="cd-btn tm-more" id="tm-more" type="button" hidden>Show more</button>
+</section>
+
 <!-- FAQ -->
 <section id="faq">
   <div class="rv"><div class="cd-label">Questions</div><h2 class="cd-h">Good to know <em>before we start</em>.</h2></div>
@@ -628,6 +649,21 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
       var c=null;try{c=JSON.parse(localStorage.getItem(CACHE)||'null')}catch(e){}
       if(c&&c.length)render(c,false);else render(FALLBACK,true);
     });
+
+  /* testimonials: read from /api/testimonials; the section stays hidden if there are none or it cannot load */
+  (function(){
+    var sec=$('#testimonials'),grid=$('#tm-grid'),more=$('#tm-more'),SHOW=6;if(!sec||!grid)return;
+    function fig(t,i){var by=[t.role,t.company].filter(Boolean).join(', ');
+      return '<figure class="tm rv"'+(i>=SHOW?' hidden':'')+' style="--d:'+((i%3)*.08)+'s"><blockquote>'+esc(t.quote)+'</blockquote><figcaption><b>'+esc(t.name)+'</b>'+(by?'<span>'+esc(by)+'</span>':'')+(t.platform?'<span>via '+esc(t.platform)+'</span>':'')+'</figcaption></figure>'}
+    getJSON('/api/testimonials')
+      .catch(function(){return offline?getJSON('https://carvingdezine.com/api/testimonials'):Promise.reject()})
+      .then(function(d){var l=((d&&d.testimonials)||[]).filter(function(t){return t&&t.quote&&t.name});if(!l.length)return;
+        grid.innerHTML=l.map(fig).join('');sec.hidden=false;
+        $$('.rv:not(.in)',sec).forEach(function(el){setTimeout(function(){el.classList.add('in')},60)});
+        if(l.length>SHOW){more.hidden=false;more.textContent='Show all '+l.length;
+          more.addEventListener('click',function(){$$('.tm[hidden]',grid).forEach(function(f){f.hidden=false;f.classList.add('in')});more.hidden=true})}
+      }).catch(function(){});
+  })();
 
   /* ===== cinematic scroll engine: hero, scene, card parallax, curtain panels, text scrub, horizontal services ===== */
   var heroIn=$('#hero .hero-in'),pxEls=$$('[data-px]'),scene=$('#story'),beats=$$('#beats .beat'),sbar=$('#scene-bar'),panels=$$('.panel'),ticking=false;

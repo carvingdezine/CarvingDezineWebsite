@@ -2131,7 +2131,7 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
       <!-- TESTIMONIALS -->
       <div class="adm-pnl" id="p-testimonials">
         <div class="adm-st">Testimonials</div>
-        <div class="adm-hint">Add client quotes here - they appear in the <strong>Testimonials</strong> section. Quote and name are required. Add as many as you like.</div>
+        <div class="adm-hint">Add client quotes here. They appear in the <strong>Kind words</strong> section of your home page, newest first, within a minute of saving. Quote and name are required.</div>
 
         <!-- ADD FORM -->
         <div class="adm-g" id="tm-form-wrap">
@@ -2961,8 +2961,30 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
 var DEFPWD='1OdJuA6ecwxo6Hjs5zRVilqb0AWh-c9f',PWKEY='cd_pw',PJKEY='cd_pj',TMKEY='cd_tm',HIKEY='cd_hi';
 var BEH_KEY='cd_beh',DRB_KEY='cd_drb',TTL=3600000;
 function gPwd(){return localStorage.getItem(PWKEY)||DEFPWD}
-function gTm(){try{return JSON.parse(localStorage.getItem(TMKEY))||[];}catch(e){return[];}}
-function sTm(a){localStorage.setItem(TMKEY,JSON.stringify(a));}
+/* Testimonials live in the database (/api/testimonials) so the public home page can show them.
+   localStorage only keeps a copy for quick loading. */
+var TM_STATE=(function(){try{return JSON.parse(localStorage.getItem(TMKEY))||[];}catch(e){return[];}})();
+function tmEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function gTm(){return TM_STATE.slice();}
+function tmMsg(t,bad){var el=document.getElementById(bad?'tm-err':'tm-ok');if(!el)return;el.textContent=t;el.style.display='block';setTimeout(function(){el.style.display='none'},bad?6000:3000)}
+function sTm(a){
+  TM_STATE=a.slice();try{localStorage.setItem(TMKEY,JSON.stringify(a));}catch(e){}
+  var key=localStorage.getItem('cd_admin_key')||'';
+  if(!key){tmMsg('Saved in this browser only. Add your Admin Key in Settings so testimonials show on the home page.',true);return}
+  fetch('/api/testimonials',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({testimonials:a})})
+    .then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,d:d}})})
+    .then(function(x){if(x.ok){TM_STATE=x.d.testimonials||a;try{localStorage.setItem(TMKEY,JSON.stringify(TM_STATE));}catch(e){}tmMsg('\u2713 Saved. It shows on the home page within a minute.')}
+      else tmMsg(x.status===401?'Wrong Admin Key: check Settings. Saved in this browser only.':'Could not save to the site. Saved in this browser only.',true)})
+    .catch(function(){tmMsg('Could not reach the site. Saved in this browser only.',true)});
+}
+function tmLoad(){
+  fetch('/api/testimonials?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(d){
+    var srv=d.testimonials||[],loc=TM_STATE;
+    if(!srv.length&&loc.length){sTm(loc);return} /* first run: upload the ones saved in this browser */
+    TM_STATE=srv;try{localStorage.setItem(TMKEY,JSON.stringify(srv));}catch(e){}
+    if(typeof renderTestimonials==='function'){renderTestimonials();renderTmList()}
+  }).catch(function(){});
+}
 function gHi(){try{return JSON.parse(localStorage.getItem(HIKEY))||[];}catch(e){return[];}}
 function sHi(a){localStorage.setItem(HIKEY,JSON.stringify(a));}
 
@@ -5290,10 +5312,10 @@ function mkTmCard(t){
   var role=[t.role,t.company].filter(Boolean).join(' · ');
   return '<div class="tm-cell">'
     +'<div class="tm-open">&ldquo;</div>'
-    +'<div class="tm-quote">'+t.quote+'</div>'
+    +'<div class="tm-quote">'+tmEsc(t.quote)+'</div>'
     +'<div class="tm-byline">'
-    +'<div class="tm-name">'+t.name+'</div>'
-    +(role?'<div class="tm-role">'+role+'</div>':'')
+    +'<div class="tm-name">'+tmEsc(t.name)+'</div>'
+    +(role?'<div class="tm-role">'+tmEsc(role)+'</div>':'')
     +'</div></div>';
 }
 
@@ -5330,6 +5352,7 @@ function renderTestimonials(){
   });
 })();
 renderTestimonials();
+tmLoad();
 
 // Admin - save testimonial
 var tmSaveBtn=document.getElementById('tm-save');
@@ -5340,7 +5363,6 @@ if(tmSaveBtn)tmSaveBtn.addEventListener('click',function(){
   var c=(document.getElementById('tm-c').value||'').trim();
   var p=(document.getElementById('tm-p').value||'').trim();
   var err=document.getElementById('tm-err');
-  var ok=document.getElementById('tm-ok');
   if(!q||!n){err.textContent='Quote and name are required.';err.style.display='block';return}
   err.style.display='none';
   var t={id:'tm_'+Date.now(),quote:q,name:n,role:r,company:c,platform:p};
@@ -5351,19 +5373,18 @@ if(tmSaveBtn)tmSaveBtn.addEventListener('click',function(){
   document.getElementById('tm-r').value='';
   document.getElementById('tm-c').value='';
   document.getElementById('tm-p').value='';
-  ok.style.display='block';setTimeout(function(){ok.style.display='none'},2500);
 });
 
 function renderTmList(){
   var list=document.getElementById('tm-list');
   if(!list)return;
   var arr=gTm();
-  if(!arr.length){list.innerHTML='<p style="font-family:var(--m);font-size:10px;color:var(--muted2);letter-spacing:.1em">No user-added testimonials yet. Seed testimonials (above) are always shown.</p>';return}
+  if(!arr.length){list.innerHTML='<p style="font-family:var(--m);font-size:10px;color:var(--muted2);letter-spacing:.1em">No testimonials yet. Add one above and it appears on the home page.</p>';return}
   list.innerHTML=arr.map(function(t){
     return '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)">'
-      +'<div><div style="font-size:13px;font-weight:600;margin-bottom:3px">'+t.name+(t.company?' · <span style="color:var(--muted2)">'+t.company+'</span>':'')+'</div>'
-      +'<div style="font-family:var(--m);font-size:10px;color:rgba(var(--white-rgb),.45);letter-spacing:.08em;margin-bottom:6px">'+(t.role||'')+'</div>'
-      +'<div style="font-size:12px;color:rgba(var(--white-rgb),.6);line-height:1.5;max-width:480px">'+t.quote.substring(0,140)+(t.quote.length>140?'…':'')+'</div></div>'
+      +'<div><div style="font-size:13px;font-weight:600;margin-bottom:3px">'+tmEsc(t.name)+(t.company?' · <span style="color:var(--muted2)">'+tmEsc(t.company)+'</span>':'')+'</div>'
+      +'<div style="font-family:var(--m);font-size:10px;color:rgba(var(--white-rgb),.45);letter-spacing:.08em;margin-bottom:6px">'+tmEsc(t.role||'')+'</div>'
+      +'<div style="font-size:12px;color:rgba(var(--white-rgb),.6);line-height:1.5;max-width:480px">'+tmEsc(t.quote.substring(0,140))+(t.quote.length>140?'…':'')+'</div></div>'
       +'<button class="adm-btn del" style="flex-shrink:0;padding:7px 14px;font-size:9px" data-dtm="'+t.id+'">Delete</button>'
       +'</div>';
   }).join('');
