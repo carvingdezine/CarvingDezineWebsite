@@ -196,6 +196,11 @@ select.qsel:disabled{opacity:.6;cursor:wait}
 .fl-cur{display:flex;align-items:center;gap:10px}
 tr.chk>td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
 .chk-r{display:inline-block;margin:3px 6px 0 0;padding:0 7px;border-radius:var(--r-pill);font-size:10.5px;font-weight:500;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);white-space:nowrap}
+.ea-bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:12px}
+.ea-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--text-muted)}.ea-f .select{min-width:120px}.ea-q .input{width:240px}
+.ea-chk{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);padding-bottom:8px;cursor:pointer}
+.ea-pg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:var(--fs-sm)}
+@media(max-width:640px){.ea-q,.ea-q .input{width:100%}.ea-f{flex:1 1 140px}.ea-f .select{min-width:0;width:100%}}
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 th{text-align:left;font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);font-weight:600;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);white-space:nowrap}
@@ -1897,6 +1902,59 @@ function eTds(d,L){var Y={},t=0;function add(y,v){v=Number(v)||0;if(!v)return;va
   d.payments.forEach(function(x){if(!x.payout)add(x.year,x.tds)});
   d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!Object.keys(eMoneyOf(p,L)).length)return;add(p.start_year,p.tds)});
   return {byYear:Y,total:t}}
+/* ===== All projects: filters, sorting and paging over every project; draws 20 rows at a time ===== */
+var EA={pg:1,per:20,sk:'num',sd:-1,q:'',yr:'',st:'',pay:'',cur:'',type:'',chk:false};
+function eRenderAll(){
+  var box=$('#eProjects');if(!box||!E.d||!E._A)return;var d=E.d,L=E._A.links,cache={};
+  function chk(p){return cache[p.num]||(cache[p.num]=eChecks(p,L))}
+  function uniq(a){return a.filter(function(v,i){return v!==''&&v!=null&&a.indexOf(v)===i})}
+  var years=uniq(d.projects.map(function(p){return p.start_year||''})).sort(function(a,b){return b-a}),
+      sts=uniq(d.projects.map(function(p){return sLab(p.status)})).sort(),pays=uniq(d.projects.map(function(p){return pLab(p.pay_status)})).sort(),
+      curs=uniq(d.projects.map(function(p){return p.currency||''})).sort();
+  var q=EA.q.toLowerCase().trim();
+  var pl=d.projects.filter(function(p){
+    if(EA.yr&&String(p.start_year||'')!==EA.yr)return false;
+    if(EA.st&&sLab(p.status)!==EA.st)return false;
+    if(EA.pay&&pLab(p.pay_status)!==EA.pay)return false;
+    if(EA.cur&&(p.currency||'')!==EA.cur)return false;
+    if(EA.type==='client'&&ePay(p))return false;
+    if(EA.type==='freelancer'&&!ePay(p))return false;
+    if(EA.chk&&!chk(p).length)return false;
+    return !q||(p.num+' '+p.name+' '+p.client+' '+p.country+' '+p.scope+' '+(p.mode||'')).toLowerCase().indexOf(q)>-1});
+  function amt(p){var m=eMoneyOf(p,L);return Object.keys(m).reduce(function(t,k){return t+m[k]*(k==='INR'?1:85)},0)}
+  var KEY={num:function(p){return p.num},name:function(p){return String(p.name||'').toLowerCase()},client:function(p){return String(p.client||'').toLowerCase()},
+    country:function(p){return String(p.country||'').toLowerCase()},year:function(p){return p.start_year||0},status:function(p){return sLab(p.status)},
+    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt}[EA.sk];
+  pl.sort(function(a,b){var x=KEY(a),y=KEY(b);return (x<y?-1:x>y?1:0)*EA.sd||b.num-a.num});
+  var n=pl.length,pages=Math.max(1,Math.ceil(n/EA.per));if(EA.pg>pages)EA.pg=pages;if(EA.pg<1)EA.pg=1;
+  var from=(EA.pg-1)*EA.per,rows=pl.slice(from,from+EA.per),nck=d.projects.filter(function(p){return chk(p).length}).length;
+  function sel(id,label,cur,opts){return '<label class="ea-f"><span>'+label+'</span><select class="select" id="'+id+'"><option value="">All</option>'+opts.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(String(v))+'"'+(String(v)===cur?' selected':'')+'>'+esc(String(l))+'</option>'}).join('')+'</select></label>'}
+  var cols=[['num','#'],['name','Project'],['client','Client'],['country','Country'],['year','Started'],['status','Status'],['pay','Payment'],['mode','Mode'],['amount','Amount']];
+  var th=cols.map(function(c){var on=EA.sk===c[0];return '<th class="tk-s'+(on?(EA.sd>0?' tk-asc':' tk-desc'):'')+(c[0]==='amount'?' r':'')+'" data-k="'+c[0]+'" tabindex="0" title="Sort by '+c[1]+'"'+(on?' aria-sort="'+(EA.sd>0?'ascending':'descending')+'"':'')+'>'+c[1]+'</th>'}).join('');
+  var pager='<div class="ea-pg"><button class="btn btn--sm" type="button" data-pg="first" '+(EA.pg<=1?'disabled':'')+' aria-label="First page">«</button><button class="btn btn--sm" type="button" data-pg="prev" '+(EA.pg<=1?'disabled':'')+' aria-label="Previous page">‹ Previous</button>'
+    +'<span class="faint">Page '+EA.pg+' of '+pages+' · '+(n?(from+1)+'–'+Math.min(n,from+EA.per):0)+' of '+n+'</span>'
+    +'<button class="btn btn--sm" type="button" data-pg="next" '+(EA.pg>=pages?'disabled':'')+' aria-label="Next page">Next ›</button><button class="btn btn--sm" type="button" data-pg="last" '+(EA.pg>=pages?'disabled':'')+' aria-label="Last page">»</button></div>';
+  var filt=EA.q||EA.yr||EA.st||EA.pay||EA.cur||EA.type||EA.chk;
+  box.innerHTML='<div class="bh"><h3>All projects <span class="faint" style="font-weight:400">('+d.projects.length+')</span></h3><p>Click a project to edit it. Click a column heading to sort.</p></div>'
+    +'<div class="ea-bar"><label class="ea-f ea-q"><span>Search</span><input class="input" id="eaQ" placeholder="Project, client, country, #" value="'+esc(EA.q)+'"/></label>'
+    +sel('eaYr','Started',EA.yr,years)+sel('eaSt','Status',EA.st,sts)+sel('eaPay','Payment',EA.pay,pays)+sel('eaCur','Currency',EA.cur,curs)
+    +sel('eaType','Type',EA.type,[['client','Clients'],['freelancer','Freelancers I paid']])
+    +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
+    +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
+    +'<div class="table-wrap" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
+    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.country)+'</td><td class="muted">'+esc(p.start_label)+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="muted">'+esc(p.mode||'-')+'</td><td class="r">'+eAmount(p,L)+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td></tr>'}).join('')
+      :'<tr><td colspan="9" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
+    +'</tbody></table></div>'+pager;
+  function go(){EA.pg=1;eRenderAll()}
+  var qi=$('#eaQ'),qt;qi.addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(function(){EA.q=qi.value;var pos=qi.selectionStart;go();var nq=$('#eaQ');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}},200)});
+  [['eaYr','yr'],['eaSt','st'],['eaPay','pay'],['eaCur','cur'],['eaType','type']].forEach(function(x){$('#'+x[0]).addEventListener('change',function(e){EA[x[1]]=e.target.value;go()})});
+  $('#eaChk').addEventListener('change',function(e){EA.chk=e.target.checked;go()});
+  var cl=$('#eaClear');if(cl)cl.addEventListener('click',function(){EA.q='';EA.yr='';EA.st='';EA.pay='';EA.cur='';EA.type='';EA.chk=false;go()});
+  $$('th[data-k]',box).forEach(function(h){function srt(){var k=h.getAttribute('data-k');if(EA.sk===k)EA.sd=-EA.sd;else{EA.sk=k;EA.sd=(k==='name'||k==='client'||k==='country'||k==='mode'||k==='status'||k==='pay')?1:-1}eRenderAll()}
+    h.addEventListener('click',srt);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();srt()}})});
+  $$('[data-pg]',box).forEach(function(bt){bt.addEventListener('click',function(){var a=bt.getAttribute('data-pg');EA.pg=a==='first'?1:a==='last'?pages:a==='prev'?EA.pg-1:EA.pg+1;eRenderAll();box.scrollIntoView({block:'start',behavior:'smooth'})})});
+  $$('tr[data-enum]',box).forEach(function(r){r.addEventListener('click',function(){var nm=Number(r.getAttribute('data-enum'));var pj=E.d.projects.find(function(x){return x.num===nm});if(pj)eProjectForm(pj)})});
+}
 function eBadge(s){var l=pLab(s).toLowerCase();return '<span class="badge '+(l==='paid'?'badge--ok':l==='unpaid'?'badge--danger':l==='part paid'||l==='advance kept'?'badge--warn':'')+'">'+esc(pLab(s))+'</span>'}
 function eAmount(p,L){
   if(L&&L.by[p.num]){var m=eMoneyOf(p,L),t=Object.keys(m).map(function(k){return em(m[k],k)}).join(' + ');return (ePay(p)?'\u2212 ':'')+esc(t)+' <span class="faint" style="font-size:var(--fs-xs)">('+L.by[p.num].length+' pay.)</span>'}
@@ -1977,17 +2035,7 @@ function rEarn(){
         +fp.map(function(f){return '<tr><td>'+esc(f.name)+kTag(true)+'</td><td class="muted">'+esc(f.country||'')+'</td><td class="muted">'+(f.first==null?'-':f.first===f.last?f.first:f.first+'\u2013'+f.last)+'</td><td class="muted">'+esc(eModes(f.ps).slice(0,2).join(', ')||'-')+'</td><td class="num">'+f.n+'</td><td class="r">'+Object.keys(f.amt).map(function(k){return esc(em(f.amt[k],k))}).join(' + ')+'</td></tr>'}).join('')
         +'</tbody></table></div></div>');
     }
-    var q=E.q.toLowerCase(),pl=d.projects.filter(function(p){
-      if(E.f==='paid'&&(!isPaid(p)||ePay(p)))return false;
-      if(E.f==='payout'&&!ePay(p))return false;
-      if(E.f==='pending'&&!isWait(p))return false;
-      if(E.f==='progress'&&!/progress|new/i.test(p.status||''))return false;
-      if(E.f==='cancelled'&&p.status!=='Cancelled')return false;
-      if(E.f==='check'&&!eChecks(p,A.links).length)return false;
-      return !q||(p.name+' '+p.client+' '+p.country+' '+p.scope).toLowerCase().indexOf(q)>-1});
-    b.push('<div class="block"><div class="bh"><h3>All projects <span class="faint" style="font-weight:400">('+d.projects.length+')</span></h3><p>Click a project to edit it, change its status or amount, or record payments.</p></div><div class="etools"><input class="input" id="eQ" placeholder="Search project, client or country" value="'+esc(E.q)+'" style="width:280px"/><div class="seg" id="eF">'+[['all','All'],['check','Needs checking'],['paid','Paid'],['pending','Unpaid'],['progress','In progress'],['cancelled','Cancelled'],['payout','Paid to freelancers']].map(function(x){return '<button data-f="'+x[0]+'" class="'+(E.f===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><span class="faint" style="font-size:var(--fs-sm)">'+pl.length+' match</span></div><div class="table-wrap" data-tk="sort"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Country</th><th>Started</th><th>Status</th><th>Payment</th><th>Mode</th><th class="r">Amount</th></tr></thead><tbody>'
-      +pl.map(function(p){var ck=eChecks(p,A.links);return '<tr class="click'+(ck.length?' chk':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.country)+'</td><td class="muted">'+esc(p.start_label)+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="muted">'+esc(p.mode||'-')+'</td><td class="r" title="'+(ePay(p)?'paid to a freelancer, not counted as income':eHasPay(p,A.links)?'in your earnings, from its Payments':!ePaidOk(p)?'not in earnings: Payment is '+pLab(p.pay_status):p.counted||eAdvance(p)?'in your earnings':'not in earnings: its money is in Payments')+'">'+eAmount(p,A.links)+'</td></tr>'}).join('')
-      +'</tbody></table></div></div>');
+    E._A=A;b.push('<div class="block" id="eProjects"></div>');
     var mt=d.meta||{},df=[];Object.keys(mt.declared||{}).forEach(function(y){var sm=(mt.sums||{})[y];if(sm!=null&&Math.abs(sm-mt.declared[y])>=0.5)df.push('Your '+y+' sheet total says '+em(mt.declared[y],'INR')+' but its payments add up to '+em(sm,'INR')+'. The '+em(Math.abs(sm-mt.declared[y]),'INR')+' gap is a payment typed with a rupee sign (as text), which a spreadsheet SUM skips. This page counts it.')});
     b.push('<div class="card block"><h5>How these numbers are made</h5><ul class="enote" style="margin-top:8px"><li><b>No conversion.</b> Rupees, dollars and other currencies are never added together or converted. A conversion needs the exact rate for the payment date, which the sheet does not hold.</li>'
       +'<li><b>Editing:</b> this page is the master copy. Click any project to change it, or add new ones; totals and the Clients page update at once. Importing the spreadsheet again replaces everything, including your edits.</li>'
@@ -2004,12 +2052,11 @@ function rEarn(){
   $$('#eSort button').forEach(function(x){x.addEventListener('click',function(){E.sort=x.getAttribute('data-s');rEarn()})});
   var a1=$('#eAll');if(a1)a1.addEventListener('click',function(){E.all=!E.all;rEarn()});
   var o1=$('#eOld');if(o1)o1.addEventListener('change',function(){E.old=o1.checked;rEarn()});
-  $$('#eF button').forEach(function(x){x.addEventListener('click',function(){E.f=x.getAttribute('data-f');rEarn()})});
   var al=$('#eAutoLink');if(al)al.addEventListener('click',function(){eAutoLink(E.d.payments.filter(function(x){return x.project_num==null&&!x.payout}))});
   $$('#earnBody [data-plink]').forEach(function(b){b.addEventListener('click',function(){var x=E.d.payments.find(function(y){return String(y.id)===b.getAttribute('data-plink')});if(x)eLinkPayment(x)})});
   $$('#earnBody [data-ckok]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var o=eOkSet();b.getAttribute('data-ckk').split(',').forEach(function(k){o[b.getAttribute('data-ckok')+':'+k]=1});eOkSave(o);E._ok=o;E.ver=(E.ver||0)+1;toast('Marked as right');rEarn()})});
   $$('#earnBody tr[data-enum]').forEach(function(r){r.addEventListener('click',function(){var n=Number(r.getAttribute('data-enum'));var pj=E.d&&E.d.projects.find(function(x){return x.num===n});if(pj)eProjectForm(pj)})});
-  var q1=$('#eQ');if(q1)q1.addEventListener('input',function(){E.q=q1.value;var pos=q1.selectionStart;rEarn();var n=$('#eQ');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}});
+  eRenderAll();
 }
 function bindEarn(){
   $('#earnImport').addEventListener('click',function(){$('#earnFile').click()});
