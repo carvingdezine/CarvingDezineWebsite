@@ -34,7 +34,7 @@
   else if('IntersectionObserver' in window){
     var links=$$('.cd-nav a');
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('active',l.getAttribute('data-k')===e.target.id)})}})},{rootMargin:'-45% 0px -50% 0px'});
-    ['work','services','audit','about','contact'].forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el)});
+    ['work','services','pricing','audit','about','contact'].forEach(function(id){var el=document.getElementById(id);if(el)io.observe(el)});
   }
 
   /* ---------- ambient music: same track + same on/off preference everywhere ---------- */

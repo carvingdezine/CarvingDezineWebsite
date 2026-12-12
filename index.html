@@ -29,7 +29,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Mono:wght@400&display=swap" rel="stylesheet"/>
 <script>document.documentElement.className='js';</script>
 <style>.cd-skip{position:absolute;left:-999px;top:8px}.cd-logo img{width:32px;height:32px}.cd-ft-brand img{width:40px;height:40px}#bg-nodes{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.cd-menu{position:fixed;opacity:0;pointer-events:none}</style>
-<link rel="stylesheet" href="assets/site.css?v=8"/>
+<link rel="stylesheet" href="assets/site.css?v=11"/>
 <style>
 body{font-size:16px;line-height:1.75;font-weight:400;overflow-x:hidden}
 img{max-width:100%;display:block}
@@ -168,14 +168,15 @@ h1 .ln:nth-child(3)>span{animation-delay:.24s}
 .ab-stats span{font:400 11px/1 var(--m);letter-spacing:.2em;text-transform:uppercase;color:var(--k-72)}
 .rules .ri{width:40px;height:40px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none;align-self:center}
 .rules .ri svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.au-tiles{list-style:none;padding:0;margin:var(--s6) 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.au-tiles{list-style:none;padding:0;margin:var(--s6) 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:400px){.au-tiles{gap:6px}.au-tiles li{padding:12px 8px}.au-tiles b{font-size:9.5px;letter-spacing:.06em}}
 .au-tiles li{border:1.5px solid #000;padding:16px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 .au-tiles svg{width:30px;height:30px;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .au-tiles b{font:400 11px/1 var(--m);letter-spacing:.18em;text-transform:uppercase;color:#000}
 .au-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,2vw,28px);align-items:stretch;margin-top:clamp(32px,4vw,56px)}
 .au-grid .acard{margin-top:0}
 .au-grid .afields{grid-template-columns:1fr 1fr}.au-grid .afields .cd-btn{grid-column:1/-1;justify-self:start}
-@media(max-width:640px){.au-grid .afields{grid-template-columns:1fr}.au-grid .afields .cd-btn{justify-self:stretch}}
+@media(max-width:640px){.au-grid .afields{grid-template-columns:1fr}.au-grid .afields .cd-btn{justify-self:stretch;width:100%}}
 .au-note{border:1.5px solid #000;background:#fff;box-shadow:10px 10px 0 var(--red);display:flex;flex-direction:column}
 .au-bar{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1.5px solid #000;font:400 10px/1 var(--m);letter-spacing:.18em;text-transform:uppercase;color:var(--k-72)}
 .au-bar i{width:8px;height:8px;border-radius:50%;background:var(--k-14)}.au-bar i:first-child{background:var(--red)}.au-bar span{margin-left:6px}
@@ -184,7 +185,8 @@ h1 .ln:nth-child(3)>span{animation-delay:.24s}
 .au-note b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--m)}
 .au-note b.ok{background:#97C459}.au-note b.fix{background:var(--red);color:#fff}.au-note b.first{background:#ffb020}
 .au-note em{display:block;font:400 10px/1.2 var(--m);font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:var(--k-72);margin-bottom:3px}
-@media(max-width:960px){.au-grid{grid-template-columns:1fr}.au-note{box-shadow:8px 8px 0 var(--red);margin-right:8px}}
+.au-grid>*,.contact>*,.afields>*{min-width:0}.field input,.field textarea,.field select{min-width:0;width:100%;box-sizing:border-box}
+@media(max-width:960px){.au-grid{grid-template-columns:minmax(0,1fr)}.au-note{box-shadow:8px 8px 0 var(--red);margin-right:8px}}
 @media(max-width:640px){.sv-ill{width:min(180px,70%)}.ab-stats b{font-size:34px}}
 /* faq */
 .faq{max-width:980px;margin-top:clamp(32px,4vw,56px)}
@@ -360,12 +362,23 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
 .way:hover{transform:translateY(-4px)}
 .way.sel{outline:2px solid var(--red);outline-offset:-2px}
 .plan-chip{display:none;align-items:center;gap:var(--s4);flex-wrap:wrap;padding:var(--s4) var(--s5);background:var(--grey-900);border-left:3px solid var(--red)}
-.plan-field.has .plan-chip{display:flex}
+.pick{border:0;padding:0;margin:0;min-width:0;gap:var(--s3)}
+.pick legend{font-family:var(--m);font-size:11px;letter-spacing:.2em;text-transform:uppercase;padding:0;margin-bottom:var(--s3)}
+.pick legend i,.pick-l{font-style:normal;color:var(--t-58)}
+.pick-l{font-family:var(--m);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-top:var(--s4)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip span{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border:1px solid var(--t-20);font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s}
+.chip span:hover{border-color:#fff}
+.chip input:checked+span{background:var(--red);border-color:var(--red);color:#fff}
+.chip input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+.pick.has .plan-chip{display:flex;margin-top:var(--s4)}
 .plan-chip .pc-l{font-family:var(--m);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--t-58)}
 .plan-chip b{font-size:18px;font-weight:700}
 .plan-chip .pc-p{font-family:var(--m);font-size:12px;letter-spacing:.12em;color:var(--t-72)}
 .plan-chip button{margin-left:auto;background:none;border:0;border-bottom:1px solid var(--red);color:#fff;font-family:var(--m);font-size:11px;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;padding:0 0 var(--s1)}
-.plan-field.has:not(.open) select{display:none}
+
 .js .rv{opacity:0;transform:translateY(28px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:var(--d,0s)}
 .js .rv.in{opacity:1;transform:none}
 
@@ -395,14 +408,14 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
 <a class="cd-skip" href="#cd-main">Skip to content</a>
 <header class="cd-hd" id="cd-hd">
   <a class="cd-logo" href="#hero" aria-label="Carving Dezine home"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjYuOTMgNTY2LjkzIj48cGF0aCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDcpIiBkPSJNMjgzLjQ2LDU2Ni45M0MxMjYuOTEsNTY2LjkzLDAsNDQwLjAyLDAsMjgzLjQ3LDAsMTI2LjkxLDEyNi45MSwwLDI4My40NiwwczI4My40NiwxMjYuOTEsMjgzLjQ2LDI4My40NmMwLDE1Ni41NS0xMjYuOTEsMjgzLjQ3LTI4My40NiwyODMuNDciLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjI1LjQ3LDMyMWMwLTMyLjU1LDI1Ljc5LTU5LjI2LDU3LjQyLTU5LjU0aDY1Ljkydi02MC41MWMtNDEuNDIsMC02Ni4yMywwLTY2LjI4LDAtNjQuMzcuNTItMTE2Ljc0LDU0LjM3LTExNi43NCwxMjAuMDQsMCwzMi4yOSwxMi41OCw2MS42MSwzMi45OCw4My4yMWwtMjQuNTEsNDkuMzQsNjQuNjUtMjEuNDZjMTMuNzUsNS43NiwyOC44LDguOTYsNDQuNTYsOC45NiwxNC4zMiwwLDI4LjA0LTIuNjMsNDAuNzUtNy40M3YtNzAuMzFjLTEwLjQ4LDEwLjY0LTI0Ljg4LDE3LjIzLTQwLjc1LDE3LjIzLTMxLjk4LDAtNTgtMjYuNzEtNTgtNTkuNTQiLz48cmVjdCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiB4PSIzMjQuMjIiIHk9IjIwMC45NSIgd2lkdGg9IjE3LjI0IiBoZWlnaHQ9IjYwLjQ4Ii8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQwMC40NywxMTMuMzljLTMyLjU5LDAtNTkuMDEsMjYuNDItNTkuMDEsNTl2MTQ4LjYxYzAsMS4wOS0uMSwyLjE2LS4xNiwzLjI0aC4xNnYxMDEuMTVjMzUuNjEtMjAuNjYsNTkuNjktNTkuNyw1OS42OS0xMDQuMzlWMTEzLjQxYy0uMjMsMC0uNDYtLjAyLS42OC0uMDIiLz48L3N2Zz4=" alt="" width="32" height="32"/><span>Carving Dezine</span></a>
-  <nav class="cd-nav" aria-label="Main"><ul><li><a href="#work" data-k="work">Work</a></li><li><a href="#about" data-k="about">About</a></li><li><a href="#services" data-k="services">Services</a></li><li><a href="brand-centre.html">Brand Centre</a></li><li><a href="health-check.html" data-k="audit">Health check</a></li><li><a href="#contact" data-k="contact">Contact</a></li></ul></nav>
+  <nav class="cd-nav" aria-label="Main"><ul><li><a href="#work" data-k="work">Work</a></li><li><a href="#about" data-k="about">About</a></li><li><a href="#services" data-k="services">Services</a></li><li><a href="#pricing" data-k="pricing">Pricing</a></li><li><a href="brand-centre.html">Brand Centre</a></li><li><a href="health-check.html" data-k="audit">Health check</a></li><li><a href="#contact" data-k="contact">Contact</a></li></ul></nav>
   <div class="cd-hd-r">
     <button class="cd-icon on" id="cd-snd" type="button" aria-label="Toggle sound" title="Sound on"><svg viewBox="0 0 20 20" fill="none"><path id="cd-s-on" d="M3 7H1v6h2l4 4V3L3 7zm8.5 3a3.5 3.5 0 00-3-3.46V13.46A3.5 3.5 0 0011.5 10zm2.5 0a6 6 0 00-5-5.92v1.84A4 4 0 0114 10a4 4 0 01-2.5 3.7v1.84A6 6 0 0014 10z" fill="currentColor"/><path id="cd-s-off" style="display:none" d="M3 7H1v6h2l4 4V3L3 7zm13.06 3l1.64-1.64-1.42-1.42L14.64 8.6l-1.64-1.64-1.42 1.42L13.22 10l-1.64 1.64 1.42 1.42 1.64-1.64 1.64 1.64 1.42-1.42L16.06 10z" fill="currentColor"/></svg></button>
     <a class="cd-btn cd-btn-primary cd-hd-cta" href="#contact">Start a project</a>
     <button class="cd-icon cd-burger" id="cd-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="cd-menu"><span></span><span></span><span></span></button>
   </div>
 </header>
-<div class="cd-menu" id="cd-menu" aria-hidden="true"><a href="#work">Work</a><a href="#about">About</a><a href="#services">Services</a><a href="brand-centre.html">Brand Centre</a><a href="health-check.html">Health check</a><a href="#contact">Contact</a><a class="cd-btn cd-btn-primary" href="#contact">Start a project</a></div>
+<div class="cd-menu" id="cd-menu" aria-hidden="true"><a href="#work">Work</a><a href="#about">About</a><a href="#services">Services</a><a href="#pricing">Pricing</a><a href="brand-centre.html">Brand Centre</a><a href="health-check.html">Health check</a><a href="#contact">Contact</a><a class="cd-btn cd-btn-primary" href="#contact">Start a project</a></div>
 <span id="cd-main"></span>
 
 <main id="main">
@@ -603,7 +616,7 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
     <form class="aform rv" id="cform" novalidate style="--d:.1s">
       <div class="field"><label for="cn">Name</label><input id="cn" name="name" type="text" autocomplete="name" required/></div>
       <div class="field"><label for="ce">Email</label><input id="ce" name="email" type="email" autocomplete="email" required/></div>
-      <div class="field plan-field"><label for="cs">What do you need?</label><div class="plan-chip" id="plan-chip"><span class="pc-l">You chose</span><b id="plan-name"></b><span class="pc-p" id="plan-price"></span><button type="button" id="plan-change">Change</button></div><select id="cs" name="service"></select></div>
+      <fieldset class="field pick"><legend>What do you need? <i>Pick any</i></legend><div class="chips" role="group" aria-label="What do you need"><label class="chip"><input type="checkbox" name="svc" value="UX / UI design"/><span>UX / UI design</span></label><label class="chip"><input type="checkbox" name="svc" value="Brand identity"/><span>Brand identity</span></label><label class="chip"><input type="checkbox" name="svc" value="Presentation design"/><span>Presentation design</span></label><label class="chip"><input type="checkbox" name="svc" value="Print &amp; marketing"/><span>Print &amp; marketing</span></label><label class="chip"><input type="checkbox" name="svc" value="Interactive web"/><span>Interactive web</span></label><label class="chip"><input type="checkbox" name="svc" value="Not sure yet"/><span>Not sure yet</span></label></div><div class="pick-l" id="way-l">How would you like to work?</div><div class="chips" role="radiogroup" aria-labelledby="way-l"><label class="chip"><input type="radio" name="way" value="Project"/><span>Project &middot; custom quote</span></label><label class="chip"><input type="radio" name="way" value="Monthly retainer"/><span>Monthly retainer</span></label><label class="chip"><input type="radio" name="way" value="Not sure yet"/><span>Not sure yet</span></label></div><div class="plan-chip" id="plan-chip"><span class="pc-l">You&rsquo;re asking about</span><b id="plan-name"></b><button type="button" id="plan-change" aria-label="Remove">Remove</button></div></fieldset>
       <div class="field"><label for="cm">Tell me about the project</label><textarea id="cm" name="message" required></textarea></div>
       <button class="cd-btn cd-btn-primary" type="submit">Send message <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       <p class="fok" id="cok" role="status">Message sent. I'll get back to you within 24 hours.</p>
@@ -616,8 +629,8 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
 
 <footer class="cd-ft">
   <div class="cd-ft-top">
-    <div class="cd-ft-brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjYuOTMgNTY2LjkzIj48cGF0aCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDcpIiBkPSJNMjgzLjQ2LDU2Ni45M0MxMjYuOTEsNTY2LjkzLDAsNDQwLjAyLDAsMjgzLjQ3LDAsMTI2LjkxLDEyNi45MSwwLDI4My40NiwwczI4My40NiwxMjYuOTEsMjgzLjQ2LDI4My40NmMwLDE1Ni41NS0xMjYuOTEsMjgzLjQ3LTI4My40NiwyODMuNDciLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjI1LjQ3LDMyMWMwLTMyLjU1LDI1Ljc5LTU5LjI2LDU3LjQyLTU5LjU0aDY1Ljkydi02MC41MWMtNDEuNDIsMC02Ni4yMywwLTY2LjI4LDAtNjQuMzcuNTItMTE2Ljc0LDU0LjM3LTExNi43NCwxMjAuMDQsMCwzMi4yOSwxMi41OCw2MS42MSwzMi45OCw4My4yMWwtMjQuNTEsNDkuMzQsNjQuNjUtMjEuNDZjMTMuNzUsNS43NiwyOC44LDguOTYsNDQuNTYsOC45NiwxNC4zMiwwLDI4LjA0LTIuNjMsNDAuNzUtNy40M3YtNzAuMzFjLTEwLjQ4LDEwLjY0LTI0Ljg4LDE3LjIzLTQwLjc1LDE3LjIzLTMxLjk4LDAtNTgtMjYuNzEtNTgtNTkuNTQiLz48cmVjdCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiB4PSIzMjQuMjIiIHk9IjIwMC45NSIgd2lkdGg9IjE3LjI0IiBoZWlnaHQ9IjYwLjQ4Ii8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQwMC40NywxMTMuMzljLTMyLjU5LDAtNTkuMDEsMjYuNDItNTkuMDEsNTl2MTQ4LjYxYzAsMS4wOS0uMSwyLjE2LS4xNiwzLjI0aC4xNnYxMDEuMTVjMzUuNjEtMjAuNjYsNTkuNjktNTkuNyw1OS42OS0xMDQuMzlWMTEzLjQxYy0uMjMsMC0uNDYtLjAyLS42OC0uMDIiLz48L3N2Zz4=" alt="Carving Dezine" width="40" height="40"/><p>We carve <em>meaning</em> into design.</p></div>
-    <div><h4>Studio</h4><ul><li><a href="work.html">Work</a></li><li><a href="#services">Services</a></li><li><a href="health-check.html">Free health check</a></li><li><a href="brand-centre.html">Brand Centre</a></li><li><a href="#about">About</a></li><li><a href="#faq">Questions</a></li></ul></div>
+    <div class="cd-ft-brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjYuOTMgNTY2LjkzIj48cGF0aCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDcpIiBkPSJNMjgzLjQ2LDU2Ni45M0MxMjYuOTEsNTY2LjkzLDAsNDQwLjAyLDAsMjgzLjQ3LDAsMTI2LjkxLDEyNi45MSwwLDI4My40NiwwczI4My40NiwxMjYuOTEsMjgzLjQ2LDI4My40NmMwLDE1Ni41NS0xMjYuOTEsMjgzLjQ3LTI4My40NiwyODMuNDciLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjI1LjQ3LDMyMWMwLTMyLjU1LDI1Ljc5LTU5LjI2LDU3LjQyLTU5LjU0aDY1Ljkydi02MC41MWMtNDEuNDIsMC02Ni4yMywwLTY2LjI4LDAtNjQuMzcuNTItMTE2Ljc0LDU0LjM3LTExNi43NCwxMjAuMDQsMCwzMi4yOSwxMi41OCw2MS42MSwzMi45OCw4My4yMWwtMjQuNTEsNDkuMzQsNjQuNjUtMjEuNDZjMTMuNzUsNS43NiwyOC44LDguOTYsNDQuNTYsOC45NiwxNC4zMiwwLDI4LjA0LTIuNjMsNDAuNzUtNy40M3YtNzAuMzFjLTEwLjQ4LDEwLjY0LTI0Ljg4LDE3LjIzLTQwLjc1LDE3LjIzLTMxLjk4LDAtNTgtMjYuNzEtNTgtNTkuNTQiLz48cmVjdCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiB4PSIzMjQuMjIiIHk9IjIwMC45NSIgd2lkdGg9IjE3LjI0IiBoZWlnaHQ9IjYwLjQ4Ii8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQwMC40NywxMTMuMzljLTMyLjU5LDAtNTkuMDEsMjYuNDItNTkuMDEsNTl2MTQ4LjYxYzAsMS4wOS0uMSwyLjE2LS4xNiwzLjI0aC4xNnYxMDEuMTVjMzUuNjEtMjAuNjYsNTkuNjktNTkuNyw1OS42OS0xMDQuMzlWMTEzLjQxYy0uMjMsMC0uNDYtLjAyLS42OC0uMDIiLz48L3N2Zz4=" alt="Carving Dezine" width="40" height="40"/><p>We carve <em>meaning</em> into design.</p><div class="cd-soc" aria-label="Carving Dezine elsewhere"><a href="https://www.behance.net/carvingdezine" target="_blank" rel="noopener" aria-label="Behance" title="Behance"><svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17.4" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="15.5" letter-spacing="-.5" fill="currentColor">B&#275;</text></svg></a><a href="https://www.linkedin.com/in/carvingdezine/" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.1c0-1.22-.02-2.79-1.7-2.79-1.7 0-1.96 1.33-1.96 2.7V21h-4z"/></svg></a><a href="https://wa.me/919820142005" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0-7.7 13.6L3 21l4.5-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .9a5 5 0 0 1-2.8-2.8l.9-1-1-2z"/></svg></a><a href="mailto:carvingdezine@gmail.com" aria-label="Email" title="Email"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6l8.5 7 8.5-7"/></svg></a></div></div>
+    <div><h4>Studio</h4><ul><li><a href="work.html">Work</a></li><li><a href="#services">Services</a></li><li><a href="health-check.html">Free health check</a></li><li><a href="#pricing" data-k="pricing">Pricing</a></li><li><a href="brand-centre.html">Brand Centre</a></li><li><a href="#about">About</a></li><li><a href="#faq">Questions</a></li></ul></div>
     <div><h4>Contact</h4><div class="cd-ft-contact"><a href="mailto:carvingdezine@gmail.com">carvingdezine@gmail.com</a><a href="tel:+919820142005">+91 98201 42005</a><a href="https://wa.me/919820142005" target="_blank" rel="noopener">WhatsApp</a><span>Mumbai &amp; Surat, India<br/>Working globally</span></div></div>
   </div>
   <div class="cd-ft-bot"><span>&copy; 2026 Carving Dezine &middot; Tanvi Shah &middot; Made in Mumbai &amp; Surat &middot; Build 6<span id="cd-last-updated" hidden></span></span><span><a href="samples/ux-audit-sample.html">Sample audit</a></span></div>
@@ -651,7 +664,7 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
   </div>
 </div>
 
-<script src="assets/site.js?v=6"></script>
+<script src="assets/site.js?v=7"></script>
 <script>
 (function(){
   var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
@@ -839,59 +852,37 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
     });
   })();
 
-  /* ===== plans: pick a card, the form shows your choice (no dropdown needed), prices follow India / International ===== */
-  var CURKEY='cd_currency',CUR='us',PLAN='';
+  /* ===== what do you need: tick any services, pick one way to work. Brand Centre / audit
+     requests arrive from their own pages as ?plan=... and show as a removable tag ===== */
+  var CURKEY='cd_currency',CUR='us',EXT='';
   try{CUR=localStorage.getItem(CURKEY)}catch(e){}
   if(CUR!=='in'&&CUR!=='us'){var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}CUR=/Kolkata|Calcutta/i.test(tz)?'in':'us'}
-  var PLANS=[
-    {g:'Design services',k:'UX / UI design',l:'UX / UI design',p:''},
-    {g:'Design services',k:'Brand identity',l:'Brand identity',p:''},
-    {g:'Design services',k:'Presentation design',l:'Presentation design',p:''},
-    {g:'Design services',k:'Print & marketing',l:'Print & marketing',p:''},
-    {g:'Design services',k:'Interactive web',l:'Interactive web',p:''},
-    {g:'Ways to work',k:'Project',l:'Project: one brief, one fixed price',p:''},
-    {g:'Ways to work',k:'Monthly retainer',l:'Monthly: design on demand',p:''},
-    {g:'Brand Centre',k:'Brand Centre - Starter',l:'Brand Centre: Starter',p:''},
-    {g:'Brand Centre',k:'Brand Centre - Essential',l:'Brand Centre: Essential',p:''},
-    {g:'Brand Centre',k:'Brand Centre - Complete',l:'Brand Centre: Complete',p:''},
-    {g:'Brand Centre',k:'Brand Centre - Custom',l:'Brand Centre: Custom',p:''},
-    {g:'Other',k:'Paid audit',l:'Paid audit',p:''},
-    {g:'Other',k:'Not sure yet',l:'Not sure yet',p:''}
-  ];
-  function planByKey(k){for(var i=0;i<PLANS.length;i++)if(PLANS[i].k===k)return PLANS[i];return null}
-  function priceOf(pl){return !pl?'':(typeof pl.p==='object'?pl.p[CUR]:pl.p)}
-  function planText(){var pl=planByKey(PLAN);return pl?(pl.l+(priceOf(pl)?' - '+priceOf(pl):'')):''}
-  var field=$('.plan-field'),sel=$('#cs');
-  function buildSelect(){
-    if(!sel)return;
-    var html='<option value="">Choose one</option>',g='';
-    PLANS.forEach(function(pl){
-      if(pl.g!==g){if(g)html+='</optgroup>';g=pl.g;html+='<optgroup label="'+pl.g+'">'}
-      var pr=priceOf(pl);
-      html+='<option value="'+esc(pl.k)+'"'+(pl.k===PLAN?' selected':'')+'>'+esc(pl.l)+(pr?' \u00b7 '+esc(pr):'')+'</option>';
-    });
-    sel.innerHTML=html+'</optgroup>';
-  }
+  var field=$('.pick');
+  function chosen(){return {svc:$$('input[name=svc]:checked').map(function(x){return x.value}),way:($('input[name=way]:checked')||{}).value||''}}
+  function planText(){var c=chosen(),a=[];if(EXT)a.push(EXT);if(c.svc.length)a.push(c.svc.join(', '));if(c.way)a.push('Way: '+c.way);return a.join(' · ')}
+  function planKey(){var c=chosen();return c.way||EXT||'General enquiry'}
   function showPlan(){
-    var pl=planByKey(PLAN);
-    if(field)field.classList.toggle('has',!!pl);
-    if(pl){$('#plan-name').textContent=pl.l;$('#plan-price').textContent=priceOf(pl)}
-    $$('.way').forEach(function(c){var b=$('[data-plan]',c);c.classList.toggle('sel',!!b&&b.getAttribute('data-plan')===PLAN)});
+    if(field)field.classList.toggle('has',!!EXT);
+    if(EXT)$('#plan-name').textContent=EXT;
+    var w=chosen().way;$$('.way').forEach(function(c){var b=$('[data-plan]',c);c.classList.toggle('sel',!!b&&b.getAttribute('data-plan')===w)});
   }
-  function setPlan(k){PLAN=k;buildSelect();showPlan()}
+  function setPlan(k){
+    if(!k)return;var box=$$('input[name=svc],input[name=way]').filter(function(x){return x.value===k})[0];
+    if(box)box.checked=true;else EXT=k;showPlan();
+  }
   function applyCur(){
     $$('.price[data-in]').forEach(function(el){$('.amt',el).textContent=el.getAttribute('data-'+CUR)});
     $$('.upd').forEach(function(el){el.textContent=el.getAttribute('data-'+CUR)});
-    $$('.cur button').forEach(function(b){var on=b.getAttribute('data-cur')===CUR;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    buildSelect();showPlan();
+    showPlan();
   }
-  $$('.cur button').forEach(function(b){b.addEventListener('click',function(){CUR=b.getAttribute('data-cur');try{localStorage.setItem(CURKEY,CUR)}catch(e){}applyCur()})});
-  if(sel)sel.addEventListener('change',function(){PLAN=this.value;showPlan()});
-  var chg=$('#plan-change');if(chg)chg.addEventListener('click',function(){field.classList.add('open');sel.focus()});
-  /* any button with data-plan picks that plan, then the link scrolls to the form */
-  $$('[data-plan]').forEach(function(b){b.addEventListener('click',function(){field&&field.classList.remove('open');setPlan(b.getAttribute('data-plan'))})});
-  /* the whole card is a button: click anywhere on it */
+  $$('input[name=way],input[name=svc]').forEach(function(x){x.addEventListener('change',showPlan)});
+  var chg=$('#plan-change');if(chg)chg.addEventListener('click',function(){EXT='';showPlan()});
+  /* any button with data-plan picks that option; the link then scrolls to the form */
+  $$('[data-plan]').forEach(function(b){b.addEventListener('click',function(){setPlan(b.getAttribute('data-plan'))})});
+  /* the whole pricing card is a button: click anywhere on it */
   $$('.way').forEach(function(c){c.addEventListener('click',function(e){if(e.target.closest('a,button'))return;var b=$('[data-plan]',c);if(b)b.click()})});
+  /* arriving from the Brand Centre or Health check pages: index.html?plan=... */
+  try{var qp=new URLSearchParams(location.search).get('plan');if(qp)setPlan(qp.slice(0,80))}catch(e){}
   applyCur();
 
   /* forms: same Formspree endpoint as the current site */
@@ -915,7 +906,7 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
     if(!n.value.trim())return bad(n);
     if(m.value.indexOf('@')<1)return bad(m);
     if(!t.value.trim())return bad(t);
-    send(this,{name:n.value.trim(),email:m.value.trim(),service:planText()||'Not specified',message:t.value.trim(),plan:PLAN||'General enquiry',_subject:'New enquiry from '+n.value.trim()+' - Carving Dezine'},$('#cok'),$('#cerr'),this.querySelector('button'));
+    send(this,{name:n.value.trim(),email:m.value.trim(),service:planText()||'Not specified',message:t.value.trim(),plan:planKey(),_subject:'New enquiry from '+n.value.trim()+' - Carving Dezine'},$('#cok'),$('#cerr'),this.querySelector('button[type=submit]'));
   });
 })();
 
