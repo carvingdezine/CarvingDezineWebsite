@@ -182,7 +182,7 @@ select.qsel:hover,select.qsel:focus-visible{border-color:var(--border-strong,var
 select.qsel[data-v="active"],select.qsel[data-v="progress"],select.qsel[data-v="new"]{background-color:var(--accent-soft);color:var(--accent-text)}
 select.qsel[data-v="closed"],select.qsel[data-v="finished"],select.qsel[data-v="paid"]{background-color:var(--success-soft);color:var(--text-strong)}
 select.qsel[data-v="cancelled"],select.qsel[data-v="not paid"]{background-color:var(--danger-soft);color:var(--danger)}
-select.qsel[data-v="pending"],select.qsel[data-v="partially paid"]{background-color:var(--warning-soft);color:var(--warning)}
+select.qsel[data-v="pending"],select.qsel[data-v="partially paid"],select.qsel[data-v="advance kept"],select.qsel[data-v="on hold"]{background-color:var(--warning-soft);color:var(--warning)}
 select.qsel:disabled{opacity:.6;cursor:wait}
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
@@ -1599,7 +1599,9 @@ function syncPeople(list,src){
 }
 /* Project Source "Freelancer" = money you paid out, never income (works for imports made before this rule too) */
 function ePay(p){return !!(p&&(p.payout||CDEarn.isPayout(p.source)))}
-function ePaidOk(p){return p.status!=='Cancelled'&&/^(paid|pad)$/i.test(p.pay_status||'')&&p.received!=null&&p.received>0}
+function eAdvance(p){return /^advance/i.test(p.pay_status||'')}
+/* Counted as income: Paid on a project that was not cancelled, or an advance you kept (whatever happened to the project). */
+function ePaidOk(p){return p.received!=null&&p.received>0&&(eAdvance(p)||p.status!=='Cancelled'&&/^(paid|pad)$/i.test(p.pay_status||''))}
 /* ---- where a project's money comes from ----
    1. A project with dated payments (the 2024+ yearly sheets, or payments added here) counts those payments.
    2. Otherwise it counts its "Amount received", when the payment status is Paid and "Count Amount received" is Yes
@@ -1616,7 +1618,7 @@ function eHasPay(p,L){return !!L.by[p.num]}
 function eMoneyOf(p,L){
   var out={},ps=L.by[p.num];
   if(ps&&ps.length){ps.forEach(function(x){var c=x.currency||'INR';out[c]=(out[c]||0)+x.amount_inr});return out}
-  if(ePaidOk(p)&&(p.counted||ePay(p))){out[p.currency||'USD']=p.received}
+  if(ePaidOk(p)&&(p.counted||ePay(p)||eAdvance(p))){out[p.currency||'USD']=p.received}
   return out;
 }
 function eAgg(d){
@@ -1634,7 +1636,7 @@ function eAgg(d){
   // income: dated payments (by their own year) ...
   d.payments.forEach(function(x){if(x.payout)return;income(x.year,x.currency||'INR',x.amount_inr,x.client||'Not matched to a project')});
   // ... and projects without payments (by start year)
-  d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!p.counted||!ePaidOk(p))return;income(p.start_year,p.currency||'USD',p.received,p.client||'Unnamed')});
+  d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!(p.counted||eAdvance(p))||!ePaidOk(p))return;income(p.start_year,p.currency||'USD',p.received,p.client||'Unnamed')});
   var years=Object.keys(Y).sort(function(a,b){if(a==='Undated')return 1;if(b==='Undated')return -1;return b-a}).map(function(k){return Y[k]});
   return{years:years,clients:Object.keys(C).map(function(k){return C[k]}),older:T,links:L,out:{tot:O.tot,n:O.n,people:Object.keys(O.people).map(function(k){return O.people[k]})}};
 }
@@ -1659,7 +1661,7 @@ function ePersonStats(c){
 }
 
 /* ---- editing: after the first import the database is the master copy ---- */
-var E_STATUS=['Closed','Progress','Finished','Cancelled','Charity'],E_PAY=['Paid','Pending','Partially Paid','Not Paid','Cancelled'],E_CUR=['INR','USD','AUD','EUR','GBP'];
+var E_STATUS=['Closed','Progress','On hold','Finished','Cancelled','Charity'],E_PAY=['Paid','Advance kept','Pending','Partially Paid','Not Paid','Cancelled'],E_CUR=['INR','USD','AUD','EUR','GBP'];
 function eOpts(list,v){var a=list.slice();if(v&&a.indexOf(v)<0)a.unshift(v);return a}   // keeps an unusual value from the sheet selectable
 function eApi(body){
   if(!ekey())return Promise.reject(new Error('Add your admin key first (Studio > Site connection)'));
@@ -1675,12 +1677,12 @@ function eProjectForm(p){
     values:Object.assign({},p,{payout:ePay(p)?'yes':'no',counted:isNew||p.counted?'yes':'no'}),
     fields:[{k:'name',l:'Project name',req:true,full:true},
       {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country'},
-      {k:'status',l:'Project status',t:'select',opts:eOpts(E_STATUS,p.status),d:'Progress',hint:'Closed and Finished both count as successful'},
-      {k:'pay_status',l:'Payment status',t:'select',opts:eOpts(E_PAY,p.pay_status),d:'Pending'},
+      {k:'status',l:'Project status',t:'select',opts:eOpts(E_STATUS,p.status),d:'Progress',hint:'Closed and Finished count as successful. On hold: agreed but not started yet.'},
+      {k:'pay_status',l:'Payment status',t:'select',opts:eOpts(E_PAY,p.pay_status),d:'Pending',hint:'Advance kept: you took an advance and the project did not go ahead. The advance counts as income and nothing more is owed.'},
       {k:'currency',l:'Currency',t:'select',opts:eOpts(E_CUR,p.currency),d:'INR'},
       {k:'received',l:'Amount received',t:'number',hint:'Counts when the payment status is Paid. Dated payments below replace it.'},
       {k:'counted',l:'Count "Amount received" as income',t:'select',opts:[['yes','Yes, when Paid'],['no','No: its money is in dated payments']],hint:'Imported 2024+ projects say No: their money came from your yearly sheets.'},
-      {k:'cost',l:'Project cost',t:'number'},
+      {k:'cost',l:'Project cost',t:'number',hint:'The price you quoted. For reference only: it is never counted as income.'},
       {k:'start_year',l:'Start year',t:'number',d:new Date().getFullYear()},
       {k:'scope',l:'Scope of work',full:true},
       {k:'source',l:'Source',ph:'Clients, Referral, Behance ...'},
@@ -1780,9 +1782,9 @@ function rEarn(){
     var ly=Y24[0],byC={};if(ly)d.payments.filter(function(p){return p.year===ly.y&&!p.payout&&(p.currency||'INR')==='INR'}).forEach(function(p){var k=p.client||'Not matched to a project';byC[k]=(byC[k]||0)+p.amount_inr});
     D.push(pnl('Top clients in '+(ly?ly.y:''),'Rupees',chHBars(Object.keys(byC).map(function(k){return{n:k,v:byC[k]}}).sort(function(a,b2){return b2.v-a.v}).slice(0,6),function(v){return nfmt(v,'INR')}),4));
     D.push(pnl('Dollars received by year','Older years, as recorded',chBars(usdY.map(function(y){return{label:lab(y,usdY.length),v:y.usd}}),{fmt:function(v){return nfmt(v,'USD')},full:function(v){return em(v,'USD')},label:'Dollars received by year'}),8));
-    var isPaid=function(p){return /^(paid|pad)$/i.test(p.pay_status||'')},isWait=function(p){return /pending|partial|%|not paid/i.test(p.pay_status||'')},sc={paid:0,wait:0,canc:0,other:0};
-    d.projects.forEach(function(p){if(p.status==='Cancelled')sc.canc++;else if(isPaid(p))sc.paid++;else if(isWait(p))sc.wait++;else sc.other++});
-    D.push(pnl('Projects by payment','All '+d.projects.length+' projects',chDonut([{n:'Paid',v:sc.paid,c:DC[1]},{n:'Pending',v:sc.wait,c:DC[0]},{n:'Cancelled',v:sc.canc,c:DC[3]},{n:'Other',v:sc.other,c:DC[2]}],d.projects.length),4));
+    var isPaid=function(p){return /^(paid|pad)$/i.test(p.pay_status||'')},isWait=function(p){return !eAdvance(p)&&!/^on hold$/i.test(p.status||'')&&/pending|partial|%|not paid/i.test(p.pay_status||'')},sc={paid:0,wait:0,canc:0,other:0,adv:0};
+    d.projects.forEach(function(p){if(eAdvance(p))sc.adv++;else if(p.status==='Cancelled')sc.canc++;else if(isPaid(p))sc.paid++;else if(isWait(p))sc.wait++;else sc.other++});
+    D.push(pnl('Projects by payment','All '+d.projects.length+' projects',chDonut([{n:'Paid',v:sc.paid,c:DC[1]},{n:'Pending',v:sc.wait,c:DC[0]},{n:'Cancelled',v:sc.canc,c:DC[3]},{n:'Other',v:sc.other+sc.adv,c:DC[2]}],d.projects.length),4));
     var cl=A.clients;
     D.push(pnl('Top clients, rupees','All years',chHBars(cl.filter(function(c){return c.inr>0}).sort(function(a,b2){return b2.inr-a.inr}).slice(0,8).map(function(c){return{n:c.name,v:c.inr}}),function(v){return nfmt(v,'INR')}),6));
     D.push(pnl('Top clients, dollars','Older years',chHBars(cl.filter(function(c){return c.usd>0}).sort(function(a,b2){return b2.usd-a.usd}).slice(0,8).map(function(c){return{n:c.name,v:c.usd}}),function(v){return nfmt(v,'USD')}),6));
@@ -1809,7 +1811,7 @@ function rEarn(){
     var mt=d.meta||{},df=[];Object.keys(mt.declared||{}).forEach(function(y){var sm=(mt.sums||{})[y];if(sm!=null&&Math.abs(sm-mt.declared[y])>=0.5)df.push('Your '+y+' sheet total says '+em(mt.declared[y],'INR')+' but its payments add up to '+em(sm,'INR')+'. The '+em(Math.abs(sm-mt.declared[y]),'INR')+' gap is a payment typed with a rupee sign (as text), which a spreadsheet SUM skips. This page counts it.')});
     b.push('<div class="card block"><h5>How these numbers are made</h5><ul class="enote" style="margin-top:8px"><li><b>No conversion.</b> Rupees, dollars and other currencies are never added together or converted. A conversion needs the exact rate for the payment date, which the sheet does not hold.</li>'
       +'<li><b>Editing:</b> this page is the master copy. Click any project to change it, or add new ones; totals and the Clients page update at once. Importing the spreadsheet again replaces everything, including your edits.</li>'
-      +'<li><b>Where each amount comes from:</b> a project with dated payments counts those payments, each in the year received (your 2024+ yearly sheets became such payments). Any other project counts its <b>Amount received</b> under its start year, when its payment status is Paid, it is not cancelled and <b>Count Amount received</b> is Yes. Imported 2024+ projects have that set to No, because their money is already in the yearly payments; the sheet matches those to projects by name, which is not always exact (two projects called Fund Raising Script, for example), so you can move a payment by deleting it and adding it to the right project.</li>'
+      +'<li><b>Advances:</b> if you took an advance and the project never started (or was cancelled), set its payment status to <b>Advance kept</b> and enter the advance in <b>Amount received</b>. The advance counts as income, the quoted project cost stays for reference, and it is left out of Waiting for payment. Use project status <b>On hold</b> if it may still go ahead. Refunded the advance? Set Amount received to 0, or delete its dated payment.</li><li><b>Where each amount comes from:</b> a project with dated payments counts those payments, each in the year received (your 2024+ yearly sheets became such payments). Any other project counts its <b>Amount received</b> under its start year, when its payment status is Paid, it is not cancelled and <b>Count Amount received</b> is Yes. Imported 2024+ projects have that set to No, because their money is already in the yearly payments; the sheet matches those to projects by name, which is not always exact (two projects called Fund Raising Script, for example), so you can move a payment by deleting it and adding it to the right project.</li>'
       +'<li><b>From the spreadsheet:</b> where no currency was written, online platforms (PayPal, Escrow) are treated as dollars and Indian clients paying by cheque, NEFT, cash or UPI as rupees. In the older layout the amount sits in the TDS Deduction column (also when Payment Received shows 0); rows where that differs from the Payment Pending column are marked <span class="badge badge--warn">check</span>.</li>'
       +'<li><b>Paid to freelancers:</b> projects whose Source is <b>Freelancer</b> are money you paid out. They are kept apart and never added to income.'+(d.projects.some(function(p){return ePay(p)&&p.counted})||d.projects.some(function(p){return ePay(p)})&&!d.projects.some(function(p){return p.payout})?' Import the sheet again so the database stores this too.':'')+'</li>'
       +'<li>Dates typed as real dates may have day and month swapped by Excel, so only their year is trusted.</li>'
