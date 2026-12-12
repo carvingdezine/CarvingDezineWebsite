@@ -234,16 +234,6 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
 
 
 /* ---- health check page ---- */
-.hc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--k-14);border:1px solid var(--k-14);margin-top:clamp(32px,4vw,56px)}
-.hc-grid article{background:#fff;padding:clamp(24px,2.6vw,36px);display:flex;flex-direction:column;gap:14px}
-.hc-grid .n{font:400 11px/1 var(--m);letter-spacing:.2em;color:var(--red)}
-.hc-grid h3{font-size:clamp(22px,2vw,28px);font-weight:800;letter-spacing:-.02em;line-height:1.05;text-transform:uppercase}
-.hc-grid ul{display:grid;gap:9px;border-top:1px solid var(--k-14);padding-top:16px}
-.hc-grid li{position:relative;padding-left:22px;font-size:15.5px;line-height:1.5;color:var(--k-72)}
-.hc-grid li::before{content:"";position:absolute;left:0;top:.65em;width:10px;height:2px;background:var(--red)}
-.hc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:clamp(32px,4vw,56px)}
-.hc-two .cd-card .price{font-size:clamp(30px,3vw,44px)}
-.hc-two .cd-card .cd-btn{align-self:flex-start}
 .hc-frame{margin-top:clamp(32px,4vw,56px);border:1.5px solid #000;background:#fff}
 .hc-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1.5px solid #000;font:400 11px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--k-72)}
 .hc-bar i{width:10px;height:10px;border-radius:50%;background:var(--k-14)}.hc-bar i:first-child{background:var(--red)}
@@ -259,11 +249,54 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
 .hc-form input:focus,.hc-form textarea:focus{outline:2px solid var(--red);outline-offset:0;border-color:var(--red)}
 .hc-form .bad{outline:2px solid #ff7b7b}
 .hc-form .go{justify-self:start}
-.hc-form .note{color:rgba(255,255,255,.55);font-size:13px;line-height:1.5}
 .hc-form .msg{display:none;font-size:15px;line-height:1.5}.hc-form .msg.show{display:block}.hc-form .ok{color:#fff}.hc-form .err{color:#ff7b7b}
 .hc-form .hp{position:absolute;left:-9999px;opacity:0;height:0}
-@media(max-width:960px){.hc-grid{grid-template-columns:1fr}.hc-two{grid-template-columns:1fr}}
 @media(max-width:640px){.hc-form .row2{grid-template-columns:1fr}}
+
+/* ---- health check visuals ---- */
+.hc-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(32px,4vw,56px)}
+.hc-card{border:1.5px solid #000;background:#fff;padding:clamp(18px,2vw,28px);display:flex;flex-direction:column;gap:14px}
+.hc-ill{width:100%;height:auto;display:block;background:#f4f4f4;padding:10px}
+.hc-card h3{font-size:clamp(22px,2vw,28px);font-weight:800;letter-spacing:-.02em;text-transform:uppercase;line-height:1}
+.hc-chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
+.hc-chips li{font:400 11px/1 var(--m);letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--k-14);padding:8px 10px;color:#000}
+.hc-get{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(28px,5vw,80px);align-items:center}
+.hc-note{position:relative;background:#fff;color:#000;border:1.5px solid #fff;box-shadow:16px 16px 0 var(--red)}
+.hc-note-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1.5px solid #000;font:400 11px/1 var(--m);letter-spacing:.12em;color:var(--k-72)}
+.hc-note-bar i{width:9px;height:9px;border-radius:50%;background:var(--k-14)}.hc-note-bar i:first-child{background:var(--red)}.hc-note-bar span{margin-left:8px}
+.hc-note-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;padding:18px;align-items:center}
+.hc-site{width:100%;height:auto;display:block}
+.hc-points{list-style:none;padding:0;display:grid;gap:14px}
+.hc-points li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.hc-points b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--m)}
+.hc-points b.ok{background:#97C459}.hc-points b.fix{background:var(--red);color:#fff}.hc-points b.first{background:#ffb020}
+.hc-points span{display:block;font:400 10.5px/1.2 var(--m);letter-spacing:.18em;text-transform:uppercase;color:var(--k-72);margin-bottom:3px}
+.hc-eg{position:absolute;top:-12px;right:14px;background:#000;color:#fff;font:400 10px/1 var(--m);letter-spacing:.2em;text-transform:uppercase;padding:6px 9px}
+.hc-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:clamp(32px,4vw,56px);position:relative}
+.hc-steps::before{content:"";position:absolute;left:28px;right:28px;top:28px;height:2px;background:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 14px)}
+.hc-steps li{position:relative;display:flex;flex-direction:column;gap:6px;padding-right:24px}
+.hc-ic{width:56px;height:56px;border-radius:50%;background:var(--red);display:grid;place-items:center;margin-bottom:14px;position:relative;z-index:1}
+.hc-ic svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hc-steps small{font:400 11px/1 var(--m);letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.hc-steps b{font-size:clamp(20px,1.8vw,26px);font-weight:800;letter-spacing:-.02em;text-transform:uppercase;line-height:1.05}
+.hc-steps p{color:var(--k-72);font-size:16px}
+.hc-cmp{margin-top:clamp(32px,4vw,56px);border:1px solid var(--t-14);max-width:900px}
+.hc-cmp .r{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:14px clamp(14px,2vw,24px);border-bottom:1px solid var(--t-14)}
+.hc-cmp .r:last-child{border-bottom:0}
+.hc-cmp .h b{font:400 11px/1.2 var(--m);letter-spacing:.2em;text-transform:uppercase;color:var(--t-72)}.hc-cmp .h b.pd{color:var(--red)}
+.hc-cmp .r span{font-size:16px}
+.hc-cmp i{display:block;width:26px;height:26px;border-radius:50%}
+.hc-cmp i.y{background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat}
+.hc-cmp i.n{border:1.5px solid var(--t-20);background:linear-gradient(var(--t-20),var(--t-20)) center/12px 2px no-repeat}
+.hc-cmp .p b{font-size:clamp(22px,2.4vw,32px);font-weight:800;letter-spacing:-.02em}
+.hc-cmp .c{gap:12px}.hc-cmp .c .cd-btn{padding-left:14px;padding-right:14px}
+@media(max-width:960px){.hc-cards{grid-template-columns:1fr 1fr}.hc-get{grid-template-columns:1fr}}
+@media(max-width:640px){.hc-cards{grid-template-columns:1fr}.hc-note-in{grid-template-columns:1fr}.hc-steps{grid-template-columns:1fr;gap:28px}.hc-steps::before{left:27px;right:auto;top:28px;bottom:28px;width:2px;height:auto;background:repeating-linear-gradient(180deg,#000 0 8px,transparent 8px 14px)}.hc-steps li{display:grid;grid-template-columns:56px 1fr;column-gap:16px;padding:0}.hc-steps li .hc-ic{grid-row:span 3;margin:0}.hc-cmp .r{grid-template-columns:minmax(0,1.3fr) 64px 64px;gap:8px}.hc-cmp .r span{font-size:14.5px}.hc-cmp .c{grid-template-columns:1fr}.hc-cmp .c span{display:none}.hc-note{box-shadow:8px 8px 0 var(--red)}}
+/* ===== one button style for the whole site: same font, case, height and padding everywhere ===== */
+.cd-btn,.cd-btn-sm,.cd-hd-cta,.cd-menu .cd-btn,.pj-share-btn,.rp-print,.hc-form .go{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 28px;font-family:var(--m);font-size:12px;font-weight:400;line-height:1.3;letter-spacing:.18em;text-transform:uppercase;text-align:center;border-radius:0;border-width:1.5px;border-style:solid;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.cd-btn svg{width:14px;height:14px;flex:none}
+@media(max-width:560px){.hero-ctas,.hc-ctas,.gt-ctas,.ctas{width:100%}.hero-ctas .cd-btn,.hc-ctas .cd-btn,.gt-ctas .cd-btn,.ctas .cd-btn,.cd-card .cd-btn,.final .cd-btn{width:100%}}
+.wk-fb{font-size:11px!important}
 </style>
 </head>
 <body>
@@ -282,52 +315,74 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
   <div class="hero-top">Free design health check &middot; UX audits</div>
   <h1 class="cd-display" aria-label="Find out what is not working."><span class="ln" aria-hidden="true"><span>Find out what</span></span><span class="ln" aria-hidden="true"><span>is not</span></span><span class="ln" aria-hidden="true"><span><em>working.</em></span></span></h1>
   <div class="hero-sub">
-   <p class="lede">A plain-English look at your website and brand: what's working, what to improve and what to do first. Free, and I reply personally within one business day.</p>
-   <div class="hero-ctas"><a class="cd-btn cd-btn-primary" href="#check">Get my free check <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="cd-btn cd-btn-outline" href="#sample">Read a sample audit</a></div>
+   <p class="lede">A free, plain-English check of your website and brand. Reply within one business day.</p>
+   <div class="hero-ctas"><a class="cd-btn cd-btn-primary" href="#check">Get my free check <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="cd-btn cd-btn-outline" href="#sample">See a sample audit</a></div>
   </div>
  </div>
  <div class="hero-strip hero-in"><div><b>1</b>Business day to reply</div><div><b>0</b>Cost, no obligation</div><div><b>3</b>Areas I look at</div></div>
 </section>
 
 <section id="look" class="light on-light panel">
- <div class="rv"><div class="cd-label">What I look at</div><h2 class="cd-h">Three areas. One clear <em>next step</em>.</h2><p class="lede" style="margin-top:20px">I look at your site the way a new customer does, then tell you what is getting in their way.</p></div>
- <div class="hc-grid rv">
-  <article><span class="n">01</span><h3>Website health</h3><ul><li>First impression: is it clear what you do within a few seconds?</li><li>Speed and how it feels on a phone</li><li>Navigation, layout and readability</li></ul></article>
-  <article><span class="n">02</span><h3>Brand health</h3><ul><li>How consistent your logo, colours and type look</li><li>Whether your site, social and documents feel like one brand</li><li>Tone of voice and how you come across</li></ul></article>
-  <article><span class="n">03</span><h3>UX and conversion</h3><ul><li>What stops people from getting in touch or buying</li><li>Calls to action, forms and key journeys</li><li>The few changes likely to help most</li></ul></article>
+ <div class="rv"><div class="cd-label">What I look at</div><h2 class="cd-h">Three areas. One <em>next step</em>.</h2></div>
+ <div class="hc-cards">
+  <article class="hc-card rv">
+   <svg class="hc-ill" viewBox="0 0 240 150" aria-hidden="true"><rect x="10" y="12" width="220" height="126" rx="6" fill="#fff" stroke="#000" stroke-width="2"/><path d="M10 34h220" stroke="#000" stroke-width="2"/><circle cx="24" cy="23" r="4" fill="#ff2a2a"/><circle cx="37" cy="23" r="4" fill="#ddd"/><circle cx="50" cy="23" r="4" fill="#ddd"/><rect x="26" y="50" width="96" height="12" fill="#000"/><rect x="26" y="70" width="80" height="6" fill="#ccc"/><rect x="26" y="82" width="70" height="6" fill="#ccc"/><rect x="26" y="100" width="50" height="16" fill="#ff2a2a"/><path d="M148 112a36 36 0 0 1 72 0" fill="none" stroke="#e5e5e5" stroke-width="10"/><path d="M148 112a36 36 0 0 1 58-28" fill="none" stroke="#ff2a2a" stroke-width="10"/><path d="M184 112l14-22" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="184" cy="112" r="5" fill="#000"/></svg>
+   <h3>Website</h3><ul class="hc-chips"><li>First impression</li><li>Speed on a phone</li><li>Navigation</li></ul>
+  </article>
+  <article class="hc-card rv" style="--d:.08s">
+   <svg class="hc-ill" viewBox="0 0 240 150" aria-hidden="true"><rect x="14" y="20" width="46" height="46" fill="#ff2a2a"/><rect x="66" y="20" width="46" height="46" fill="#000"/><rect x="118" y="20" width="46" height="46" fill="#fff" stroke="#000" stroke-width="2"/><rect x="170" y="20" width="46" height="46" fill="#bdbdbd"/><text x="14" y="128" font-family="Outfit,system-ui,sans-serif" font-weight="800" font-size="62" fill="#000">Aa</text><path d="M120 92h96M120 108h76M120 124h88" stroke="#000" stroke-width="5" stroke-linecap="round"/><path d="M120 108h76" stroke="#ff2a2a" stroke-width="5" stroke-linecap="round"/></svg>
+   <h3>Brand</h3><ul class="hc-chips"><li>Logo and colours</li><li>Type</li><li>Consistency</li></ul>
+  </article>
+  <article class="hc-card rv" style="--d:.16s">
+   <svg class="hc-ill" viewBox="0 0 240 150" aria-hidden="true"><path d="M20 22h200l-34 34H54z" fill="#000"/><path d="M58 62h124l-28 30H86z" fill="#555"/><path d="M90 98h60l-18 24h-24z" fill="#ff2a2a"/><text x="120" y="44" text-anchor="middle" font-family="DM Mono,monospace" font-size="12" fill="#fff">1,000 VISITS</text><text x="120" y="82" text-anchor="middle" font-family="DM Mono,monospace" font-size="11" fill="#fff">120 CLICKS</text><path d="M196 104l18 30 4-12 12 2z" fill="#fff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><text x="120" y="142" text-anchor="middle" font-family="DM Mono,monospace" font-size="11" fill="#000">6 ENQUIRIES</text></svg>
+   <h3>UX and conversion</h3><ul class="hc-chips"><li>Calls to action</li><li>Forms</li><li>Key journeys</li></ul>
+  </article>
+ </div>
+</section>
+
+<section id="get">
+ <div class="hc-get">
+  <div class="rv"><div class="cd-label">What you get</div><h2 class="cd-h">A short note. <em>Clear priorities</em>.</h2><p class="lede" style="margin-top:20px">What works, what to fix, and what to do first.</p></div>
+  <div class="hc-note rv" style="--d:.1s" aria-label="Example of a health check note">
+   <div class="hc-note-bar" aria-hidden="true"><i></i><i></i><i></i><span>yourcompany.com</span></div>
+   <div class="hc-note-in">
+    <svg class="hc-site" viewBox="0 0 220 200" aria-hidden="true"><rect x="0" y="0" width="220" height="200" fill="#151515"/><rect x="14" y="14" width="40" height="8" fill="#555"/><rect x="150" y="12" width="56" height="12" fill="#333"/><rect x="14" y="44" width="150" height="16" fill="#e9e9e9"/><rect x="14" y="66" width="120" height="16" fill="#e9e9e9"/><rect x="14" y="94" width="170" height="6" fill="#555"/><rect x="14" y="106" width="150" height="6" fill="#555"/><rect x="14" y="126" width="64" height="20" fill="#333"/><rect x="14" y="160" width="60" height="30" fill="#2a2a2a"/><rect x="80" y="160" width="60" height="30" fill="#2a2a2a"/><rect x="146" y="160" width="60" height="30" fill="#2a2a2a"/><g font-family="DM Mono,monospace" font-size="11" font-weight="700" text-anchor="middle"><circle cx="172" cy="52" r="11" fill="#97C459"/><text x="172" y="56" fill="#000">1</text><circle cx="92" cy="136" r="11" fill="#ff2a2a"/><text x="92" y="140" fill="#fff">2</text><circle cx="196" cy="18" r="11" fill="#ffb020"/><text x="196" y="22" fill="#000">3</text></g></svg>
+    <ul class="hc-points">
+     <li><b class="ok">1</b><div><span>Works</span>Your headline says what you do in one line.</div></li>
+     <li><b class="fix">2</b><div><span>Fix</span>The main button blends in. Make it stand out.</div></li>
+     <li><b class="first">3</b><div><span>Do first</span>Add &ldquo;Get a quote&rdquo; to the top bar.</div></li>
+    </ul>
+   </div>
+   <p class="hc-eg">Example</p>
+  </div>
  </div>
 </section>
 
 <section id="how" class="light on-light panel">
- <div class="rv"><div class="cd-label">How it works</div><h2 class="cd-h">Three steps. <em>No calls needed</em>.</h2></div>
- <div class="steps">
-  <div class="step-list rv" role="tablist" aria-label="The three steps">
-   <button class="step-btn" role="tab" aria-selected="true" data-i="0"><b>01</b>Send your link</button>
-   <button class="step-btn" role="tab" aria-selected="false" data-i="1"><b>02</b>I take a look</button>
-   <button class="step-btn" role="tab" aria-selected="false" data-i="2"><b>03</b>You get my note</button>
-  </div>
-  <div class="step-detail rv" id="step-detail" role="tabpanel" aria-live="polite">
-   <div class="swap" id="step-body"></div>
-   <div class="row" style="margin-top:auto"><button class="cd-btn cd-btn-primary cd-btn-sm" id="step-next" type="button">Next step <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="more" href="#check">Get my free check</a></div>
-   <div class="step-prog" aria-hidden="true"><i id="step-bar"></i></div>
-  </div>
- </div>
+ <div class="rv"><div class="cd-label">How it works</div><h2 class="cd-h">Three steps. <em>No calls</em>.</h2></div>
+ <ol class="hc-steps rv">
+  <li><span class="hc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><small>Today</small><b>Send your link</b><p>Website and email. That's it.</p></li>
+  <li><span class="hc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg></span><small>Within a day</small><b>I take a look</b><p>As a new customer would.</p></li>
+  <li><span class="hc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span><small>1 business day</small><b>You get my note</b><p>Yours to keep and share.</p></li>
+ </ol>
 </section>
 
 <section id="paid">
  <div class="rv"><div class="cd-label">Free check or paid audit</div><h2 class="cd-h">Start free. Go deeper <em>when you need to</em>.</h2></div>
- <div class="hc-two rv">
-  <article class="cd-card"><span class="cd-tag">Free health check</span><p class="for">A quick, plain-English first look from the outside.</p><div class="price">Free<small>no obligation</small></div>
-   <ul><li>A short written note within one business day</li><li>What's working, what to improve and what to do first</li><li>Website, brand and conversion, at a high level</li><li>The big things, not every screen</li></ul>
-   <a class="cd-btn cd-btn-primary" href="#check">Get my free check <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></article>
-  <article class="cd-card"><span class="cd-tag cd-tag-red">Paid UX audit</span><p class="for">An in-depth review of your product, screen by screen.</p><div class="price">Quote<small>based on the size of your product</small></div>
-   <ul><li>Every key screen and journey reviewed</li><li>Each finding tied to a priority</li><li>A realistic first phase you can hand to a designer or developer</li><li>A written report, like the sample below</li></ul>
-   <a class="cd-btn cd-btn-primary" href="index.html?plan=Paid%20audit#contact">Ask for a quote <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></article>
+ <div class="hc-cmp rv" role="table" aria-label="Free check compared with a paid audit">
+  <div class="r h" role="row"><span role="columnheader"></span><b role="columnheader">Free check</b><b role="columnheader" class="pd">Paid audit</b></div>
+  <div class="r" role="row"><span role="rowheader">Written note</span><i class="y" role="cell" aria-label="Yes"></i><i class="y" role="cell" aria-label="Yes"></i></div>
+  <div class="r" role="row"><span role="rowheader">Reply in 1 business day</span><i class="y" role="cell" aria-label="Yes"></i><i class="n" role="cell" aria-label="Timeline agreed"></i></div>
+  <div class="r" role="row"><span role="rowheader">Every screen reviewed</span><i class="n" role="cell" aria-label="No"></i><i class="y" role="cell" aria-label="Yes"></i></div>
+  <div class="r" role="row"><span role="rowheader">Priority for each finding</span><i class="n" role="cell" aria-label="No"></i><i class="y" role="cell" aria-label="Yes"></i></div>
+  <div class="r" role="row"><span role="rowheader">First-phase plan for your team</span><i class="n" role="cell" aria-label="No"></i><i class="y" role="cell" aria-label="Yes"></i></div>
+  <div class="r p" role="row"><span role="rowheader">Price</span><b role="cell">Free</b><b role="cell">Quote</b></div>
+  <div class="r c" role="row"><span></span><a class="cd-btn cd-btn-primary" href="#check">Get my free check</a><a class="cd-btn cd-btn-outline" href="index.html?plan=Paid%20audit#contact">Ask for a quote</a></div>
  </div>
 </section>
 
 <section id="sample" class="light on-light panel">
- <div class="rv"><div class="cd-label">Sample audit</div><h2 class="cd-h">See what a paid audit <em>looks like</em>.</h2><p class="lede" style="margin-top:20px">A real-format audit of a web3 racing game: how I reviewed it, the short version, what works, the findings and what I would do first.</p></div>
+ <div class="rv"><div class="cd-label">Sample audit</div><h2 class="cd-h">See a paid audit <em>in full</em>.</h2></div>
  <div class="hc-frame rv"><div class="hc-bar" aria-hidden="true"><i></i><i></i><i></i><span>Sample UX/UI audit &middot; A web3 racing game</span></div>
   <iframe src="samples/ux-audit-sample.html" title="Sample UX/UI audit: a web3 racing game" loading="lazy"></iframe></div>
  <div class="hc-ctas rv"><a class="cd-btn cd-btn-primary" href="samples/ux-audit-sample.html">Open the full sample <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="cd-btn cd-btn-outline" href="index.html?plan=Paid%20audit#contact">Ask for a paid audit</a></div>
@@ -335,23 +390,20 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
 
 <section id="faq">
  <div class="faq-wrap">
-  <div class="l rv"><div class="cd-label">Questions</div><h2 class="cd-h">Good to know <em>before you ask</em>.</h2></div>
+  <div class="l rv"><div class="cd-label">Questions</div><h2 class="cd-h">Good to <em>know</em>.</h2></div>
   <div class="rv">
-   <details><summary>What do I get from the free design health check?</summary><p>A short written note from me, within one business day, on your website and brand: what's working, what to improve and what to do first. It's free and there's no obligation to hire me afterwards. It's a first look from the outside, so it covers the big things, not every screen.</p></details>
-   <details><summary>Is it really free? What's the catch?</summary><p>It's free, with no obligation and no follow-up sales calls. If my note is useful and you want help with the changes, you can ask me. If not, that's fine too.</p></details>
-   <details><summary>What do you need from me?</summary><p>Just your website address and an email to reply to. If something in particular worries you, such as few enquiries or a high bounce rate, mention it and I'll look at that first.</p></details>
-   <details><summary>Do you need access to my analytics or admin?</summary><p>No. The free check is done from the outside, the way a visitor sees your site. A paid audit can include analytics or logged-in areas if you want them reviewed.</p></details>
-   <details><summary>What's the difference between the free check and a paid audit?</summary><p>The free check is a quick, plain-English first look. A paid audit goes through your product in depth, screen by screen, with every finding tied to a priority and a realistic first phase you can hand to a designer or developer. You can <a href="#sample">read a sample audit</a>, and <a href="index.html?plan=Paid%20audit#contact">ask me for a quote</a> when you're ready.</p></details>
-   <details><summary>How much does a paid audit cost, and how long does it take?</summary><p>It depends on the size of your product: how many screens and journeys there are. Tell me about it and I'll send a fixed quote and a timeline before we start.</p></details>
-   <details><summary>What kinds of sites and products do you review?</summary><p>Company and portfolio websites, online shops, landing pages, web apps and SaaS products. If you're unsure, send the link and I'll tell you.</p></details>
-   <details><summary>Will you keep what I share private?</summary><p>Yes. Your site, notes and my findings stay between us. The sample audit on this page is shared as an example of the format.</p></details>
-   <details><summary>Something else?</summary><p>Ask me. <a href="index.html#contact">Send a message</a> and I'll reply personally.</p></details>
+   <details><summary>Is it really free?</summary><p>Yes. No obligation and no sales calls. If you want help with the fixes afterwards, just ask.</p></details>
+   <details><summary>What do you need from me?</summary><p>Your website and an email. Mention anything that worries you, like few enquiries, and I'll look there first.</p></details>
+   <details><summary>Do you need my analytics or logins?</summary><p>No. I look from the outside, like a visitor. A paid audit can include analytics if you want.</p></details>
+   <details><summary>How is a paid audit different?</summary><p>It reviews every screen, gives each finding a priority and ends with a first-phase plan. <a href="#sample">See the sample</a>.</p></details>
+   <details><summary>How much is a paid audit?</summary><p>It depends on the size of your product. You get a fixed quote and timeline before we start.</p></details>
+   <details><summary>Is what I share kept private?</summary><p>Yes. Your site and my notes stay between us.</p></details>
   </div>
  </div>
 </section>
 
 <section class="red panel final" id="check">
- <div class="rv"><div class="cd-label">Free design health check</div><h2 class="cd-h">Send your link. Get a <em>clear next step</em>.</h2><p class="lede" style="margin-top:22px">I reply personally within one business day. Free, no obligation.</p>
+ <div class="rv"><div class="cd-label">Free design health check</div><h2 class="cd-h">Send your link. Get a <em>clear next step</em>.</h2>
  <form class="hc-form" id="hc-form" novalidate>
   <input class="hp" type="text" name="company_site" tabindex="-1" autocomplete="off" aria-hidden="true"/>
   <div class="row2"><label>Your website<input id="hc-url" name="website" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" required/></label><label>Your email<input id="hc-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required/></label></div>
@@ -359,14 +411,13 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
   <button class="cd-btn cd-btn-primary go" type="submit">Get my free check <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   <p class="msg ok" id="hc-ok" role="status">Thank you. I'll be in touch within one business day.</p>
   <p class="msg err" id="hc-err" role="alert">That didn't send. Please email carvingdezine@gmail.com instead.</p>
-  <p class="note">Your details are only used to reply to you.</p>
  </form>
  <div class="contact"><a href="mailto:carvingdezine@gmail.com">carvingdezine@gmail.com</a><a href="tel:+919820142005">+91 98201 42005</a></div></div>
 </section>
 </main>
 <footer><div class="ft"><div><a class="cd-ft-brand" href="index.html"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjYuOTMgNTY2LjkzIj48cGF0aCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMDcpIiBkPSJNMjgzLjQ2LDU2Ni45M0MxMjYuOTEsNTY2LjkzLDAsNDQwLjAyLDAsMjgzLjQ3LDAsMTI2LjkxLDEyNi45MSwwLDI4My40NiwwczI4My40NiwxMjYuOTEsMjgzLjQ2LDI4My40NmMwLDE1Ni41NS0xMjYuOTEsMjgzLjQ3LTI4My40NiwyODMuNDciLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjI1LjQ3LDMyMWMwLTMyLjU1LDI1Ljc5LTU5LjI2LDU3LjQyLTU5LjU0aDY1Ljkydi02MC41MWMtNDEuNDIsMC02Ni4yMywwLTY2LjI4LDAtNjQuMzcuNTItMTE2Ljc0LDU0LjM3LTExNi43NCwxMjAuMDQsMCwzMi4yOSwxMi41OCw2MS42MSwzMi45OCw4My4yMWwtMjQuNTEsNDkuMzQsNjQuNjUtMjEuNDZjMTMuNzUsNS43NiwyOC44LDguOTYsNDQuNTYsOC45NiwxNC4zMiwwLDI4LjA0LTIuNjMsNDAuNzUtNy40M3YtNzAuMzFjLTEwLjQ4LDEwLjY0LTI0Ljg4LDE3LjIzLTQwLjc1LDE3LjIzLTMxLjk4LDAtNTgtMjYuNzEtNTgtNTkuNTQiLz48cmVjdCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuMzUpIiB4PSIzMjQuMjIiIHk9IjIwMC45NSIgd2lkdGg9IjE3LjI0IiBoZWlnaHQ9IjYwLjQ4Ii8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQwMC40NywxMTMuMzljLTMyLjU5LDAtNTkuMDEsMjYuNDItNTkuMDEsNTl2MTQ4LjYxYzAsMS4wOS0uMSwyLjE2LS4xNiwzLjI0aC4xNnYxMDEuMTVjMzUuNjEtMjAuNjYsNTkuNjktNTkuNyw1OS42OS0xMDQuMzlWMTEzLjQxYy0uMjMsMC0uNDYtLjAyLS42OC0uMDIiLz48L3N2Zz4=" alt="" width="40" height="40"/><span>CARVINGDEZINE</span></a><p style="color:var(--t-72);margin-top:14px;max-width:34ch">A design practice led by Tanvi Shah. Mumbai and Surat, working globally.</p></div>
 <div><h4>Studio</h4><ul><li><a href="work.html">Work</a></li><li><a href="index.html#services">Services</a></li><li><a href="health-check.html">Free health check</a></li><li><a href="brand-centre.html">Brand Centre</a></li><li><a href="index.html#contact">Contact</a></li></ul></div>
-<div><h4>Health check</h4><ul><li><a href="#look">What I look at</a></li><li><a href="#sample">Sample audit</a></li><li><a href="#faq">Questions</a></li></ul></div></div>
+<div><h4>Health check</h4><ul><li><a href="#look">What I look at</a></li><li><a href="#get">What you get</a></li><li><a href="#sample">Sample audit</a></li><li><a href="#faq">Questions</a></li></ul></div></div>
 <p class="copy">&copy; CARVINGDEZINE &middot; We carve meaning into design</p></footer>
 
 <script src="assets/site.js?v=6"></script>
@@ -558,14 +609,6 @@ function req(){if(!ticking){ticking=true;requestAnimationFrame(tick)}}
 function relayout(){setupHS();req()}
 addEventListener('scroll',req,{passive:true});addEventListener('resize',relayout);addEventListener('load',relayout);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(relayout);
 setupHS();tick();
-
-/* ===== steps ===== */
-var STEPS=[
- ['Send your link','Fill in the short form with your website and email. If something in particular worries you, add a line about it.','Send your website address and an email.','I confirm I have it.'],
- ['I take a look','I go through your site the way a new customer would: first impression, speed on a phone, how clear and consistent your brand is, and what stops people from acting.','Nothing. No calls or logins needed.','I review your website, brand and key journeys.'],
- ['You get my note','Within one business day you get a short written note: what is working, what to improve and what to do first. Keep it, share it with your team, or ask me about the next step.','Read it and decide what to do next.','I answer any questions about it.']];
-var si=0;function step(i){si=(i+STEPS.length)%STEPS.length;var s=STEPS[si],b=$('#step-body');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap');b.innerHTML='<div class="sn">STEP 0'+(si+1)+' OF 0'+STEPS.length+'</div><h3>'+s[0]+'</h3><p style="margin-top:14px">'+s[1]+'</p><div class="two" style="margin-top:24px"><div><b>You</b><span>'+s[2]+'</span></div><div><b>Me</b><span>'+s[3]+'</span></div></div>';$$('.step-btn').forEach(function(x,k){x.setAttribute('aria-selected',k===si)});$('#step-bar').style.width=((si+1)/STEPS.length*100)+'%';$('#step-next').firstChild.nodeValue=si===STEPS.length-1?'Back to step 1 ':'Next step '}
-$$('.step-btn').forEach(function(b){b.addEventListener('click',function(){step(+b.dataset.i)})});$('#step-next').addEventListener('click',function(){step(si+1)});step(0);
 
 /* ===== free check form: same Formspree endpoint as the home page ===== */
 (function(){var f=$('#hc-form');if(!f)return;var EP='https://formspree.io/f/mpqyqjzp';

@@ -252,6 +252,30 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
 .bcm .hp{position:absolute;left:-9999px;opacity:0;height:0}
 @media(max-width:640px){.bcm .tiers,.bcm .row2{grid-template-columns:1fr}}
 .choose{margin-top:var(--s4)}
+
+/* ---- brand centre visuals ---- */
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(12px,3vw,40px);margin-top:clamp(32px,4vw,56px);max-width:900px}
+.vs figure{margin:0;display:flex;flex-direction:column;gap:12px;align-items:center}
+.vs svg{width:100%;max-width:280px;height:auto;background:#fff;padding:14px}
+.vs .vs-pdf svg{opacity:.75;filter:grayscale(1)}
+.vs figcaption{font:400 11px/1.3 var(--m);letter-spacing:.2em;text-transform:uppercase;color:#000;text-align:center}
+.vs .vs-bc figcaption{color:#fff}
+.vs-x{font:800 clamp(24px,3vw,40px)/1 var(--f);text-transform:uppercase;color:#000}
+.bc-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(32px,4vw,56px);position:relative}
+.bc-steps::before{content:"";position:absolute;left:28px;right:28px;top:28px;height:2px;background:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 14px)}
+.bc-steps li{position:relative;display:flex;flex-direction:column;gap:6px;padding-right:20px}
+.bc-ic{width:56px;height:56px;border-radius:50%;background:var(--red);display:grid;place-items:center;margin-bottom:14px;position:relative;z-index:1}
+.bc-ic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bc-steps small{font:400 11px/1 var(--m);letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.bc-steps b{font-size:clamp(20px,1.8vw,26px);font-weight:800;letter-spacing:-.02em;text-transform:uppercase;line-height:1.05}
+.bc-steps p{color:var(--k-72);font-size:16px}
+@media(max-width:960px){.bc-steps{grid-template-columns:1fr 1fr;row-gap:36px}.bc-steps::before{display:none}}
+@media(max-width:640px){.vs{grid-template-columns:1fr 1fr}.vs-x{display:none}.bc-steps{grid-template-columns:1fr;gap:28px}.bc-steps::before{display:block;left:27px;right:auto;top:28px;bottom:28px;width:2px;height:auto;background:repeating-linear-gradient(180deg,#000 0 8px,transparent 8px 14px)}.bc-steps li{display:grid;grid-template-columns:56px 1fr;column-gap:16px;padding:0}.bc-steps .bc-ic{grid-row:span 3;margin:0}.rules li{grid-template-columns:1fr 1fr;row-gap:8px}.rules li b{grid-column:1/-1}}
+/* ===== one button style for the whole site: same font, case, height and padding everywhere ===== */
+.cd-btn,.cd-btn-sm,.cd-hd-cta,.cd-menu .cd-btn,.pj-share-btn,.rp-print,.hc-form .go{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 28px;font-family:var(--m);font-size:12px;font-weight:400;line-height:1.3;letter-spacing:.18em;text-transform:uppercase;text-align:center;border-radius:0;border-width:1.5px;border-style:solid;text-decoration:none;cursor:pointer;box-sizing:border-box}
+.cd-btn svg{width:14px;height:14px;flex:none}
+@media(max-width:560px){.hero-ctas,.hc-ctas,.gt-ctas,.ctas{width:100%}.hero-ctas .cd-btn,.hc-ctas .cd-btn,.gt-ctas .cd-btn,.ctas .cd-btn,.cd-card .cd-btn,.final .cd-btn{width:100%}}
+.wk-fb{font-size:11px!important}
 </style>
 </head>
 <body>
@@ -270,7 +294,7 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
   <div class="hero-top">Our product &middot; Brand Centre</div>
   <h1 class="cd-display" aria-label="A brand guide you can actually use."><span class="ln" aria-hidden="true"><span>A brand guide</span></span><span class="ln" aria-hidden="true"><span>you can actually</span></span><span class="ln" aria-hidden="true"><span><em>use.</em></span></span></h1>
   <div class="hero-sub">
-   <p class="lede">Your guidelines, your logo files and a ready set of on-brand tools, together in one toolkit made for your company. No logins, no platform to sign in to.</p>
+   <p class="lede">Guidelines, logo files and ready templates in one toolkit made for your company. No logins.</p>
    <div class="hero-ctas"><a class="cd-btn cd-btn-primary" href="#book" data-bc="demo">Book a demo <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="cd-btn cd-btn-outline" href="#inside">See a glimpse</a></div>
   </div>
  </div>
@@ -298,12 +322,17 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
  <div class="in">
   <div class="cd-label rv">Why not a PDF</div>
   <h2 class="cd-h rv" id="diff-h">A guideline is read once. A Brand Centre is <em>used daily</em>.</h2>
+  <div class="vs rv" aria-hidden="true">
+   <figure class="vs-pdf"><svg viewBox="0 0 200 150"><path d="M58 10h64l26 26v104H58z" fill="#fff" stroke="#000" stroke-width="2.5"/><path d="M122 10v26h26" fill="none" stroke="#000" stroke-width="2.5"/><rect x="70" y="22" width="30" height="10" fill="#000"/><path d="M70 52h66M70 62h60M70 72h66M70 82h48M70 98h66M70 108h56M70 118h62" stroke="#bbb" stroke-width="4"/><circle cx="150" cy="122" r="20" fill="#000"/><text x="150" y="127" text-anchor="middle" font-family="DM Mono,monospace" font-size="13" fill="#fff">1&#215;</text></svg><figcaption>Guideline PDF &middot; read once</figcaption></figure>
+   <span class="vs-x">vs</span>
+   <figure class="vs-bc"><svg viewBox="0 0 200 150"><rect x="20" y="12" width="76" height="56" fill="#000"/><rect x="104" y="12" width="76" height="56" fill="#fff" stroke="#000" stroke-width="2.5"/><rect x="20" y="76" width="76" height="62" fill="#fff" stroke="#000" stroke-width="2.5"/><rect x="104" y="76" width="76" height="62" fill="#000"/><circle cx="58" cy="40" r="14" fill="#ff2a2a"/><text x="142" y="48" text-anchor="middle" font-family="Outfit,sans-serif" font-weight="800" font-size="26" fill="#000">Aa</text><rect x="32" y="90" width="52" height="8" fill="#ff2a2a"/><path d="M32 106h44M32 116h36M32 126h40" stroke="#000" stroke-width="4"/><path d="M132 92v26m-12-12l12 12 12-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M122 128h20" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg><figcaption>Brand Centre &middot; used daily</figcaption></figure>
+  </div>
   <ul class="rules rv" aria-label="Five everyday differences">
-   <li><b>01 &middot; Making a post</b><span class="old"><i class="h">GUIDELINE PDF</i>Read the rules, then build it yourself</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Start from a template that already follows them</strong></li>
-   <li><b>02 &middot; Logo files</b><span class="old"><i class="h">GUIDELINE PDF</i>Ask the designer, or search email</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>One organised download for screen and print</strong></li>
-   <li><b>03 &middot; Colours and type</b><span class="old"><i class="h">GUIDELINE PDF</i>Copy values out of a page</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Click to copy values, tokens and font instructions</strong></li>
-   <li><b>04 &middot; AI tools</b><span class="old"><i class="h">GUIDELINE PDF</i>Nothing for them to read</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>A brand file and prompts built for them</strong></li>
-   <li><b>05 &middot; When the brand grows</b><span class="old"><i class="h">GUIDELINE PDF</i>Re-issue the whole document</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Update the toolkit once, everyone has it</strong></li>
+   <li><b>Posts</b><span class="old"><i class="h">PDF</i>Build from scratch</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Start from a template</strong></li>
+   <li><b>Logo files</b><span class="old"><i class="h">PDF</i>Search your email</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>One organised download</strong></li>
+   <li><b>Colours and type</b><span class="old"><i class="h">PDF</i>Copy from a page</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Click to copy</strong></li>
+   <li><b>AI tools</b><span class="old"><i class="h">PDF</i>Nothing to read</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Prompts built in</strong></li>
+   <li><b>Brand grows</b><span class="old"><i class="h">PDF</i>Re-issue the PDF</span><strong><i class="h" style="font-style:normal">BRAND CENTRE</i>Update once</strong></li>
   </ul>
  </div>
 </section>
@@ -316,27 +345,21 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
 </section>
 
 <section id="how" class="light on-light panel">
- <div class="rv"><div class="cd-label">How it works</div><h2 class="cd-h">Four steps. I'm with you <em>for all of them</em>.</h2></div>
- <div class="steps">
-  <div class="step-list rv" role="tablist" aria-label="The four steps">
-   <button class="step-btn" role="tab" aria-selected="true" data-i="0"><b>01</b>Tell me about your brand</button>
-   <button class="step-btn" role="tab" aria-selected="false" data-i="1"><b>02</b>I build your Brand Centre</button>
-   <button class="step-btn" role="tab" aria-selected="false" data-i="2"><b>03</b>You review it</button>
-   <button class="step-btn" role="tab" aria-selected="false" data-i="3"><b>04</b>You launch it</button>
-  </div>
-  <div class="step-detail rv" id="step-detail" role="tabpanel" aria-live="polite">
-   <div class="swap" id="step-body"></div>
-   <div class="row" style="margin-top:auto"><button class="cd-btn cd-btn-primary cd-btn-sm" id="step-next" type="button">Next step <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><a class="more" href="index.html?plan=Brand%20Centre#contact">Start my Brand Centre</a></div>
-   <div class="step-prog" aria-hidden="true"><i id="step-bar"></i></div>
-  </div>
- </div>
+ <div class="rv"><div class="cd-label">How it works</div><h2 class="cd-h">Four steps. <em>Done together</em>.</h2></div>
+ <ol class="bc-steps rv">
+  <li><span class="bc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg></span><small>Step 01</small><b>Send your brand</b><p>Logo, colours, fonts, notes.</p></li>
+  <li><span class="bc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></span><small>Step 02</small><b>I build it</b><p>Guidelines, templates, logo pack.</p></li>
+  <li><span class="bc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><small>Step 03</small><b>You review</b><p>I refine it until it's right.</p></li>
+  <li><span class="bc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c2-6 6-11 14-14-1 8-6 12-12 14z"/><path d="M9 15l-4 4"/></svg></span><small>Step 04</small><b>You launch</b><p>With a short walkthrough.</p></li>
+ </ol>
+ <div class="hc-ctas rv" style="margin-top:clamp(28px,3vw,40px)"><a class="cd-btn cd-btn-primary" href="index.html?plan=Brand%20Centre#contact">Start my Brand Centre <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
 </section>
 
 <section id="pricing">
  <div class="rv"><div class="cd-label">Pricing</div><h2 class="cd-h">One price. <em>Yours to keep.</em></h2></div>
 </section>
 <section id="plans" class="light on-light panel" style="margin-top:calc(clamp(64px,9vw,128px)*-.55)">
- <p class="lede rv" data-scrub>Choose where you're starting from. Prices are set separately for India and overseas, not converted.</p>
+ <p class="lede rv" data-scrub>Pick where you're starting from.</p>
  <div class="chooser rv" role="group" aria-label="Which describes you?">
   <button class="pick" type="button" aria-pressed="false" data-plan="0"><b>I have a brand</b><span>I already have a logo and a brand</span></button>
   <button class="pick" type="button" aria-pressed="false" data-plan="1"><b>I have a logo</b><span>I have a logo but no brand system</span></button>
@@ -344,33 +367,31 @@ footer{padding:clamp(48px,6vw,80px) var(--pad) 40px}
  </div>
  <p class="curnote rv" aria-live="polite">Showing prices for <b id="curname">India</b> &middot; <button type="button" id="curswap">Change</button></p>
  <div class="bc-tiers rv">
-  <article class="cd-card" data-tier="0"><span class="cd-tag">Starter</span><p class="for">You already have a logo and a brand. I set up your Brand Centre.</p><div class="price" data-in="&#8377;49,000" data-us="$1,200"><span class="amt"></span><small>one-time</small></div><ul><li>Brand Centre built from your existing brand</li><li>Guidelines: logo, colour, type, usage</li><li>10 ready-to-use templates, light and dark</li></ul><a class="cd-btn cd-btn-outline" href="index.html?plan=Brand%20Centre%20-%20Starter#contact">Ask for Starter</a><a class="cd-btn cd-btn-blk choose" href="#start" data-bc="project" data-tier="0">Choose Starter</a></article>
-  <article class="cd-card" data-tier="1"><span class="cd-tag">Essential</span><p class="for">You have a logo but no brand system. I build the brand and the Brand Centre.</p><div class="price" data-in="&#8377;99,000" data-us="$2,400"><span class="amt"></span><small>one-time</small></div><ul><li>Everything in Starter</li><li>A brand system built for you: colour, type, rules</li><li>15 templates for social, cards and decks</li></ul><a class="cd-btn cd-btn-outline" href="index.html?plan=Brand%20Centre%20-%20Essential#contact">Ask for Essential</a><a class="cd-btn cd-btn-blk choose" href="#start" data-bc="project" data-tier="1">Choose Essential</a></article>
-  <article class="cd-card" data-tier="2"><span class="cd-tag cd-tag-red">Complete</span><p class="for">Logo and brand designed from scratch, with print and motion.</p><div class="price" data-in="&#8377;1,79,000" data-us="$4,200"><span class="amt"></span><small>one-time</small></div><ul><li>Everything in Essential</li><li>Logo and brand designed from scratch</li><li>Print kit, motion and video exports, 25 templates</li></ul><a class="cd-btn cd-btn-primary" href="index.html?plan=Brand%20Centre%20-%20Complete#contact">Ask for Complete</a><a class="cd-btn cd-btn-blk choose" href="#start" data-bc="project" data-tier="2">Choose Complete</a></article>
+  <article class="cd-card" data-tier="0"><span class="cd-tag">Starter</span><p class="for">You have a logo and a brand.</p><div class="price" data-in="&#8377;49,000" data-us="$1,200"><span class="amt"></span><small>one-time</small></div><ul><li>Built from your brand</li><li>Logo, colour and type guidelines</li><li>10 templates</li></ul><a class="cd-btn cd-btn-outline" href="index.html?plan=Brand%20Centre%20-%20Starter#contact">Ask for Starter</a><a class="cd-btn cd-btn-blk choose" href="#start" data-bc="project" data-tier="0">Choose Starter</a></article>
+  <article class="cd-card" data-tier="1"><span class="cd-tag">Essential</span><p class="for">You have a logo, no brand system.</p><div class="price" data-in="&#8377;99,000" data-us="$2,400"><span class="amt"></span><small>one-time</small></div><ul><li>Everything in Starter</li><li>Brand system built for you</li><li>15 templates</li></ul><a class="cd-btn cd-btn-outline" href="index.html?plan=Brand%20Centre%20-%20Essential#contact">Ask for Essential</a><a class="cd-btn cd-btn-blk choose" href="#start" data-bc="project" data-tier="1">Choose Essential</a></article>
+  <article class="cd-card" data-tier="2"><span class="cd-tag cd-tag-red">Complete</span><p class="for">You need it all, from scratch.</p><div class="price" data-in="&#8377;1,79,000" data-us="$4,200"><span class="amt"></span><small>one-time</small></div><ul><li>Everything in Essential</li><li>New logo and brand</li><li>Print kit, motion, 25 templates</li></ul><a class="cd-btn cd-btn-primary" href="index.html?plan=Brand%20Centre%20-%20Complete#contact">Ask for Complete</a><a class="cd-btn cd-btn-blk choose" href="#start" data-bc="project" data-tier="2">Choose Complete</a></article>
  </div>
- <div class="after rv"><div><b>Yours to keep</b><p>It's made for your company and keeps working whether or not you pay for updates.</p></div><div><b>Updates after launch</b><p><span class="upd" data-in="&#8377;15,000 a year" data-us="$300 a year"></span> for updates and fixes, or buy small update packs when you need them.</p></div><div><b>Paying</b><p>I invoice directly: Wise for international clients and UPI for India. No card details, no third-party checkout.</p></div></div>
+ <div class="after rv"><div><b>Yours to keep</b><p>It keeps working, with or without updates.</p></div><div><b>Updates after launch</b><p><span class="upd" data-in="&#8377;15,000 a year" data-us="$300 a year"></span> for updates, or small packs as needed.</p></div><div><b>Paying</b><p>Direct invoice: Wise or UPI.</p></div></div>
  <p class="bc-note rv">Several brands or a larger team? <a href="index.html?plan=Brand%20Centre%20-%20Custom#contact">Ask for a custom quote</a>.</p>
 </section>
 
 <section id="faq">
  <div class="faq-wrap">
-  <div class="l rv"><div class="cd-label">Questions</div><h2 class="cd-h">Good to know <em>before we start</em>.</h2></div>
+  <div class="l rv"><div class="cd-label">Questions</div><h2 class="cd-h">Good to <em>know</em>.</h2></div>
   <div class="rv">
-   <details><summary>What is a Brand Centre, and how is it different from a brand guideline PDF?</summary><p>A Brand Centre is your brand guidelines and a ready set of on-brand tools in one toolkit, made for your company. Instead of a PDF that people read once, your team gets templates for posts, cards, brochures and decks that already follow the rules.</p></details>
-   <details><summary>Do I need to sign in or install anything?</summary><p>No. There are no logins and no platform to sign in to. Your Brand Centre opens in any modern browser.</p></details>
-   <details><summary>What do you need from me to get started?</summary><p>Your logo files (SVG is best), any brand notes, and your colours and fonts if you have them. If you don't, the Essential and Complete options build them for you.</p></details>
-   <details><summary>What does each option include, and what does it cost?</summary><p><b>Starter (<span class="pv" data-in="&#8377;49,000" data-us="$1,200"></span>):</b> you already have a logo and brand, and I set up your Brand Centre with guidelines and 10 templates. <b>Essential (<span class="pv" data-in="&#8377;99,000" data-us="$2,400"></span>):</b> everything in Starter, plus a brand system built for you and 15 templates. <b>Complete (<span class="pv" data-in="&#8377;1,79,000" data-us="$4,200"></span>):</b> everything in Essential, plus your logo and brand designed from scratch, a print kit, motion and video exports and 25 templates.</p></details>
-   <details><summary>Can my team edit the templates?</summary><p>Yes. Your team changes the words and images in a template and exports the result, while the logo, colours and type stay on brand.</p></details>
-   <details><summary>What logo files will I get?</summary><p>Your logo as SVG, PNG, JPEG and WebP for screens, favicons and app icons, CMYK EPS and PDF for printers, one-colour versions, and a PDF logo guide, organised in folders. Print files are made from a clean SVG of your logo.</p></details>
-   <details><summary>What happens after launch, and who owns the Brand Centre?</summary><p>It's made for your company and it's yours to keep, so it keeps working whether or not you pay for updates. Updates and fixes after launch are <span class="pv" data-in="&#8377;15,000 a year" data-us="$300 a year"></span>, or you can buy small update packs when you need them.</p></details>
-   <details><summary>How long does it take?</summary><p>You get a clear timeline before we start, based on the option you choose and how much you already have in place.</p></details>
-   <details><summary>Something else?</summary><p>Ask me. <a href="index.html#contact">Send a message</a> and I'll reply personally. More on working together is in the <a href="index.html#faq">main questions</a>.</p></details>
+   <details><summary>How is it different from a guideline PDF?</summary><p>A PDF is read once. A Brand Centre puts the rules next to ready templates, so every post, card and deck starts on brand.</p></details>
+   <details><summary>Do I need to sign in or install anything?</summary><p>No. It opens in any browser.</p></details>
+   <details><summary>What do you need from me?</summary><p>Your logo (SVG is best) and any colours, fonts or notes. Essential and Complete build these for you.</p></details>
+   <details><summary>Can my team edit the templates?</summary><p>Yes. They change words and images; the logo, colours and type stay on brand.</p></details>
+   <details><summary>What logo files do I get?</summary><p>SVG, PNG, JPEG and WebP for screens; EPS and PDF for print; one-colour versions; all in folders.</p></details>
+   <details><summary>What happens after launch?</summary><p>It's yours to keep. Updates are <span class="pv" data-in="&#8377;15,000 a year" data-us="$300 a year"></span>, or small packs when you need them.</p></details>
+   <details><summary>How long does it take?</summary><p>You get a clear timeline before we start.</p></details>
   </div>
  </div>
 </section>
 
 <section class="red panel final" id="start">
- <div class="rv"><div class="cd-label">Ready?</div><h2 class="cd-h">Let's make your brand <em>easy to use</em>.</h2><p class="lede" style="margin-top:22px">Start your Brand Centre, book a live demo, or ask for a free trial. I reply personally.</p>
+ <div class="rv"><div class="cd-label">Ready?</div><h2 class="cd-h">Let's make your brand <em>easy to use</em>.</h2><p class="lede" style="margin-top:22px">Start, book a demo, or try it free. I reply personally.</p>
  <div class="bcm-wrap"><div class="bcm" id="bcm"><div class="bcm-box">
 <div class="bcm-tabs" role="tablist"><button role="tab" type="button" data-t="project">Start my Brand Centre</button><button role="tab" type="button" data-t="demo">Book a demo</button><button role="tab" type="button" data-t="trial">Free trial</button></div>
 <div class="bcm-body" id="bcm-body">
@@ -598,15 +619,6 @@ setupHS();tick();
  if(!m){var go=function(){location.href='index.html?plan=Brand%20Centre#contact'};box.addEventListener('click',go);box.addEventListener('keydown',function(e){if(e.key==='Enter')go()});return}
  var id=m[1];box.removeAttribute('role');box.removeAttribute('tabindex');box.innerHTML='<button class="bcv-play" type="button" aria-label="Play the Brand Centre demo video" style="position:absolute;inset:0;width:100%;height:100%;border:0;cursor:pointer;background:#000 center/cover no-repeat url(https://i.ytimg.com/vi/'+id+'/hqdefault.jpg)"><span class="bcv-btn" style="left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);background:#ff2a2a"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>';
  $('.bcv-play',box).addEventListener('click',function(){box.innerHTML='<iframe src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&modestbranding=1" title="Brand Centre demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>'})})();
-
-/* ===== steps ===== */
-var STEPS=[
- ['Tell me about your brand','Send your logo files (SVG is best) and any brand notes. If you have colours and fonts, great. If not, we cover that in the plan you choose.','Send your logo, notes and any colours or fonts you already use.','I look at what you have and confirm which option fits.'],
- ['I build your Brand Centre','Your logo, colours and type are set up and your templates are made, so everything starts on brand. Your logo pack, with every file type and size, is prepared at the same time.','Nothing. I ask if I need anything.','I set up the guidelines, templates and logo package.'],
- ['You review it','You look through it with your team and tell me what to change. I refine it until it is right. You get a clear timeline before we start.','Look through it with your team and share your notes.','I refine it until it is right.'],
- ['You launch it','You receive your Brand Centre and logo pack, with a short walkthrough so your team knows where to start.','Start making on-brand work, from the first day.','I stay available for updates and fixes if you want them.']];
-var si=0;function step(i){si=(i+STEPS.length)%STEPS.length;var s=STEPS[si],b=$('#step-body');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap');b.innerHTML='<div class="sn">STEP 0'+(si+1)+' OF 04</div><h3>'+s[0]+'</h3><p style="margin-top:14px">'+s[1]+'</p><div class="two" style="margin-top:24px"><div><b>You</b><span>'+s[2]+'</span></div><div><b>Me</b><span>'+s[3]+'</span></div></div>';$$('.step-btn').forEach(function(x,k){x.setAttribute('aria-selected',k===si)});$('#step-bar').style.width=((si+1)*25)+'%';$('#step-next').firstChild.nodeValue=si===STEPS.length-1?'Back to step 1 ':'Next step '}
-$$('.step-btn').forEach(function(b){b.addEventListener('click',function(){step(+b.dataset.i)})});$('#step-next').addEventListener('click',function(){step(si+1)});step(0);
 
 /* ===== pricing: currency + "which one are you" ===== */
 function cur(k,save){var n=$('#curname');if(n)n.textContent=k==='in'?'India':'outside India';$$('.price').forEach(function(p){$('.amt',p).textContent=p.dataset[k]});$$('.upd,.pv').forEach(function(u){u.textContent=u.dataset[k]});window.__cur=k;if(save)try{localStorage.setItem('cd_currency',k)}catch(e){}}

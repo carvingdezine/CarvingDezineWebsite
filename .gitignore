@@ -8,3 +8,4 @@
 # local notes, setup SQL and archives - not part of the website (everything in this repo is served publicly)
 *.zip
 _private-notes/
+.claude/
