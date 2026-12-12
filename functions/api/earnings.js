@@ -5,6 +5,11 @@
 //
 //   GET   /api/earnings   -> { projects, payments, meta }   (rows with payout=true are money paid to freelancers)
 //   POST  { projects, payments, meta }  -> replaces everything with the new import
+//   PATCH { op: 'save-project',   project: {...} }   -> add (no num) or update one project, returns it
+//   PATCH { op: 'delete-project', num }               -> deletes the project and its payments
+//   PATCH { op: 'save-payment',   payment: {...} }   -> add (no id) or update one dated payment, returns it
+//   PATCH { op: 'delete-payment', id }                -> deletes one payment
+// After the first import the database is the master copy: everything can be edited in the admin.
 //
 // The three tables are created automatically on the first import, so there is no SQL step.
 // Client emails, transaction IDs and links are never stored: the import page does not send them.
@@ -47,6 +52,96 @@ async function ensureTables(sql) {
   // "payout" = money paid TO a freelancer (Project Source "Freelancer"), kept apart from income
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS payout BOOLEAN NOT NULL DEFAULT false`;
   await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS payout BOOLEAN NOT NULL DEFAULT false`;
+  // each payment belongs to a project (by its #), and may be in any currency
+  await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS project_num INTEGER`;
+  await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'INR'`;
+}
+
+// ---- single-row edits ----
+const str = (v, n) => (v == null ? '' : String(v)).trim().slice(0, n || 300);
+const num = (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const int = (v) => { const n = num(v); return n == null ? null : Math.round(n); };
+const CURRENCIES = ['INR', 'USD', 'AUD', 'EUR', 'GBP'];
+
+function cleanProject(p) {
+  const year = int(p.start_year);
+  return {
+    num: int(p.num),
+    status: str(p.status, 40), name: str(p.name), scope: str(p.scope), client: str(p.client, 200), country: str(p.country, 80),
+    source: str(p.source, 80), start_label: str(p.start_label, 40) || (year ? String(year) : ''), start_year: year && year > 1990 && year < 2100 ? year : null,
+    end_label: str(p.end_label, 40), mode: str(p.mode, 80), pay_status: str(p.pay_status, 60),
+    currency: CURRENCIES.indexOf(p.currency) > -1 ? p.currency : null,
+    received: num(p.received), cost: num(p.cost), payout: !!p.payout,
+    // count "Amount received" as income (when Paid)? No for projects whose money is recorded as dated payments
+    counted: p.counted !== false && p.counted !== 'no',
+  };
+}
+
+async function editOne(sql, body) {
+  const op = body && body.op;
+  if (op === 'save-project') {
+    const p = cleanProject(body.project || {});
+    if (!p.name && !p.client) return json({ error: 'Give the project a name or a client.' }, 400);
+    if (p.num == null) {
+      const r = await sql`SELECT COALESCE(MAX(num), 0) + 1 AS n FROM earn_projects`;
+      p.num = Number(r[0].n);
+    }
+    // amounts typed in the admin replace the spreadsheet's raw text, so the "as written" columns follow the numbers
+    const rows = await sql`
+      INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
+                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout)
+      VALUES (${p.num}, ${p.status}, ${p.name}, ${p.scope}, ${p.client}, ${p.country}, ${p.source}, ${p.start_label}, ${p.start_year},
+              ${p.end_label}, ${p.mode}, ${p.pay_status}, ${p.currency}, ${p.received}, ${p.cost},
+              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout})
+      ON CONFLICT (num) DO UPDATE SET status = EXCLUDED.status, name = EXCLUDED.name, scope = EXCLUDED.scope, client = EXCLUDED.client,
+        country = EXCLUDED.country, source = EXCLUDED.source, start_label = EXCLUDED.start_label, start_year = EXCLUDED.start_year,
+        end_label = EXCLUDED.end_label, mode = EXCLUDED.mode, pay_status = EXCLUDED.pay_status, currency = EXCLUDED.currency,
+        received = EXCLUDED.received, cost = EXCLUDED.cost, recv_raw = EXCLUDED.recv_raw, cost_raw = EXCLUDED.cost_raw,
+        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout
+      RETURNING num, status, name, scope, client, country, source, start_label, start_year, end_label, mode, pay_status, currency,
+        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout`;
+    // keep the project's payments labelled with its current name, client and payout flag
+    await sql`UPDATE earn_payments SET project = ${p.name}, client = ${p.client}, payout = ${p.payout}, matched = true WHERE project_num = ${p.num}`;
+    return json({ ok: true, project: rows[0] });
+  }
+  if (op === 'delete-project') {
+    const n = int(body.num);
+    if (n == null) return json({ error: 'Which project?' }, 400);
+    await sql.transaction([
+      sql`DELETE FROM earn_payments WHERE project_num = ${n}`,
+      sql`DELETE FROM earn_projects WHERE num = ${n}`,
+    ]);
+    return json({ ok: true });
+  }
+  if (op === 'save-payment') {
+    const x = body.payment || {};
+    const id = int(x.id), pn = int(x.project_num), year = int(x.year), amount = num(x.amount);
+    const cur = CURRENCIES.indexOf(x.currency) > -1 ? x.currency : 'INR';
+    if (pn == null || year == null || year < 1990 || year > 2100 || amount == null) return json({ error: 'A payment needs a project, a year and an amount.' }, 400);
+    const pr = await sql`SELECT name, client, payout FROM earn_projects WHERE num = ${pn}`;
+    if (!pr.length) return json({ error: 'That project no longer exists.' }, 404);
+    const sel = (rows) => json({ ok: true, payment: rows[0] });
+    if (id == null) {
+      return sel(await sql`
+        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num)
+        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn})
+        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num`);
+    }
+    const rows = await sql`
+      UPDATE earn_payments SET year = ${year}, amount_inr = ${amount}, currency = ${cur}, date_label = ${str(x.date_label, 40)},
+        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true
+      WHERE id = ${id}
+      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num`;
+    if (!rows.length) return json({ error: 'That payment no longer exists.' }, 404);
+    return sel(rows);
+  }
+  if (op === 'delete-payment') {
+    const id = int(body.id);
+    if (id == null) return json({ error: 'Which payment?' }, 400);
+    await sql`DELETE FROM earn_payments WHERE id = ${id}`;
+    return json({ ok: true });
+  }
+  return json({ error: 'Unknown edit' }, 400);
 }
 
 export async function onRequest(context) {
@@ -63,7 +158,7 @@ export async function onRequest(context) {
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
                                     recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout
                              FROM earn_projects ORDER BY num DESC`;
-        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, date_label, matched, payout
+        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num
                              FROM earn_payments ORDER BY year DESC, id`;
         const m = await sql`SELECT value FROM earn_meta WHERE key = 'import'`;
         meta = m.length ? m[0].value : null;
@@ -95,14 +190,20 @@ export async function onRequest(context) {
               num integer, status text, name text, scope text, client text, country text, source text,
               start_label text, start_year integer, end_label text, mode text, pay_status text, currency text,
               received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean)`,
-        sql`INSERT INTO earn_payments (year, project, client, amount_inr, date_label, matched, payout)
-            SELECT year, project, client, amount_inr, date_label, COALESCE(matched, false), COALESCE(payout, false)
+        sql`INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num)
+            SELECT year, project, client, amount_inr, COALESCE(currency, 'INR'), date_label, COALESCE(matched, false), COALESCE(payout, false), project_num
             FROM json_to_recordset(${Y}::json) AS x(
-              year integer, project text, client text, amount_inr numeric, date_label text, matched boolean, payout boolean)`,
+              year integer, project text, client text, amount_inr numeric, currency text, date_label text, matched boolean, payout boolean, project_num integer)`,
         sql`INSERT INTO earn_meta (key, value) VALUES ('import', ${M}::jsonb)
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
       ]);
       return json({ ok: true, projects: body.projects.length, payments: body.payments.length });
+    }
+
+    if (request.method === 'PATCH') {
+      const body = await request.json().catch(() => null);
+      await ensureTables(sql);
+      return await editOne(sql, body);
     }
 
     return json({ error: 'Method not allowed' }, 405);
