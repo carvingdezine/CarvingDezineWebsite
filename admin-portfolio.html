@@ -2131,7 +2131,7 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
       <!-- TESTIMONIALS -->
       <div class="adm-pnl" id="p-testimonials">
         <div class="adm-st">Testimonials</div>
-        <div class="adm-hint">Add client quotes here. They appear in the <strong>Kind words</strong> section of your home page, newest first, within a minute of saving. Quote and name are required.</div>
+        <div class="adm-hint">Add client quotes here. They appear in the <strong>Kind words</strong> section of your home page within a minute of saving. Quote and name are required; add the year, country and the work you did so visitors can sort and see them.</div>
 
         <!-- ADD FORM -->
         <div class="adm-g" id="tm-form-wrap">
@@ -2149,6 +2149,15 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
           </div>
           <div class="adm-f"><label class="adm-l">Platform / Source</label>
             <input class="adm-in" id="tm-p" placeholder="e.g. Google, LinkedIn, Upwork"/>
+          </div>
+          <div class="adm-f"><label class="adm-l">Work we did</label>
+            <input class="adm-in" id="tm-w" placeholder="e.g. Brand identity and website"/>
+          </div>
+          <div class="adm-f"><label class="adm-l">Client country</label>
+            <input class="adm-in" id="tm-k" placeholder="e.g. India, USA"/>
+          </div>
+          <div class="adm-f"><label class="adm-l">Year</label>
+            <input class="adm-in" id="tm-y" type="number" min="1990" max="2100" placeholder="e.g. 2025"/>
           </div>
         </div>
         <button class="adm-btn" id="tm-save">Add Testimonial</button>
@@ -5366,9 +5375,12 @@ if(tmSaveBtn)tmSaveBtn.addEventListener('click',function(){
   var err=document.getElementById('tm-err');
   if(!q||!n){err.textContent='Quote and name are required.';err.style.display='block';return}
   err.style.display='none';
-  var t={id:'tm_'+Date.now(),quote:q,name:n,role:r,company:c,platform:p};
-  var arr=gTm();arr.unshift(t);sTm(arr);
+  var w=(document.getElementById('tm-w').value||'').trim(),k=(document.getElementById('tm-k').value||'').trim(),y=parseInt(document.getElementById('tm-y').value,10);
+  var t={id:TM_EDIT||('tm_'+Date.now()),quote:q,name:n,role:r,company:c,platform:p,work:w,country:k,year:(y>=1990&&y<=2100)?y:null};
+  var arr=gTm();if(TM_EDIT){arr=arr.map(function(x){return x.id===TM_EDIT?t:x})}else arr.unshift(t);
+  tmEditEnd();sTm(arr);
   renderTestimonials();renderTmList();
+  ['tm-w','tm-k','tm-y'].forEach(function(id){document.getElementById(id).value=''});
   document.getElementById('tm-q').value='';
   document.getElementById('tm-n').value='';
   document.getElementById('tm-r').value='';
@@ -5388,6 +5400,13 @@ function tmStatus(arr){
   box.innerHTML='<span style="flex:1;min-width:240px">'+t+'</span>'+(btn?'<button class="adm-btn" type="button" id="tm-push" style="padding:7px 14px;font-size:9px">Upload to the site</button>':'');
   var b=document.getElementById('tm-push');if(b)b.addEventListener('click',function(){TM_SYNC.err='';box.firstChild.textContent='Uploading\u2026';sTm(gTm())});
 }
+var TM_EDIT=null;
+function tmEditStart(t){TM_EDIT=t.id;var m={'tm-q':t.quote,'tm-n':t.name,'tm-r':t.role,'tm-c':t.company,'tm-p':t.platform,'tm-w':t.work,'tm-k':t.country,'tm-y':t.year};
+  Object.keys(m).forEach(function(id){var el=document.getElementById(id);if(el)el.value=m[id]==null?'':m[id]});
+  var b=document.getElementById('tm-save');if(b)b.textContent='Save changes';
+  var cx=document.getElementById('tm-cancel');if(!cx&&b){cx=document.createElement('button');cx.id='tm-cancel';cx.type='button';cx.className='adm-btn del';cx.style.marginLeft='10px';cx.textContent='Cancel';b.insertAdjacentElement('afterend',cx);cx.addEventListener('click',function(){tmEditEnd();['tm-q','tm-n','tm-r','tm-c','tm-p','tm-w','tm-k','tm-y'].forEach(function(id){document.getElementById(id).value=''})})}
+  var f=document.getElementById('tm-form-wrap');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});}
+function tmEditEnd(){TM_EDIT=null;var b=document.getElementById('tm-save');if(b)b.textContent='Add Testimonial';var cx=document.getElementById('tm-cancel');if(cx)cx.remove()}
 function renderTmList(){
   var list=document.getElementById('tm-list');
   if(!list)return;
@@ -5396,11 +5415,12 @@ function renderTmList(){
   list.innerHTML=arr.map(function(t){
     return '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)">'
       +'<div><div style="font-size:13px;font-weight:600;margin-bottom:3px">'+tmEsc(t.name)+(t.company?' · <span style="color:var(--muted2)">'+tmEsc(t.company)+'</span>':'')+'</div>'
-      +'<div style="font-family:var(--m);font-size:10px;color:rgba(var(--white-rgb),.45);letter-spacing:.08em;margin-bottom:6px">'+tmEsc(t.role||'')+'</div>'
+      +'<div style="font-family:var(--m);font-size:10px;color:rgba(var(--white-rgb),.45);letter-spacing:.08em;margin-bottom:6px">'+tmEsc([t.role,t.work,t.country,t.year].filter(Boolean).join(' \u00b7 '))+(t.year?'':' <span style="color:var(--red)">\u00b7 add a year</span>')+'</div>'
       +'<div style="font-size:12px;color:rgba(var(--white-rgb),.6);line-height:1.5;max-width:480px">'+tmEsc(t.quote.substring(0,140))+(t.quote.length>140?'…':'')+'</div></div>'
-      +'<button class="adm-btn del" style="flex-shrink:0;padding:7px 14px;font-size:9px" data-dtm="'+t.id+'">Delete</button>'
+      +'<div style="display:flex;gap:8px;flex-shrink:0"><button class="adm-btn" style="padding:7px 14px;font-size:9px" data-etm="'+t.id+'">Edit</button><button class="adm-btn del" style="padding:7px 14px;font-size:9px" data-dtm="'+t.id+'">Delete</button></div>'
       +'</div>';
   }).join('');
+  list.querySelectorAll('[data-etm]').forEach(function(btn){btn.addEventListener('click',function(){var t=gTm().find(function(x){return x.id===btn.dataset.etm});if(t)tmEditStart(t)})});
   list.querySelectorAll('[data-dtm]').forEach(function(btn){
     btn.addEventListener('click',function(){
       if(!confirm('Delete this testimonial?'))return;

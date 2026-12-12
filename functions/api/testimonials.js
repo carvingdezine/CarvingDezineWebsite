@@ -48,6 +48,9 @@ function clean(t) {
     role: clip(t.role, 120),
     company: clip(t.company, 120),
     platform: clip(t.platform, 80),
+    work: clip(t.work, 160),
+    country: clip(t.country, 80),
+    year: (() => { const y = parseInt(t.year, 10); return y >= 1990 && y <= 2100 ? y : null; })(),
   };
 }
 

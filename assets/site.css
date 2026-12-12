@@ -163,3 +163,5 @@ h1,h2,h3,.cd-h,.pj-title,.wk-title,.rp-body h2,.cd-ft-brand p{text-transform:upp
 
 /* social icons (footer) */
 .cd-soc{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.cd-soc a{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.24);color:#fff;text-decoration:none;transition:background .2s,border-color .2s}.cd-soc a:hover,.cd-soc a:focus-visible{background:#ff2a2a;border-color:#ff2a2a}.cd-soc svg{width:20px;height:20px}
+
+.cd-bid{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:18px}.cd-bid span{flex-basis:100%;font-family:var(--m);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72);line-height:1.5}.cd-bid .cd-btn{color:#fff;border-color:rgba(255,255,255,.24)}.cd-bid .cd-btn:hover{border-color:#fff;background:rgba(255,255,255,.08)}
