@@ -984,9 +984,14 @@ function sheetMetrics(c,sh){
   var total=sh.projects||0,pct=function(v){return total?Math.round(v*100/total)+'% of projects':''};
   function tile(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+v+'</span><span class="s">'+esc(sub)+'</span></div>'}
   var fr=c.kind==='freelancer';
-  return '<div class="grid g4" style="margin-bottom:var(--sp-3)">'
+  // total money with this person, per currency (never converted): rupees first, then dollars, then the rest
+  var am=sh.amounts||{},ks=Object.keys(am).filter(function(k){return am[k]>0}).sort(function(x,y){var o={INR:0,USD:1};return (x in o?o[x]:2)-(y in o?o[y]:2)});
+  var money=ks.length?esc(em(am[ks[0]],ks[0])):'\u2014';
+  var moneySub=ks.length>1?'+ '+ks.slice(1).map(function(k){return em(am[k],k)}).join(' + ')+' \u00b7 not converted':(ks.length?(sh.live?'paid projects and payments, all years':'as recorded in your sheet'):'nothing marked as paid yet');
+  return '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:var(--sp-3)">'
+    +tile(fr?'Total paid to them':'Total earned',money,moneySub)
     +tile('Projects',total,(sh.first!=null?(sh.first===sh.last?sh.first:sh.first+'\u2013'+sh.last):'')+(other.length?' \u00b7 also '+other.join(', '):''))
-    +tile(fr?'Closed or finished':'Successful',n.closed,pct(n.closed)+' \u00b7 closed or finished')
+    +tile(fr?'Closed or finished':'Successful',n.closed,pct(n.closed)+(fr?'':' \u00b7 closed or finished'))
     +tile('In progress',n.active,pct(n.active))
     +tile('Cancelled',n.cancelled,pct(n.cancelled))
     +'</div>'
