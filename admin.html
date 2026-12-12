@@ -641,10 +641,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       o.projects++;
       if (p.country) o.country = p.country;
       if (p.location) o.location = p.location;
-      /* Closed = finished and paid (a successful project); Progress (or the typo Progess) = still running */
+      /* Closed (finished and paid) and Finished both count as successful; Progress (or the typo Progess) = still running */
       var st = txt(p.status) || 'No status';
       o.statuses[st] = (o.statuses[st] || 0) + 1;
-      if (/^closed$/i.test(st)) o.closed++;
+      if (/^(closed|finished)$/i.test(st)) o.closed++;
       else if (/^cancel/i.test(st)) o.cancelled++;
       else if (/progress|progess/i.test(st)) o.active++;
       if (p.start_year != null) { o.first = o.first == null ? p.start_year : Math.min(o.first, p.start_year); o.last = o.last == null ? p.start_year : Math.max(o.last, p.start_year); }
@@ -979,14 +979,14 @@ function sheetMetrics(c,sh){
   if(!st){st={};(sh.list||[]).forEach(function(x){var k=String(x.status||'').trim()||'No status';st[k]=(st[k]||0)+1})}
   var n={closed:0,cancelled:0,active:0},other=[];
   Object.keys(st).forEach(function(k){
-    if(/^closed$/i.test(k))n.closed+=st[k];else if(/^cancel/i.test(k))n.cancelled+=st[k];else if(/progress|progess/i.test(k))n.active+=st[k];else other.push(k+' '+st[k]);
+    if(/^(closed|finished)$/i.test(k))n.closed+=st[k];else if(/^cancel/i.test(k))n.cancelled+=st[k];else if(/progress|progess/i.test(k))n.active+=st[k];else other.push(k+' '+st[k]);
   });
   var total=sh.projects||0,pct=function(v){return total?Math.round(v*100/total)+'% of projects':''};
   function tile(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+v+'</span><span class="s">'+esc(sub)+'</span></div>'}
   var fr=c.kind==='freelancer';
   return '<div class="grid g4" style="margin-bottom:var(--sp-3)">'
     +tile('Projects',total,(sh.first!=null?(sh.first===sh.last?sh.first:sh.first+'\u2013'+sh.last):'')+(other.length?' \u00b7 also '+other.join(', '):''))
-    +tile(fr?'Closed (paid)':'Successful (closed)',n.closed,pct(n.closed))
+    +tile(fr?'Closed or finished':'Successful',n.closed,pct(n.closed)+' \u00b7 closed or finished')
     +tile('In progress',n.active,pct(n.active))
     +tile('Cancelled',n.cancelled,pct(n.cancelled))
     +'</div>'
@@ -1004,7 +1004,7 @@ function clientDrawer(id){
     h+='<div class="panel" style="margin-bottom:var(--sp-5)"><div class="ph"><h5>'+(sh.live?'Projects':'From your Projects sheet')+(fr?' \u00b7 freelancer you paid':'')+'</h5>'+(sh.live?'<span class="faint" style="font-size:var(--fs-xs)">Click a project to edit it</span>':'')+'</div><div class="pb">'
       +'<p class="muted">'+(fr?'Paid to them: ':'Received: ')+'<b class="strong">'+esc(amt)+'</b>'+(sh.scopes&&sh.scopes.length?' \u00b7 '+esc(sh.scopes.join(', ')):'')+'</p>'
       +'<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Project</th><th>Year</th><th>Status</th><th class="r">Amount</th></tr></thead><tbody>'
-      +(sh.list||[]).map(function(x){return '<tr'+(sh.live?' class="click" data-cnum="'+x.num+'"':'')+'><td class="faint">'+x.num+'</td><td>'+esc(x.name)+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(x.scope||'')+'</div></td><td class="muted">'+(x.year==null?'-':x.year)+'</td><td><span class="badge'+(/^closed$/i.test(x.status||'')?' badge--ok':/^cancel/i.test(x.status||'')?' badge--danger':/progress|progess/i.test(x.status||'')?' badge--accent':'')+'">'+esc(x.status||'-')+'</span></td><td class="r">'+(x.amount!=null?esc(em(x.amount,x.currency||'USD')):'-')+'</td></tr>'}).join('')
+      +(sh.list||[]).map(function(x){return '<tr'+(sh.live?' class="click" data-cnum="'+x.num+'"':'')+'><td class="faint">'+x.num+'</td><td>'+esc(x.name)+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(x.scope||'')+'</div></td><td class="muted">'+(x.year==null?'-':x.year)+'</td><td><span class="badge'+(/^(closed|finished)$/i.test(x.status||'')?' badge--ok':/^cancel/i.test(x.status||'')?' badge--danger':/progress|progess/i.test(x.status||'')?' badge--accent':'')+'">'+esc(x.status||'-')+'</span></td><td class="r">'+(x.amount!=null?esc(em(x.amount,x.currency||'USD')):'-')+'</td></tr>'}).join('')
       +'</tbody></table></div></div></div>'}
   h+='<div class="grid g2"><div class="panel"><div class="ph"><h5>Quotes and invoices</h5></div><div class="pb">'+(docs.length?docs.map(function(d){return '<div class="list-item"><div class="grow"><div class="t">'+esc(d.number)+'</div><div class="m">'+(d.type==='quote'?'Quote':'Invoice')+' · '+esc(d.status)+' · '+money(calc(d).total,d.currency)+'</div></div><a class="btn btn--ghost btn--sm" href="#/doc/'+d.id+'" data-close>Open</a></div>'}).join(''):'<p class="faint">None yet</p>')+'</div></div><div class="panel"><div class="ph"><h5>Open tasks</h5></div><div class="pb">'+(tasks.length?tasks.map(function(t){return '<div class="list-item"><div class="grow"><div class="t">'+esc(t.title)+'</div><div class="m">'+(t.due?fmtDate(t.due):'No date')+'</div></div></div>'}).join(''):'<p class="faint">None open</p>')+'</div></div><div class="panel"><div class="ph"><h5>Files and links</h5></div><div class="pb">'+(files.length?files.map(function(f){return '<div class="list-item"><div class="grow"><div class="t">'+esc(f.name)+'</div><div class="m">'+(f.kind==='link'?'Link':bytes(f.size))+'</div></div></div>'}).join(''):'<p class="faint">None yet</p>')+'</div></div><div class="panel"><div class="ph"><h5>Enquiry history</h5></div><div class="pb">'+(leads.length?leads.map(function(l){return '<div class="list-item"><div class="grow"><div class="t">'+esc(l.interest||'Enquiry')+'</div><div class="m">'+esc(l.status)+' · '+fmtDate((new Date(l.created||Date.now())).toISOString().slice(0,10))+'</div></div></div>'}).join(''):'<p class="faint">None</p>')+'</div></div></div>';
   var m=modal({title:c.company?c.name+' · '+c.company:c.name,body:h,wide:true,noFocus:true,foot:[
@@ -1635,7 +1635,7 @@ function eProjectForm(p){
     values:Object.assign({},p,{payout:ePay(p)?'yes':'no',counted:isNew||p.counted?'yes':'no'}),
     fields:[{k:'name',l:'Project name',req:true,full:true},
       {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country'},
-      {k:'status',l:'Project status',t:'select',opts:eOpts(E_STATUS,p.status),d:'Progress',hint:'Closed = finished and paid'},
+      {k:'status',l:'Project status',t:'select',opts:eOpts(E_STATUS,p.status),d:'Progress',hint:'Closed and Finished both count as successful'},
       {k:'pay_status',l:'Payment status',t:'select',opts:eOpts(E_PAY,p.pay_status),d:'Pending'},
       {k:'currency',l:'Currency',t:'select',opts:eOpts(E_CUR,p.currency),d:'INR'},
       {k:'received',l:'Amount received',t:'number',hint:'Counts when the payment status is Paid. Dated payments below replace it.'},
