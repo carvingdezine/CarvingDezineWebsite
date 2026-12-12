@@ -2963,6 +2963,7 @@ var BEH_KEY='cd_beh',DRB_KEY='cd_drb',TTL=3600000;
 function gPwd(){return localStorage.getItem(PWKEY)||DEFPWD}
 /* Testimonials live in the database (/api/testimonials) so the public home page can show them.
    localStorage only keeps a copy for quick loading. */
+var TM_SYNC={srv:null,err:''};
 var TM_STATE=(function(){try{return JSON.parse(localStorage.getItem(TMKEY))||[];}catch(e){return[];}})();
 function tmEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function gTm(){return TM_STATE.slice();}
@@ -2970,20 +2971,20 @@ function tmMsg(t,bad){var el=document.getElementById(bad?'tm-err':'tm-ok');if(!e
 function sTm(a){
   TM_STATE=a.slice();try{localStorage.setItem(TMKEY,JSON.stringify(a));}catch(e){}
   var key=localStorage.getItem('cd_admin_key')||'';
-  if(!key){tmMsg('Saved in this browser only. Add your Admin Key in Settings so testimonials show on the home page.',true);return}
+  if(!key){TM_SYNC.err='No Admin Key is saved in Settings.';tmMsg('Saved in this browser only. Add your Admin Key in Settings so testimonials show on the home page.',true);if(typeof renderTmList==='function')renderTmList();return}
   fetch('/api/testimonials',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({testimonials:a})})
     .then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,d:d}})})
-    .then(function(x){if(x.ok){TM_STATE=x.d.testimonials||a;try{localStorage.setItem(TMKEY,JSON.stringify(TM_STATE));}catch(e){}tmMsg('\u2713 Saved. It shows on the home page within a minute.')}
-      else tmMsg(x.status===401?'Wrong Admin Key: check Settings. Saved in this browser only.':'Could not save to the site. Saved in this browser only.',true)})
-    .catch(function(){tmMsg('Could not reach the site. Saved in this browser only.',true)});
+    .then(function(x){if(x.ok){TM_STATE=x.d.testimonials||a;TM_SYNC.srv=TM_STATE.length;TM_SYNC.err='';if(typeof renderTmList==='function')renderTmList();try{localStorage.setItem(TMKEY,JSON.stringify(TM_STATE));}catch(e){}tmMsg('\u2713 Saved. It shows on the home page within a minute.')}
+      else{TM_SYNC.err=x.status===401?'The Admin Key saved in Settings was not accepted.':'The site could not save them.';tmMsg(x.status===401?'Wrong Admin Key: check Settings. Saved in this browser only.':'Could not save to the site. Saved in this browser only.',true);if(typeof renderTmList==='function')renderTmList()}})
+    .catch(function(){TM_SYNC.err='Could not reach the site.';tmMsg('Could not reach the site. Saved in this browser only.',true);if(typeof renderTmList==='function')renderTmList()});
 }
 function tmLoad(){
   fetch('/api/testimonials?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(d){
-    var srv=d.testimonials||[],loc=TM_STATE;
+    var srv=d.testimonials||[],loc=TM_STATE;TM_SYNC.srv=srv.length;
     if(!srv.length&&loc.length){sTm(loc);return} /* first run: upload the ones saved in this browser */
     TM_STATE=srv;try{localStorage.setItem(TMKEY,JSON.stringify(srv));}catch(e){}
     if(typeof renderTestimonials==='function'){renderTestimonials();renderTmList()}
-  }).catch(function(){});
+  }).catch(function(){TM_SYNC.err='Could not reach the site to check.';if(typeof renderTmList==='function')renderTmList()});
 }
 function gHi(){try{return JSON.parse(localStorage.getItem(HIKEY))||[];}catch(e){return[];}}
 function sHi(a){localStorage.setItem(HIKEY,JSON.stringify(a));}
@@ -5375,10 +5376,22 @@ if(tmSaveBtn)tmSaveBtn.addEventListener('click',function(){
   document.getElementById('tm-p').value='';
 });
 
+function tmStatus(arr){
+  var box=document.getElementById('tm-sync');
+  if(!box){var l=document.getElementById('tm-list');if(!l)return;box=document.createElement('div');box.id='tm-sync';box.style.cssText='margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);font-size:13px;line-height:1.5;display:flex;gap:12px;align-items:center;flex-wrap:wrap';l.parentNode.insertBefore(box,l)}
+  var key=!!localStorage.getItem('cd_admin_key'),n=arr.length,srv=TM_SYNC.srv,t,btn=false;
+  if(TM_SYNC.err){t='<b style="color:var(--red)">Not on the home page yet.</b> '+TM_SYNC.err+(key?'':' Paste it in <b>Settings</b>, then come back here.');btn=key&&n>0}
+  else if(srv==null)t='Checking the live site\u2026';
+  else if(!n&&!srv)t='No testimonials yet. Add one above and it shows on the home page.';
+  else if(srv===n)t='<b style="color:#97C459">\u2713 Live:</b> all '+n+' testimonial'+(n===1?' is':'s are')+' on the home page.';
+  else{t='<b style="color:var(--red)">'+n+' in this browser, '+srv+' on the live site.</b>';btn=n>0}
+  box.innerHTML='<span style="flex:1;min-width:240px">'+t+'</span>'+(btn?'<button class="adm-btn" type="button" id="tm-push" style="padding:7px 14px;font-size:9px">Upload to the site</button>':'');
+  var b=document.getElementById('tm-push');if(b)b.addEventListener('click',function(){TM_SYNC.err='';box.firstChild.textContent='Uploading\u2026';sTm(gTm())});
+}
 function renderTmList(){
   var list=document.getElementById('tm-list');
   if(!list)return;
-  var arr=gTm();
+  var arr=gTm();tmStatus(arr);
   if(!arr.length){list.innerHTML='<p style="font-family:var(--m);font-size:10px;color:var(--muted2);letter-spacing:.1em">No testimonials yet. Add one above and it appears on the home page.</p>';return}
   list.innerHTML=arr.map(function(t){
     return '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)">'

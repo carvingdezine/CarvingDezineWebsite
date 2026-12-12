@@ -787,7 +787,11 @@ function del(c,id){return DB.remove(c,id).then(function(){S[c]=S[c].filter(funct
 function log(t){var o={id:uid(),t:Date.now(),text:t};S.activity.push(o);DB.save('activity',o).catch(function(){});if(S.activity.length>60){var old=S.activity.sort(function(a,b){return a.t-b.t}).shift();DB.remove('activity',old.id).catch(function(){})}}
 function cl(id){return S.clients.find(function(c){return c.id===id})}
 function clName(id){var c=cl(id);return c?(c.company?c.name+' · '+c.company:c.name):''}
-function clOptions(sel,blank){return '<option value="">'+esc(blank||'No client')+'</option>'+S.clients.filter(function(c){return c.kind!=='freelancer'||c.id===sel}).sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(c){return '<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+esc(c.company?c.name+' · '+c.company:c.name)+'</option>'}).join('')}
+/* Client dropdown, grouped so clients and freelancers are told apart at a glance.
+   withFr: also list freelancers (tasks, files, links). Quotes and invoices list clients only. */
+function clOptions(sel,blank,withFr){var by=function(a,b){return a.name.localeCompare(b.name)},opt=function(c){return '<option value="'+c.id+'"'+(c.id===sel?' selected':'')+'>'+esc(c.company?c.name+' \u00b7 '+c.company:c.name)+'</option>'};
+  var cs=S.clients.filter(function(c){return c.kind!=='freelancer'}).sort(by),fs=S.clients.filter(function(c){return c.kind==='freelancer'&&(withFr||c.id===sel)}).sort(by);
+  return '<option value="">'+esc(blank||'No client')+'</option>'+(cs.length?'<optgroup label="Clients">'+cs.map(opt).join('')+'</optgroup>':'')+(fs.length?'<optgroup label="Freelancers">'+fs.map(opt).join('')+'</optgroup>':'')}
 
 /* ============ ui: toast, modal, forms, confirm ============ */
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;$('#toasts').appendChild(t);setTimeout(function(){t.remove()},3200)}
@@ -915,12 +919,12 @@ function rHome(){
 /* ============ TASKS ============ */
 function toggleTask(id){var t=S.tasks.find(function(x){return x.id===id});if(!t)return;t.done=!t.done;put('tasks',t).then(function(){if(t.done)log('Completed task: '+t.title);refresh()})}
 function rTasks(){
-  $('#tClient').innerHTML=clOptions('', 'No client');
+  $('#tClient').innerHTML=clOptions('', 'No client', true);
   $('#taskForm .btn--primary').innerHTML=ic('plus')+'Add';
   var t=today(),g={'Overdue':[],'Today':[],'Upcoming':[],'No date':[],'Done':[]};
   S.tasks.slice().sort(function(a,b){return (a.due||'9999')<(b.due||'9999')?-1:1}).forEach(function(x){var k=x.done?'Done':!x.due?'No date':x.due<t?'Overdue':x.due===t?'Today':'Upcoming';g[k].push(x)});
   var h='';
-  Object.keys(g).forEach(function(k){if(!g[k].length)return;h+='<div class="block"><div class="bh"><h4>'+k+' <span class="faint" style="font-size:var(--fs-sm);font-weight:500">'+g[k].length+'</span></h4></div><div class="card"><div class="list">'+g[k].map(function(x){return '<div class="list-item'+(x.done?' done':'')+'"><label class="check"><input type="checkbox" data-done="'+x.id+'"'+(x.done?' checked':'')+'/></label><div class="grow"><div class="t">'+esc(x.title)+'</div><div class="m">'+(x.due?fmtDate(x.due):'No date')+(x.clientId?' · '+esc(clName(x.clientId)):'')+(x.pri==='High'?' · High priority':'')+'</div></div><button class="btn btn--ghost btn--icon btn--sm" data-del="'+x.id+'" aria-label="Delete task">'+ic('trash')+'</button></div>'}).join('')+'</div></div></div>'});
+  Object.keys(g).forEach(function(k){if(!g[k].length)return;h+='<div class="block"><div class="bh"><h4>'+k+' <span class="faint" style="font-size:var(--fs-sm);font-weight:500">'+g[k].length+'</span></h4></div><div class="card"><div class="list">'+g[k].map(function(x){return '<div class="list-item'+(x.done?' done':'')+'"><label class="check"><input type="checkbox" data-done="'+x.id+'"'+(x.done?' checked':'')+'/></label><div class="grow"><div class="t">'+esc(x.title)+'</div><div class="m">'+(x.due?fmtDate(x.due):'No date')+(x.clientId?' · '+esc(clName(x.clientId))+clTag(x.clientId):'')+(x.pri==='High'?' · High priority':'')+'</div></div><button class="btn btn--ghost btn--icon btn--sm" data-del="'+x.id+'" aria-label="Delete task">'+ic('trash')+'</button></div>'}).join('')+'</div></div></div>'});
   $('#taskList').innerHTML=h||'<div class="card"><div class="empty"><h5>No tasks yet</h5><p>Add your first follow-up above.</p></div></div>';
   $$('#taskList [data-done]').forEach(function(c){c.addEventListener('change',function(){toggleTask(c.getAttribute('data-done'))})});
   $$('#taskList [data-del]').forEach(function(b){b.addEventListener('click',function(){del('tasks',b.getAttribute('data-del')).then(refresh)})});
@@ -1033,6 +1037,7 @@ function clientDrawer(id){
   $$('tr[data-cnum]',m.el).forEach(function(r){r.addEventListener('click',function(){var n=Number(r.getAttribute('data-cnum')),pj=E.d&&E.d.projects.find(function(x){return x.num===n});if(pj){m.close();eProjectForm(pj)}})});
 }
 /* Client / Freelancer tag shown next to a person's name in every list */
+function clTag(id){var c=cl(id);return c?kTag(c.kind==='freelancer'):''}
 function kTag(fr){return fr?'<span class="ktag ktag--f" title="Freelancer you paid">Freelancer</span>':'<span class="ktag" title="Client">Client</span>'}
 /* Quick status changes straight from a table: a small select styled like a badge.
    kind: client (Active/Prospect/Past), pstatus (project status), pay (payment status). */
@@ -1853,11 +1858,11 @@ function rFiles(){
     if(f.kind==='link')thumb=ic('link');
     else if(/^image\//.test(f.type)&&f.blob){var u=URL.createObjectURL(f.blob);objUrls.push(u);thumb='<img src="'+u+'" alt=""/>'}
     else thumb=ic('file');
-    return '<div class="fcard"><div class="fthumb">'+thumb+'</div><div class="fbody"><div class="t" title="'+esc(f.name)+'">'+esc(f.name)+'</div><div class="m">'+(f.kind==='link'?'Link':bytes(f.size))+(f.tag?' · '+esc(f.tag):'')+'</div><div class="m">'+esc(clName(f.clientId)||'No client')+'</div></div><div class="fact"><button class="btn btn--ghost btn--sm" data-open="'+f.id+'">'+(f.kind==='link'?'Open':'Download')+'</button><button class="btn btn--ghost btn--icon btn--sm" data-fedit="'+f.id+'" aria-label="Edit">'+ic('edit')+'</button><button class="btn btn--ghost btn--icon btn--sm" data-fdel="'+f.id+'" aria-label="Delete">'+ic('trash')+'</button></div></div>';
+    return '<div class="fcard"><div class="fthumb">'+thumb+'</div><div class="fbody"><div class="t" title="'+esc(f.name)+'">'+esc(f.name)+'</div><div class="m">'+(f.kind==='link'?'Link':bytes(f.size))+(f.tag?' · '+esc(f.tag):'')+'</div><div class="m">'+esc(clName(f.clientId)||'No client')+(f.clientId?clTag(f.clientId):'')+'</div></div><div class="fact"><button class="btn btn--ghost btn--sm" data-open="'+f.id+'">'+(f.kind==='link'?'Open':'Download')+'</button><button class="btn btn--ghost btn--icon btn--sm" data-fedit="'+f.id+'" aria-label="Edit">'+ic('edit')+'</button><button class="btn btn--ghost btn--icon btn--sm" data-fdel="'+f.id+'" aria-label="Delete">'+ic('trash')+'</button></div></div>';
   }).join('')+'</div>';
   $$('#fileList [data-open]').forEach(function(b){b.addEventListener('click',function(){var f=S.files.find(function(x){return x.id===b.getAttribute('data-open')});if(f.kind==='link'){window.open(f.url,'_blank','noopener')}else{var u=URL.createObjectURL(f.blob),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(function(){URL.revokeObjectURL(u)},4000)}})});
   $$('#fileList [data-fdel]').forEach(function(b){b.addEventListener('click',function(){var id=b.getAttribute('data-fdel');confirmBox('Delete this file?').then(function(y){if(y)Files.del(id).then(function(){S.files=S.files.filter(function(x){return x.id!==id});log('Deleted a file');refresh()})})})});
-  $$('#fileList [data-fedit]').forEach(function(b){b.addEventListener('click',function(){var f=S.files.find(function(x){return x.id===b.getAttribute('data-fedit')});formModal({title:'Edit file',values:f,fields:[{k:'name',l:'Name',req:true,full:true},{k:'tag',l:'Tag',ph:'Brief, Proof, Contract'},{k:'clientId',l:'Client',t:'select',opts:function(v){return clOptions(v,'No client')}}],onSave:function(v){Object.assign(f,v);return Files.put(f).then(refresh)}})})});
+  $$('#fileList [data-fedit]').forEach(function(b){b.addEventListener('click',function(){var f=S.files.find(function(x){return x.id===b.getAttribute('data-fedit')});formModal({title:'Edit file',values:f,fields:[{k:'name',l:'Name',req:true,full:true},{k:'tag',l:'Tag',ph:'Brief, Proof, Contract'},{k:'clientId',l:'Client',t:'select',opts:function(v){return clOptions(v,'No client',true)}}],onSave:function(v){Object.assign(f,v);return Files.put(f).then(refresh)}})})});
 }
 function addFiles(list){
   var arr=Array.prototype.slice.call(list),n=0;
@@ -1873,7 +1878,7 @@ function bindFiles(){
   ['dragenter','dragover'].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault();dz.classList.add('over')})});
   ['dragleave','drop'].forEach(function(e){dz.addEventListener(e,function(ev){ev.preventDefault();dz.classList.remove('over')})});
   dz.addEventListener('drop',function(ev){if(ev.dataTransfer&&ev.dataTransfer.files.length)addFiles(ev.dataTransfer.files)});
-  $('#linkAdd').addEventListener('click',function(){formModal({title:'Add a link',saveLabel:'Add link',fields:[{k:'name',l:'Name',req:true,full:true,ph:'Brand folder'},{k:'url',l:'URL',t:'url',req:true,full:true,ph:'https://'},{k:'tag',l:'Tag',ph:'Drive, Figma, Live site'},{k:'clientId',l:'Client',t:'select',opts:function(v){return clOptions(v,'No client')}}],onSave:function(v){var o=Object.assign({id:uid(),kind:'link',type:'link',size:0,added:Date.now()},v);return Files.put(o).then(function(){S.files.push(o);log('Added link '+o.name);refresh()})}})});
+  $('#linkAdd').addEventListener('click',function(){formModal({title:'Add a link',saveLabel:'Add link',fields:[{k:'name',l:'Name',req:true,full:true,ph:'Brand folder'},{k:'url',l:'URL',t:'url',req:true,full:true,ph:'https://'},{k:'tag',l:'Tag',ph:'Drive, Figma, Live site'},{k:'clientId',l:'Client',t:'select',opts:function(v){return clOptions(v,'No client',true)}}],onSave:function(v){var o=Object.assign({id:uid(),kind:'link',type:'link',size:0,added:Date.now()},v);return Files.put(o).then(function(){S.files.push(o);log('Added link '+o.name);refresh()})}})});
   $('#fileSearch').addEventListener('input',rFiles);
 }
 
