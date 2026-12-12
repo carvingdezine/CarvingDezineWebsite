@@ -29,7 +29,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Mono:wght@400&display=swap" rel="stylesheet"/>
 <script>document.documentElement.className='js';</script>
 <style>.cd-skip{position:absolute;left:-999px;top:8px}.cd-logo img{width:32px;height:32px}.cd-ft-brand img{width:40px;height:40px}#bg-nodes{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.cd-menu{position:fixed;opacity:0;pointer-events:none}</style>
-<link rel="stylesheet" href="assets/site.css?v=7"/>
+<link rel="stylesheet" href="assets/site.css?v=8"/>
 <style>
 body{font-size:16px;line-height:1.75;font-weight:400;overflow-x:hidden}
 img{max-width:100%;display:block}
@@ -145,6 +145,38 @@ h1 .ln:nth-child(3)>span{animation-delay:.24s}
 @media(max-width:980px){.tm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:640px){.tm-grid{grid-template-columns:1fr}}
 
+/* ---- home visuals ---- */
+.sv-ill{flex:none;width:min(240px,62%);height:auto;margin-bottom:auto;position:relative;fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.sv-ill .ac{fill:var(--red);stroke:none}.sv-ill .bg{fill:#0a0a0a}.sv-ill .fillw{fill:#fff;stroke:none}.sv-ill .cur{fill:#fff;stroke:#000;stroke-width:1.5}
+.sv-ill .tx{font:800 40px/1 var(--f);fill:#fff;stroke:none}.sv-ill .ink{stroke:#fff;stroke-width:4}
+#services:not(.hs-on) .hs-panel .bgnum{display:none}
+#services.hs-on .sv-ill{position:absolute;right:var(--s6);bottom:var(--s6);width:min(260px,34%);margin:0}
+.hs-panel.on .sv-ill .ac{fill:#000}.hs-panel.on .sv-ill .bg{fill:var(--red)}
+.ab-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid #000;border-bottom:1px solid var(--k-14);margin:var(--s5) 0 0}
+.ab-stats div{padding:var(--s4) 0;display:flex;flex-direction:column;gap:6px}
+.ab-stats b{font-size:clamp(34px,4vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1;color:#000}
+.ab-stats div:nth-child(2) b{color:var(--red)}
+.ab-stats span{font:400 11px/1 var(--m);letter-spacing:.2em;text-transform:uppercase;color:var(--k-72)}
+.rules .ri{width:40px;height:40px;border-radius:50%;background:var(--red);display:grid;place-items:center;flex:none;align-self:center}
+.rules .ri svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.au-tiles{list-style:none;padding:0;margin:var(--s6) 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.au-tiles li{border:1.5px solid #000;padding:16px 12px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.au-tiles svg{width:30px;height:30px;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.au-tiles b{font:400 11px/1 var(--m);letter-spacing:.18em;text-transform:uppercase;color:#000}
+.au-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(16px,2vw,28px);align-items:stretch;margin-top:clamp(32px,4vw,56px)}
+.au-grid .acard{margin-top:0}
+.au-grid .afields{grid-template-columns:1fr 1fr}.au-grid .afields .cd-btn{grid-column:1/-1;justify-self:start}
+@media(max-width:640px){.au-grid .afields{grid-template-columns:1fr}.au-grid .afields .cd-btn{justify-self:stretch}}
+.au-note{border:1.5px solid #000;background:#fff;box-shadow:10px 10px 0 var(--red);display:flex;flex-direction:column}
+.au-bar{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1.5px solid #000;font:400 10px/1 var(--m);letter-spacing:.18em;text-transform:uppercase;color:var(--k-72)}
+.au-bar i{width:8px;height:8px;border-radius:50%;background:var(--k-14)}.au-bar i:first-child{background:var(--red)}.au-bar span{margin-left:6px}
+.au-note ul{list-style:none;margin:0;padding:18px;display:grid;gap:14px;align-content:center;flex:1}
+.au-note li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.35;color:#000}
+.au-note b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--m)}
+.au-note b.ok{background:#97C459}.au-note b.fix{background:var(--red);color:#fff}.au-note b.first{background:#ffb020}
+.au-note em{display:block;font:400 10px/1.2 var(--m);font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:var(--k-72);margin-bottom:3px}
+@media(max-width:960px){.au-grid{grid-template-columns:1fr}.au-note{box-shadow:8px 8px 0 var(--red);margin-right:8px}}
+@media(max-width:640px){.sv-ill{width:min(180px,70%)}.ab-stats b{font-size:34px}}
 /* faq */
 .faq{max-width:980px;margin-top:clamp(32px,4vw,56px)}
 .faq h3{font-family:var(--m);font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:400;color:var(--t-72);margin:var(--s8) 0 var(--s4);display:flex;align-items:center;gap:var(--s3)}
@@ -422,10 +454,9 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
     <h2 class="cd-h rv">Design that makes people stop. <em>Then act.</em></h2>
     <div class="rv" style="--d:.1s">
       <div class="cd-label" style="margin-bottom:var(--s5)">About the studio</div>
-      <p>Hi, I'm <strong>Tanvi Shah</strong>. I founded Carving Dezine, a boutique design studio, and I've spent 15+ years crafting thoughtful digital and brand experiences.</p>
-      <p>I believe great design should stop you in your tracks. Not because it looks good, but because it <strong>feels right.</strong></p>
-      <p>The studio is intentionally small, so every project gets the attention it deserves.</p>
-      <ol class="rules" aria-label="Three rules I design by"><li><b>01</b>Stop them.</li><li><b>02</b>Make it feel right.</li><li><b>03</b>Give them something to do next.</li></ol>
+      <p>Hi, I'm <strong>Tanvi Shah</strong>, founder of Carving Dezine. A small studio, so every project gets my full attention.</p>
+      <div class="ab-stats" aria-label="The studio in numbers"><div><b>15+</b><span>Years</span></div><div><b>80+</b><span>Clients</span></div><div><b>5</b><span>Disciplines</span></div></div>
+      <ol class="rules" aria-label="Three rules I design by"><li><i class="ri" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></i><b>01</b>Stop them.</li><li><i class="ri" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><b>02</b>Make it feel right.</li><li><i class="ri" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><b>03</b>Give them a next step.</li></ol>
       <div class="worked">Worked with <b>Mobcast</b> &middot; <b>ICICI Bank</b> &middot; <b>UFO Movies</b> &middot; <b>LifeLine Hospital</b></div>
     </div>
   </div>
@@ -436,11 +467,11 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
   <div class="hs-sticky">
     <div class="rv"><div class="cd-label">What I do</div><h2 class="cd-h">Five disciplines. One <em>standard</em>.</h2></div>
     <div class="hs-track" id="hs-track">
-      <article class="hs-panel"><a class="hs-go" href="work.html?cat=ux" aria-label="See UX and UI design projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">01</span><span class="n">01</span><h3>UX &amp; UI design</h3><p>Human-centred interfaces, from first wireframe to final handoff.</p><div class="tags">Product design &middot; Design systems &middot; Prototyping</div></article>
-      <article class="hs-panel"><a class="hs-go" href="work.html?cat=brand" aria-label="See Brand identity projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">02</span><span class="n">02</span><h3>Brand identity</h3><p>Logos, type, colour and guidelines that say who you are at a glance.</p><div class="tags">Logo &middot; Brand system &middot; Style guide</div></article>
-      <article class="hs-panel"><a class="hs-go" href="work.html?cat=deck" aria-label="See Presentation design projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">03</span><span class="n">03</span><h3>Presentation design</h3><p>Pitch decks where every slide earns its place.</p><div class="tags">Pitch decks &middot; Keynote &middot; PowerPoint</div></article>
-      <article class="hs-panel"><a class="hs-go" href="work.html?cat=print" aria-label="See Print and marketing projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">04</span><span class="n">04</span><h3>Print &amp; marketing</h3><p>Brochures, catalogues and reports that people keep.</p><div class="tags">Brochures &middot; Catalogues &middot; Annual reports</div></article>
-      <article class="hs-panel"><a class="hs-go" href="work.html?cat=web" aria-label="See Interactive web projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">05</span><span class="n">05</span><h3>Interactive web</h3><p>Experimental interfaces where UX, motion and front-end come together.</p><div class="tags">WebGL &middot; Motion &middot; Front-end</div></article>
+      <article class="hs-panel"><a class="hs-go" href="work.html?cat=ux" aria-label="See UX and UI design projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">01</span><svg class="sv-ill" viewBox="0 0 160 100" aria-hidden="true"><rect x="6" y="8" width="96" height="70" rx="4"/><path d="M6 22h96"/><rect class="ac" x="16" y="32" width="36" height="8"/><path d="M16 50h70M16 58h56"/><rect x="112" y="16" width="40" height="76" rx="7"/><path d="M122 34h20M122 42h14"/><rect class="ac" x="122" y="66" width="20" height="10"/><path class="cur" d="M70 60l8 22 3-9 9 2z"/></svg><span class="n">01</span><h3>UX &amp; UI design</h3><p>Human-centred interfaces, from first wireframe to final handoff.</p><div class="tags">Product design &middot; Design systems &middot; Prototyping</div></article>
+      <article class="hs-panel"><a class="hs-go" href="work.html?cat=brand" aria-label="See Brand identity projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">02</span><svg class="sv-ill" viewBox="0 0 160 100" aria-hidden="true"><circle class="ac" cx="34" cy="38" r="24"/><path d="M26 38a8 8 0 1 0 16 0V26" class="ink"/><rect x="72" y="14" width="22" height="22"/><rect class="ac" x="98" y="14" width="22" height="22"/><rect class="fillw" x="124" y="14" width="22" height="22"/><text x="72" y="82" class="tx">Aa</text><path d="M118 62h30M118 74h22"/></svg><span class="n">02</span><h3>Brand identity</h3><p>Logos, type, colour and guidelines that say who you are at a glance.</p><div class="tags">Logo &middot; Brand system &middot; Style guide</div></article>
+      <article class="hs-panel"><a class="hs-go" href="work.html?cat=deck" aria-label="See Presentation design projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">03</span><svg class="sv-ill" viewBox="0 0 160 100" aria-hidden="true"><rect x="30" y="6" width="110" height="64" rx="3" opacity=".35"/><rect x="20" y="16" width="110" height="64" rx="3" opacity=".6"/><rect x="10" y="26" width="110" height="64" rx="3" class="bg"/><path d="M24 40h40"/><rect class="ac" x="28" y="62" width="12" height="18"/><rect x="48" y="54" width="12" height="26"/><rect class="ac" x="68" y="46" width="12" height="34"/><rect x="88" y="58" width="12" height="22"/></svg><span class="n">03</span><h3>Presentation design</h3><p>Pitch decks where every slide earns its place.</p><div class="tags">Pitch decks &middot; Keynote &middot; PowerPoint</div></article>
+      <article class="hs-panel"><a class="hs-go" href="work.html?cat=print" aria-label="See Print and marketing projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">04</span><svg class="sv-ill" viewBox="0 0 160 100" aria-hidden="true"><path d="M14 20l44-8v78l-44 8z"/><path d="M58 12l44 8v78l-44-8z" class="bg"/><path d="M102 20l44-8v78l-44 8z"/><rect class="ac" x="66" y="30" width="28" height="22"/><path d="M66 62h28M66 70h22M22 34h28M22 42h22M110 34h28M110 42h20"/></svg><span class="n">04</span><h3>Print &amp; marketing</h3><p>Brochures, catalogues and reports that people keep.</p><div class="tags">Brochures &middot; Catalogues &middot; Annual reports</div></article>
+      <article class="hs-panel"><a class="hs-go" href="work.html?cat=web" aria-label="See Interactive web projects"><svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a><span class="bgnum" aria-hidden="true">05</span><svg class="sv-ill" viewBox="0 0 160 100" aria-hidden="true"><rect x="6" y="8" width="148" height="84" rx="4"/><path d="M6 22h148"/><circle class="ac" cx="16" cy="15" r="3"/><path d="M14 70c18-30 34-30 50 0s34 30 50 0 22-22 32-10"/><g class="ac"><circle cx="40" cy="44" r="3"/><circle cx="64" cy="70" r="3"/><circle cx="90" cy="84" r="2.5"/><circle cx="114" cy="70" r="3"/><circle cx="130" cy="52" r="2.5"/></g></svg><span class="n">05</span><h3>Interactive web</h3><p>Experimental interfaces where UX, motion and front-end come together.</p><div class="tags">WebGL &middot; Motion &middot; Front-end</div></article>
     </div>
     <div class="hs-prog" aria-hidden="true"><i id="hs-bar"></i></div>
   </div>
@@ -451,14 +482,15 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
   <div class="bc-head">
     <div class="rv"><div class="cd-label">Free design health check</div><h2 class="cd-h">Before we design, we find out what's <em>not working</em>.</h2></div>
     <div class="rv" style="--d:.1s">
-      <p class="lede">A plain-English look at your site and brand: what's working, what to improve, what to do next. I reply personally within one business day.</p>
-      <ul class="bc-list">
-        <li><b>01</b>Website health: speed, clarity and first impressions.</li>
-        <li><b>02</b>Brand health: how consistent you look across touchpoints.</li>
-        <li><b>03</b>UX and conversion: what stops people from acting.</li>
+      <p class="lede">A free, plain-English look at your site and brand. Reply within one business day.</p>
+      <ul class="au-tiles" aria-label="What I look at">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="1.5"/><path d="M3 8h18M8 21h8"/></svg><b>Website</b></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><rect x="13" y="4" width="8" height="8"/><path d="M4 20h16M4 16h10"/></svg><b>Brand</b></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"/></svg><b>Conversion</b></li>
       </ul>
     </div>
   </div>
+  <div class="au-grid">
   <form class="acard rv" id="aform" novalidate>
     <div class="afields">
       <div class="field"><label for="au">Your website</label><input id="au" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourcompany.com" required/></div>
@@ -469,6 +501,15 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
     <p class="ferr" id="aerr" role="alert">Something went wrong. Please email carvingdezine@gmail.com.</p>
     <p class="fnote">Free, no obligation. Want a deeper paid audit? <a href="#contact" data-plan="Paid audit">Ask for a quote</a> or <a href="samples/ux-audit-sample.html">read a sample audit</a>. <a href="health-check.html">See how it works and common questions</a>.</p>
   </form>
+  <div class="au-note rv" style="--d:.1s" aria-label="Example of a health check note">
+    <div class="au-bar" aria-hidden="true"><i></i><i></i><i></i><span>Example note</span></div>
+    <ul>
+      <li><b class="ok">1</b><span><em>Works</em>Clear headline</span></li>
+      <li><b class="fix">2</b><span><em>Fix</em>Main button blends in</span></li>
+      <li><b class="first">3</b><span><em>Do first</em>Add &ldquo;Get a quote&rdquo; to the top</span></li>
+    </ul>
+  </div>
+  </div>
 </section>
 
 <!-- BRAND -->
@@ -505,11 +546,11 @@ h2.cd-h{font-size:clamp(32px,4.6vw,68px);letter-spacing:-.01em;line-height:1}
   <div class="rv"><div class="cd-label">Questions</div><h2 class="cd-h">Good to know <em>before we start</em>.</h2></div>
   <div class="faq rv">
     <h3>Working together</h3>
-    <details><summary>What do you need from me to get started?</summary><p>A brief explaining what you need, who it's for, your timeline and any references you like. The more context you give me, the better the outcome. Everything is remote, through email, calls and shared tools like Figma, Notion and Google Drive, and some of my best work has been for early-stage startups and growing businesses.</p></details>
-    <details><summary>How long does a project take, and how many revisions are included?</summary><p>A presentation deck takes 3 to 5 days, a brand identity 2 to 4 weeks and a full UX project 4 to 8 weeks. You get a clear timeline before we start. Every project includes 2 to 3 structured revision rounds, and I prefer clear, consolidated feedback over scattered small changes.</p></details>
-    <details><summary>What do I receive, and who owns it?</summary><p>All production-ready formats for your project, such as AI, EPS, PDF, SVG, PNG, JPG, PPTX and Figma files. You own everything, with no locked files and no ongoing dependencies.</p></details>
-    <details><summary>Project or monthly: which should I choose?</summary><p>Choose a project if you need one thing done properly, with a fixed scope and price. Choose monthly if you expect a steady stream of requests. It's one flat rate, and you can pause or cancel anytime.</p></details>
-    <details><summary>How does payment work?</summary><p>I invoice directly: Wise for international clients and UPI for India. No card details and no third-party checkout.</p></details>
+    <details><summary>What do you need from me to get started?</summary><p>A short brief: what you need, who it's for, your timeline and references you like. Everything runs remotely, by email, calls, Figma and Drive.</p></details>
+    <details><summary>How long does a project take, and how many revisions are included?</summary><p>Deck: 3 to 5 days. Brand identity: 2 to 4 weeks. UX project: 4 to 8 weeks. Every project includes 2 to 3 revision rounds.</p></details>
+    <details><summary>What do I receive, and who owns it?</summary><p>Every file you need (AI, EPS, PDF, SVG, PNG, PPTX, Figma). You own all of it.</p></details>
+    <details><summary>Project or monthly: which should I choose?</summary><p>A project for one clear job at a fixed price. Monthly for a steady flow of requests, at a flat rate you can pause anytime.</p></details>
+    <details><summary>How does payment work?</summary><p>A direct invoice: Wise from abroad, UPI in India.</p></details>
   </div>
 </section>
 
