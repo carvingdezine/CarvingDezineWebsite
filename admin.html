@@ -185,6 +185,15 @@ select.qsel[data-v="cancelled"],select.qsel[data-v="not paid"]{background-color:
 select.qsel[data-v="pending"],select.qsel[data-v="partially paid"],select.qsel[data-v="advance kept"],select.qsel[data-v="on hold"]{background-color:var(--warning-soft);color:var(--warning)}
 select.qsel:disabled{opacity:.6;cursor:wait}
 .ktag{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 7px;border-radius:var(--r-pill);font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1.6;white-space:nowrap;background:var(--accent-soft);color:var(--accent-text)}.ktag--f{background:var(--warning-soft);color:var(--warning)}
+.wp-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 80px 100px auto;gap:8px;align-items:center;margin-bottom:8px}
+.wp-row .wp-other[hidden]{display:none}
+@media(max-width:700px){.wp-row{grid-template-columns:1fr 1fr}}
+.fl{padding:12px 0;border-bottom:1px solid var(--border)}.fl:last-child{border-bottom:0}
+.fl-h{display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.fl-steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fl-s{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:600;background:var(--surface-3);color:var(--text-faint)}
+.fl-s.done{background:var(--success-soft);color:var(--text-strong)}.fl-s.now{background:var(--accent-soft);color:var(--accent-text)}.fl-s.now.over{background:var(--danger-soft);color:var(--danger)}
+.fl-cur{display:flex;align-items:center;gap:10px}
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 th{text-align:left;font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);font-weight:600;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);white-space:nowrap}
@@ -909,7 +918,13 @@ function rHome(){
   P.port=(pnl('Portfolio','By category',S.projects?chHBars(Object.keys(cats).map(function(k){return{n:k,v:cats[k]}}).sort(function(a,b){return b.v-a.v}).slice(0,6)):'<div class="ep">Open the workspace on your live site to see your portfolio.</div>',6));
   var act=S.activity.slice().sort(function(a,b){return b.t-a.t}).slice(0,8);
   P.act=(pnl('Recent activity','',act.length?'<div class="list">'+act.map(function(a){return '<div class="list-item"><div class="grow"><div class="t">'+esc(a.text)+'</div><div class="m">'+ago(a.t)+'</div></div></div>'}).join('')+'</div>':'<div class="ep">Activity appears here as you work.</div>',4));
-  D=[P.today,P.act,P.earn,P.pipe,P.inv,P.port];
+  var nums=[];S.tasks.forEach(function(t){if(t.flow&&nums.indexOf(String(t.flow.num))<0)nums.push(String(t.flow.num))});
+  var flows=nums.map(function(n){var v=flowView(n);return v&&!v.done?{n:n,v:v}:null}).filter(Boolean).sort(function(a,b){return ((a.v.cur&&a.v.cur.due)||'9999')<((b.v.cur&&b.v.cur.due)||'9999')?-1:1});
+  P.flow=pnlHL('Projects in progress',flows.length?'<span class="badge">'+flows.length+'</span>':'',flows.length?flows.map(function(x){var c=x.v.cur,f=x.v.all[0].flow;
+      return '<div class="fl"><div class="fl-h"><div><b class="strong">'+esc(f.project||'Project #'+x.n)+'</b> <span class="faint" style="font-size:var(--fs-xs)">#'+esc(x.n)+(f.client?' \u00b7 '+esc(f.client):'')+'</span></div>'+x.v.due+'</div><div class="fl-steps">'+x.v.steps+'</div>'
+        +(c?'<label class="fl-cur check" style="cursor:pointer"><input type="checkbox" data-done="'+c.id+'"/><span class="muted" style="font-size:var(--fs-sm)">Mark <b class="strong">'+esc(c.flow.type)+'</b> done'+(c.flow.kind==='work'?'':' (opens the project to confirm the amount)')+'</span></label>':'')+'</div>'}).join('')
+    :'<div class="ep">No projects in progress.<br/>Add a project in Earnings with a work plan, and its stages show here.<br/><a class="btn btn--sm" style="margin-top:12px" href="#/earn">Open Earnings</a></div>',12);
+  D=[P.flow,P.today,P.act,P.earn,P.pipe,P.inv,P.port];
   $('#homeDash').innerHTML=D.join('');
   $$('#homeDash [data-done]').forEach(function(c){c.addEventListener('change',function(){toggleTask(c.getAttribute('data-done'))})});
   var hp=$('#hpAdd');if(hp)hp.addEventListener('click',function(){leadForm()});
@@ -917,14 +932,82 @@ function rHome(){
 }
 
 /* ============ TASKS ============ */
-function toggleTask(id){var t=S.tasks.find(function(x){return x.id===id});if(!t)return;t.done=!t.done;put('tasks',t).then(function(){if(t.done)log('Completed task: '+t.title);refresh()})}
+/* ============ PROJECT FLOW: work stages -> payment, as linked tasks ============
+   A task with .flow belongs to a project (flow.num = Earnings project number).
+   kind 'work': one per stage, in order; only the current stage has a due date.
+   kind 'pay': created when the last stage is ticked. */
+var WORK_TYPES=[['Logo design',7,'days'],['Branding',3,'weeks'],['UX/UI',4,'weeks'],['App UI',3,'weeks'],['Website',4,'weeks'],['Pitch deck',5,'days'],['Print',1,'weeks'],['Brand Centre',3,'weeks'],['Illustration',1,'weeks'],['Social media',1,'weeks']];
+function wDays(n,unit){n=Math.max(1,Math.round(Number(n)||1));return unit==='weeks'?n*7:n}
+function flowTasks(num){return S.tasks.filter(function(t){return t.flow&&String(t.flow.num)===String(num)})}
+function flowClient(name,currency){
+  var nn=CDEarn.normName,k=nn(name||'');if(!k)return Promise.resolve(null);
+  var c=S.clients.find(function(x){return x.kind!=='freelancer'&&[x.name].concat(x.aka||[]).some(function(n){return nn(n)===k})});
+  if(c)return Promise.resolve(c);
+  c={id:uid(),name:String(name).trim(),company:'',email:'',phone:'',region:(currency||'INR')==='INR'?'India':'International',status:'Active',created:Date.now()};
+  return put('clients',c).then(function(){log('Added client '+c.name+' (from a new project)');return c});
+}
+function flowStart(pj,plan){
+  if(!plan.length)return Promise.resolve();
+  return flowClient(pj.client,pj.currency).then(function(c){
+    var have=flowTasks(pj.num).filter(function(t){return t.flow.kind==='work'}),base=have.length,anyOpen=have.some(function(t){return !t.done});
+    var list=plan.map(function(st,i){var d=wDays(st.n,st.unit),first=!anyOpen&&i===0;
+      return {id:uid(),title:st.type+' · '+(pj.name||'Project'),clientId:c?c.id:'',due:first?addDays(today(),d):'',done:false,pri:'Normal',created:Date.now(),
+        flow:{num:pj.num,project:pj.name||'',client:pj.client||'',kind:'work',i:base+i,type:st.type,days:d,est:st.n+' '+st.unit,started:first?today():''}}});
+    return list.reduce(function(pr,t){return pr.then(function(){return put('tasks',t)})},Promise.resolve()).then(function(){
+      log('Work plan for #'+pj.num+' '+(pj.name||'')+': '+plan.map(function(x){return x.type}).join(', '));refresh()});
+  });
+}
+function flowProjectSave(num,patch,msg){
+  var pj=E.d&&E.d.projects.find(function(x){return String(x.num)===String(num)});
+  if(!pj||!ekey())return Promise.resolve();
+  return eApi({op:'save-project',project:Object.assign({},pj,patch)}).then(function(j){eUpsert(E.d.projects,'num',j.project);if(msg)log(msg);eAfterEdit()}).catch(function(){});
+}
+function flowNext(t){
+  var f=t.flow,all=flowTasks(f.num);
+  if(f.kind==='pay'){
+    var pj=E.d&&E.d.projects.find(function(x){return String(x.num)===String(f.num)});
+    if(pj){toast('Check the amount received, then save to close the project');setTimeout(function(){eProjectForm(Object.assign({},pj,{pay_status:'Paid',status:'Closed',received:pj.received||pj.cost||null,counted:true}))},120)}
+    return Promise.resolve();
+  }
+  var nx=all.filter(function(x){return x.flow.kind==='work'&&!x.done&&x.flow.i>f.i}).sort(function(a,b){return a.flow.i-b.flow.i})[0];
+  if(nx){nx.due=addDays(today(),nx.flow.days||7);nx.flow.started=today();return put('tasks',nx).then(function(){toast('Next: '+nx.flow.type+', due '+fmtDate(nx.due));log('Started '+nx.flow.type+' for #'+f.num+' '+f.project)})}
+  if(all.some(function(x){return x.flow.kind==='work'&&!x.done}))return Promise.resolve();
+  if(all.some(function(x){return x.flow.kind==='pay'}))return Promise.resolve();
+  var pt={id:uid(),title:'Collect payment · '+f.project,clientId:t.clientId||'',due:addDays(today(),7),done:false,pri:'High',created:Date.now(),flow:{num:f.num,project:f.project,client:f.client,kind:'pay',i:999,type:'Payment',days:7,est:'1 weeks',started:today()}};
+  return put('tasks',pt).then(function(){toast('All work done. Next: collect payment');log('All work done for #'+f.num+' '+f.project+': payment is next');return flowProjectSave(f.num,{status:'Finished'},'Project #'+f.num+' marked Finished')});
+}
+function toggleTask(id){var t=S.tasks.find(function(x){return x.id===id});if(!t)return;t.done=!t.done;if(t.done)t.doneAt=today();
+  put('tasks',t).then(function(){if(t.done)log('Completed task: '+t.title);if(t.done&&t.flow)return flowNext(t)}).then(refresh)}
+/* Work plan editor (rows of stage + estimate) used in the project form */
+function wpEditor(box,intro){
+  var opts=WORK_TYPES.map(function(w){return '<option>'+esc(w[0])+'</option>'}).join('')+'<option value="__other">Other…</option>';
+  box.innerHTML='<div class="row-end" style="margin-bottom:8px"><h5>Work plan</h5><button class="btn btn--sm" type="button" data-wadd>'+ic('plus')+'Add a stage</button></div>'
+    +'<p class="faint" style="font-size:var(--fs-sm);margin-bottom:10px">'+intro+'</p><div data-wrows></div>';
+  var rows=$('[data-wrows]',box);
+  function add(type){var w=WORK_TYPES.find(function(x){return x[0]===type})||WORK_TYPES[0];var r=document.createElement('div');r.className='wp-row';
+    r.innerHTML='<select class="select" data-wt aria-label="Stage">'+opts+'</select><input class="input wp-other" data-wo placeholder="What is it?" hidden/><input class="input" data-wn type="number" min="1" value="'+w[1]+'" aria-label="Estimate"/><select class="select" data-wu aria-label="Unit"><option'+(w[2]==='days'?' selected':'')+'>days</option><option'+(w[2]==='weeks'?' selected':'')+'>weeks</option></select><button class="btn btn--ghost btn--icon btn--sm" type="button" data-wdel aria-label="Remove stage">'+ic('trash')+'</button>';
+    $('[data-wt]',r).value=w[0];
+    $('[data-wt]',r).addEventListener('change',function(e){var v=e.target.value,o=$('[data-wo]',r);o.hidden=v!=='__other';var d=WORK_TYPES.find(function(x){return x[0]===v});if(d){$('[data-wn]',r).value=d[1];$('[data-wu]',r).value=d[2]}if(v==='__other')o.focus()});
+    $('[data-wdel]',r).addEventListener('click',function(){r.remove()});rows.appendChild(r)}
+  $('[data-wadd]',box).addEventListener('click',function(){add(WORK_TYPES[rows.children.length%WORK_TYPES.length][0])});
+  return {add:add,get:function(){return Array.prototype.map.call(rows.children,function(r){var t=$('[data-wt]',r).value;if(t==='__other')t=$('[data-wo]',r).value.trim();return t?{type:t,n:Number($('[data-wn]',r).value)||1,unit:$('[data-wu]',r).value}:null}).filter(Boolean)}};
+}
+/* Progress of one project, for the dashboard and the project form */
+function flowView(num){
+  var all=flowTasks(num).sort(function(a,b){return a.flow.i-b.flow.i});if(!all.length)return null;
+  var cur=all.find(function(t){return !t.done&&t.due});var t0=today();
+  var steps=all.map(function(t){var cls=t.done?'done':t===cur?'now'+(t.due<t0?' over':''):'';return '<span class="fl-s '+cls+'">'+(t.done?'✓ ':'')+esc(t.flow.type)+(t.flow.kind==='work'&&!t.done?' · '+esc(t.flow.est||''):'')+'</span>'}).join('');
+  if(!all.some(function(t){return t.flow.kind==='pay'}))steps+='<span class="fl-s">Payment</span>';
+  var due='';if(cur){var n=Math.round((new Date(cur.due+'T00:00:00')-new Date(t0+'T00:00:00'))/864e5);due=n<0?'<span class="badge badge--danger">'+(-n)+' day'+(n===-1?'':'s')+' overdue</span>':n===0?'<span class="badge badge--warn">Due today</span>':n<=2?'<span class="badge badge--warn">Due in '+n+' day'+(n===1?'':'s')+'</span>':'<span class="faint" style="font-size:var(--fs-xs)">Due '+fmtDate(cur.due)+'</span>'}
+  return {all:all,cur:cur,done:all.every(function(t){return t.done}),steps:steps,due:due};
+}
 function rTasks(){
   $('#tClient').innerHTML=clOptions('', 'No client', true);
   $('#taskForm .btn--primary').innerHTML=ic('plus')+'Add';
-  var t=today(),g={'Overdue':[],'Today':[],'Upcoming':[],'No date':[],'Done':[]};
-  S.tasks.slice().sort(function(a,b){return (a.due||'9999')<(b.due||'9999')?-1:1}).forEach(function(x){var k=x.done?'Done':!x.due?'No date':x.due<t?'Overdue':x.due===t?'Today':'Upcoming';g[k].push(x)});
+  var t=today(),g={'Overdue':[],'Today':[],'Upcoming':[],'Waiting for an earlier stage':[],'No date':[],'Done':[]};
+  S.tasks.slice().sort(function(a,b){return (a.due||'9999')<(b.due||'9999')?-1:1}).forEach(function(x){var k=x.done?'Done':!x.due?(x.flow?'Waiting for an earlier stage':'No date'):x.due<t?'Overdue':x.due===t?'Today':'Upcoming';g[k].push(x)});
   var h='';
-  Object.keys(g).forEach(function(k){if(!g[k].length)return;h+='<div class="block"><div class="bh"><h4>'+k+' <span class="faint" style="font-size:var(--fs-sm);font-weight:500">'+g[k].length+'</span></h4></div><div class="card"><div class="list">'+g[k].map(function(x){return '<div class="list-item'+(x.done?' done':'')+'"><label class="check"><input type="checkbox" data-done="'+x.id+'"'+(x.done?' checked':'')+'/></label><div class="grow"><div class="t">'+esc(x.title)+'</div><div class="m">'+(x.due?fmtDate(x.due):'No date')+(x.clientId?' · '+esc(clName(x.clientId))+clTag(x.clientId):'')+(x.pri==='High'?' · High priority':'')+'</div></div><button class="btn btn--ghost btn--icon btn--sm" data-del="'+x.id+'" aria-label="Delete task">'+ic('trash')+'</button></div>'}).join('')+'</div></div></div>'});
+  Object.keys(g).forEach(function(k){if(!g[k].length)return;h+='<div class="block"><div class="bh"><h4>'+k+' <span class="faint" style="font-size:var(--fs-sm);font-weight:500">'+g[k].length+'</span></h4></div><div class="card"><div class="list">'+g[k].map(function(x){return '<div class="list-item'+(x.done?' done':'')+'"><label class="check"><input type="checkbox" data-done="'+x.id+'"'+(x.done?' checked':'')+'/></label><div class="grow"><div class="t">'+esc(x.title)+'</div><div class="m">'+(x.due?fmtDate(x.due):x.flow?'Starts when the previous stage is done':'No date')+(x.flow&&x.flow.kind==='work'?' \u00b7 estimate '+esc(x.flow.est||''):'')+(x.clientId?' · '+esc(clName(x.clientId))+clTag(x.clientId):'')+(x.pri==='High'?' · High priority':'')+'</div></div><button class="btn btn--ghost btn--icon btn--sm" data-del="'+x.id+'" aria-label="Delete task">'+ic('trash')+'</button></div>'}).join('')+'</div></div></div>'});
   $('#taskList').innerHTML=h||'<div class="card"><div class="empty"><h5>No tasks yet</h5><p>Add your first follow-up above.</p></div></div>';
   $$('#taskList [data-done]').forEach(function(c){c.addEventListener('change',function(){toggleTask(c.getAttribute('data-done'))})});
   $$('#taskList [data-del]').forEach(function(b){b.addEventListener('click',function(){del('tasks',b.getAttribute('data-del')).then(refresh)})});
@@ -1709,10 +1792,21 @@ function eProjectForm(p){
         eUpsert(E.d.projects,'num',j.project);E.d.projects.sort(function(a,b){return b.num-a.num});
         E.d.payments.forEach(function(x){if(x.project_num===j.project.num){x.project=j.project.name;x.client=j.project.client;x.payout=j.project.payout}});
         toast(isNew?'Project #'+j.project.num+' added':'Saved');log((isNew?'Added':'Edited')+' earnings project #'+j.project.num+' '+j.project.name);eAfterEdit();
+        if(isNew&&m.plan){var pl=m.plan.get();if(pl.length)flowStart(j.project,pl).then(function(){toast('Project #'+j.project.num+' added with '+pl.length+' stage'+(pl.length===1?'':'s'))})}
         if(isNew)setTimeout(function(){eProjectForm(j.project)},60);   // reopen so payments can be added straight away
       }).catch(function(e){toast(e.message);throw e});
     }});
-  if(isNew){$('.mb',m.el).insertAdjacentHTML('beforeend','<p class="faint" style="margin-top:var(--sp-4);font-size:var(--fs-sm)">After adding, you can record dated payments for this project.</p>');return m}
+  if(isNew){var wb=document.createElement('div');wb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(wb);
+    m.plan=wpEditor(wb,'Add what this project includes. Each stage becomes a task with a due date from its estimate; when you tick one, the next starts. After the last one, a payment task appears. Leave it empty for a project with no tasks.');
+    $('.mb',m.el).insertAdjacentHTML('beforeend','<p class="faint" style="margin-top:var(--sp-4);font-size:var(--fs-sm)">After adding, you can record dated payments for this project.</p>');return m}
+  var fb=document.createElement('div');fb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(fb);
+  (function paintFlow(){var fv=flowView(p.num);
+    if(fv){fb.innerHTML='<h5 style="margin-bottom:6px">Work plan</h5><div class="fl-steps">'+fv.steps+'</div>'+(fv.cur?'<div class="fl-cur"><span class="muted" style="font-size:var(--fs-sm)">Now: <b class="strong">'+esc(fv.cur.flow.type)+'</b></span>'+fv.due+'</div>':fv.done?'<p class="faint" style="font-size:var(--fs-sm)">All stages done.</p>':'')+'<button class="btn btn--sm" type="button" data-wmore style="margin-top:10px">'+ic('plus')+'Add stages</button><div data-wbox style="margin-top:10px"></div>'}
+    else fb.innerHTML='<button class="btn btn--sm" type="button" data-wmore>'+ic('plus')+'Add a work plan</button><div data-wbox style="margin-top:10px"></div>';
+    $('[data-wmore]',fb).addEventListener('click',function(e){e.target.closest('button').remove();var bx=$('[data-wbox]',fb),ed=wpEditor(bx,'New stages are added after the existing ones. Click Save stages to create the tasks.');ed.add(WORK_TYPES[0][0]);
+      bx.insertAdjacentHTML('beforeend','<button class="btn btn--primary btn--sm" type="button" data-wsave>Save stages</button>');
+      $('[data-wsave]',bx).addEventListener('click',function(){var pl=ed.get();if(!pl.length){toast('Add at least one stage');return}flowStart(p,pl).then(function(){toast('Work plan saved');paintFlow()})})});
+  })();
   var box=document.createElement('div');box.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(box);
   function paint(){
     var ps=E.d.payments.filter(function(x){return x.project_num===p.num}).sort(function(a,b){return b.year-a.year||b.id-a.id});
