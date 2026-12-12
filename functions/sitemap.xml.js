@@ -29,6 +29,7 @@ export async function onRequestGet(context) {
     { loc: `${SITE}/`, priority: '1.0' },
     { loc: `${SITE}/work`, priority: '0.8' },
     { loc: `${SITE}/brand-centre`, priority: '0.8' },
+    { loc: `${SITE}/health-check`, priority: '0.8' },
     { loc: `${SITE}/samples/ux-audit-sample`, priority: '0.5' },
   ];
 

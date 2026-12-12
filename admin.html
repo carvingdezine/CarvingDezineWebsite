@@ -17,7 +17,7 @@ var t,idle=60*60*1000;function reset(){clearTimeout(t);t=setTimeout(function(){l
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1NjYuOTMgNTY2LjkzIj48cGF0aCBmaWxsPSIjZmYyYTJhIiBkPSJNMjgzLjQ2LDU2Ni45M0MxMjYuOTEsNTY2LjkzLDAsNDQwLjAyLDAsMjgzLjQ3LDAsMTI2LjkxLDEyNi45MSwwLDI4My40NiwwczI4My40NiwxMjYuOTEsMjgzLjQ2LDI4My40NmMwLDE1Ni41NS0xMjYuOTEsMjgzLjQ3LTI4My40NiwyODMuNDciLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNMjI1LjQ3LDMyMWMwLTMyLjU1LDI1Ljc5LTU5LjI2LDU3LjQyLTU5LjU0aDY1Ljkydi02MC41MWMtNDEuNDIsMC02Ni4yMywwLTY2LjI4LDAtNjQuMzcuNTItMTE2Ljc0LDU0LjM3LTExNi43NCwxMjAuMDQsMCwzMi4yOSwxMi41OCw2MS42MSwzMi45OCw4My4yMWwtMjQuNTEsNDkuMzQsNjQuNjUtMjEuNDZjMTMuNzUsNS43NiwyOC44LDguOTYsNDQuNTYsOC45NiwxNC4zMiwwLDI4LjA0LTIuNjMsNDAuNzUtNy40M3YtNzAuMzFjLTEwLjQ4LDEwLjY0LTI0Ljg4LDE3LjIzLTQwLjc1LDE3LjIzLTMxLjk4LDAtNTgtMjYuNzEtNTgtNTkuNTQiLz48cmVjdCBmaWxsPSJyZ2JhKDI1NSwyNTUsMjU1LDAuNikiIHg9IjMyNC4yMiIgeT0iMjAwLjk1IiB3aWR0aD0iMTcuMjQiIGhlaWdodD0iNjAuNDgiLz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNNDAwLjQ3LDExMy4zOWMtMzIuNTksMC01OS4wMSwyNi40Mi01OS4wMSw1OXYxNDguNjFjMCwxLjA5LS4xLDIuMTYtLjE2LDMuMjRoLjE2djEwMS4xNWMzNS42MS0yMC42Niw1OS42OS01OS43LDU5LjY5LTEwNC4zOVYxMTMuNDFjLS4yMywwLS40Ni0uMDItLjY4LS4wMiIvPjwvc3ZnPg=="/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Poppins:wght@400;500&display=swap" rel="stylesheet"/>
-<style>/* CARVING DEZINE WORKSPACE — same design language as the Brand Centre (semantic tokens, 4pt spacing, Outfit, light + dark) */
+<style>/* CARVING DEZINE WORKSPACE: same design language as the Brand Centre (semantic tokens, 4pt spacing, Outfit, light + dark) */
 :root{
   --font:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -882,7 +882,7 @@ function rHome(){
   var A=E.d?eAgg(E.d):null,yrs=A?A.years.filter(function(y){return y.y!=='Undated'&&y.y>=2024}):[],ly=yrs[0],py=yrs[1];
   function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(v)+'</span><span class="s">'+sub+'</span></div>'}
   $('#kpis').innerHTML=[
-    ly?kp('Earned in '+ly.y,em(ly.inr,'INR'),dchip(ly.inr,py&&py.inr,py?'vs '+py.y:'')):kp('Earnings','\u2014','Import your sheet in <a href="#/earn">Earnings</a>'),
+    ly?kp('Earned in '+ly.y,em(ly.inr,'INR'),dchip(ly.inr,py&&py.inr,py?'vs '+py.y:'')):kp('Earnings','-','Import your sheet in <a href="#/earn">Earnings</a>'),
     kp('Open leads',openLeads.length,esc(pipeTxt?'Pipeline '+pipeTxt:S.leads.length+' in total')),
     kp('Unpaid invoices',unpTxt,esc(unpN+(unpN===1?' invoice':' invoices')+' waiting')),
     kp('Tasks due',due.length,esc(over.length?over.length+' overdue':'Nothing overdue'))
@@ -995,7 +995,7 @@ function sheetMetrics(c,sh){
   var fr=c.kind==='freelancer';
   // total money with this person, per currency (never converted): rupees first, then dollars, then the rest
   var am=sh.amounts||{},ks=Object.keys(am).filter(function(k){return am[k]>0}).sort(function(x,y){var o={INR:0,USD:1};return (x in o?o[x]:2)-(y in o?o[y]:2)});
-  var money=ks.length?esc(em(am[ks[0]],ks[0])):'\u2014';
+  var money=ks.length?esc(em(am[ks[0]],ks[0])):'-';
   var moneySub=ks.length>1?'+ '+ks.slice(1).map(function(k){return em(am[k],k)}).join(' + ')+' \u00b7 not converted':(ks.length?(sh.live?'paid projects and payments, all years':'as recorded in your sheet'):'nothing marked as paid yet');
   return '<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:var(--sp-3)">'
     +tile(fr?'Total paid to them':'Total earned',money,moneySub)
@@ -1054,7 +1054,7 @@ document.addEventListener('change',function(e){
 
 /* Money per currency for a person, rupees first, then dollars, then the rest (never converted). */
 function cMoneyKeys(sh){var am=(sh&&sh.amounts)||{},o={INR:0,USD:1};return Object.keys(am).filter(function(k){return am[k]>0}).sort(function(x,y){return (x in o?o[x]:2)-(y in o?o[y]:2)})}
-function cMoneyCell(sh){var ks=cMoneyKeys(sh);if(!ks.length)return '<span class="faint">\u2014</span>';var am=sh.amounts;return '<b class="strong">'+esc(em(am[ks[0]],ks[0]))+'</b>'+(ks.length>1?'<div class="faint" style="font-size:var(--fs-xs)">+ '+esc(ks.slice(1).map(function(k){return em(am[k],k)}).join(' + '))+'</div>':'')}
+function cMoneyCell(sh){var ks=cMoneyKeys(sh);if(!ks.length)return '<span class="faint">-</span>';var am=sh.amounts;return '<b class="strong">'+esc(em(am[ks[0]],ks[0]))+'</b>'+(ks.length>1?'<div class="faint" style="font-size:var(--fs-xs)">+ '+esc(ks.slice(1).map(function(k){return em(am[k],k)}).join(' + '))+'</div>':'')}
 function rClients(){
   eQuiet();
   $('#clientAdd').innerHTML=ic('plus')+'Add client';
@@ -1287,7 +1287,7 @@ function rDocs(){
   $('#newQuote').innerHTML=ic('plus')+'New quote';$('#newInvoice').innerHTML=ic('plus')+'New invoice';
   var list=S.docs.filter(function(d){return d.type===docTab}).sort(function(a,b){return (b.date||'').localeCompare(a.date||'')||b.created-a.created});
   if(!list.length){$('#docList').innerHTML='<div class="card"><div class="empty"><h5>No '+docTab+'s yet</h5><p>Create one from your price list in a couple of clicks.</p><button class="btn btn--primary" id="dNew" type="button">'+ic('plus')+'New '+docTab+'</button></div></div>';$('#dNew').addEventListener('click',function(){newDoc(docTab)});return}
-  $('#docList').innerHTML='<div class="table-wrap"><table><thead><tr><th>Number</th><th>Client</th><th>Date</th><th>'+(docTab==='quote'?'Valid until':'Due')+'</th><th>Status</th><th class="num">Total</th><th></th></tr></thead><tbody>'+list.map(function(d){return '<tr class="click" data-id="'+d.id+'"><td><b class="strong">'+esc(d.number)+'</b></td><td>'+esc(clName(d.clientId)||'—')+'</td><td>'+fmtDate(d.date)+'</td><td>'+fmtDate(d.due)+'</td><td>'+statusBadge(d)+'</td><td class="num strong">'+money(calc(d).total,d.currency)+'</td><td><button class="btn btn--ghost btn--icon btn--sm" data-dup="'+d.id+'" aria-label="Duplicate" title="Duplicate">'+ic('file')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
+  $('#docList').innerHTML='<div class="table-wrap"><table><thead><tr><th>Number</th><th>Client</th><th>Date</th><th>'+(docTab==='quote'?'Valid until':'Due')+'</th><th>Status</th><th class="num">Total</th><th></th></tr></thead><tbody>'+list.map(function(d){return '<tr class="click" data-id="'+d.id+'"><td><b class="strong">'+esc(d.number)+'</b></td><td>'+esc(clName(d.clientId)||'-')+'</td><td>'+fmtDate(d.date)+'</td><td>'+fmtDate(d.due)+'</td><td>'+statusBadge(d)+'</td><td class="num strong">'+money(calc(d).total,d.currency)+'</td><td><button class="btn btn--ghost btn--icon btn--sm" data-dup="'+d.id+'" aria-label="Duplicate" title="Duplicate">'+ic('file')+'</button></td></tr>'}).join('')+'</tbody></table></div>';
   $$('#docList tr.click').forEach(function(r){r.addEventListener('click',function(e){if(e.target.closest('[data-dup]'))return;go('doc/'+r.getAttribute('data-id'))})});
   $$('#docList [data-dup]').forEach(function(b){b.addEventListener('click',function(){var o=JSON.parse(JSON.stringify(S.docs.find(function(d){return d.id===b.getAttribute('data-dup')})));o.id=uid();o.number=nextNumber(o.type);o.status='Draft';o.date=today();o.created=Date.now();put('docs',o).then(function(){toast('Duplicated as '+o.number);refresh()})})});
 }

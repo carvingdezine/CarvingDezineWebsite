@@ -8,7 +8,7 @@ else if(window.top===window.self){location.replace('admin.html#/pf/add');}
 }catch(e){}})();</script>
 
 <script>
-// THEME (light/dark) — applied before paint to avoid flash.
+// THEME (light/dark): applied before paint to avoid flash.
 // Uses the CarvingDezine light design system palette (see html.light-mode
 // CSS variables below) rather than a filter-based inversion.
 (function(){
@@ -316,7 +316,7 @@ img{display:block;max-width:100%}
 input,textarea,select{font-family:var(--f)}
 ::-webkit-scrollbar{width:12px}::-webkit-scrollbar-track{background:var(--black)}::-webkit-scrollbar-thumb{background:var(--red);border-radius:6px;border:3px solid var(--black);background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:var(--red-hover);background-clip:padding-box}html{scrollbar-width:auto;scrollbar-color:var(--red) var(--black)}
 
-/* ── LIGHT MODE — proper palette swap, per CarvingDezine light design system ── */
+/* ── LIGHT MODE: proper palette swap, per CarvingDezine light design system ── */
 html.light-mode{
   --black:#ffffff;--white:#0f0f0f;
   --red:#E8001D;--red-hover:#B20016;
@@ -714,7 +714,7 @@ html.light-mode .theme-toggle .tt-sun{display:block}
 @media(max-width:900px){.svc-dots{display:none}}
 
 /* ═══════════════════════════════════
-   AUDIT STUDIO — kept light: one intro, tag list, inline CTA
+   AUDIT STUDIO: kept light: one intro, tag list, inline CTA
 ═══════════════════════════════════ */
 #audit{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:clamp(48px,6vw,80px) 0}
 .aud-wrap{max-width:1080px;margin:0 auto;padding:0 clamp(20px,4vw,52px)}
@@ -737,7 +737,7 @@ html.light-mode .theme-toggle .tt-sun{display:block}
 @media(max-width:640px){.aud-cta-row{flex-direction:column;align-items:stretch}.aud-fi{max-width:none}.aud-sub{width:100%}}
 
 /* ═══════════════════════════════════
-   PRICING — its own full-width section, cards side by side
+   PRICING: its own full-width section, cards side by side
 ═══════════════════════════════════ */
 #pricing{border-bottom:1px solid var(--line);padding:clamp(48px,6vw,80px) 0}
 .pr-wrap{max-width:1080px;margin:0 auto;padding:0 clamp(20px,4vw,52px)}
@@ -754,7 +754,7 @@ html.light-mode .theme-toggle .tt-sun{display:block}
 .pr-desc{font-size:14px;line-height:1.7;color:var(--muted);margin-bottom:20px}
 .pr-list{list-style:none;margin-bottom:26px;display:flex;flex-direction:column;gap:11px}
 .pr-list li{font-size:13px;line-height:1.6;color:rgba(var(--white-rgb),.65);padding-left:18px;position:relative}
-.pr-list li::before{content:'—';position:absolute;left:0;color:var(--red)}
+.pr-list li::before{content:'\2022';position:absolute;left:0;color:var(--red)}
 .pr-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-family:var(--m);font-size:11px;letter-spacing:.13em;text-transform:uppercase;padding:14px 20px;border:1px solid rgba(var(--white-rgb),.2);color:var(--white);transition:border-color .2s,background .2s}
 .pr-cta:hover{border-color:var(--red);background:rgba(var(--red-rgb),.08)}
 .pr-card.featured .pr-cta{background:var(--red);border-color:var(--red)}
@@ -2323,7 +2323,7 @@ html.cdw-embed #p-clients .adm-btn{margin-top:4px}
 <section id="hero">
   <canvas id="hero-canvas"></canvas>
   <div class="hero-inner" id="hero-inner">
-    <div class="hero-eye" id="hero-eye">Design Studio &mdash; Est. 2009 &mdash; Mumbai &amp; Surat, India</div>
+    <div class="hero-eye" id="hero-eye">Design Studio &middot; Est. 2009 &middot; Mumbai &amp; Surat, India</div>
     <h1 class="hero-h">
       <span class="hw"><span class="hwi" style="transition-delay:.3s">WE</span></span><br>
       <span class="hw"><span class="hwi carve-w" style="transition-delay:.46s" data-scramble>CARVE</span></span><br>
@@ -4099,7 +4099,7 @@ renderGrid('all');
 })();
 }); // end requestIdleCallback Dribbble
 
-// PRICING CARD CTAs — tag which plan was clicked so the enquiry is never ambiguous
+// PRICING CARD CTAs: tag which plan was clicked so the enquiry is never ambiguous
 var _selectedPlan='';
 (function(){
   var chip=document.getElementById('cp-chip');
@@ -4317,7 +4317,7 @@ document.getElementById('fsub').addEventListener('click',function(){
   });
 })();
 
-// BRAND CENTRE — enquiry buttons. Reuses the pricing-card handler (tags the plan,
+// BRAND CENTRE: enquiry buttons. Reuses the pricing-card handler (tags the plan,
 // shows the "Enquiring about" chip, scrolls to the form) and preselects the service.
 (function(){
   function pick(){var s=document.getElementById('fs');if(s)s.value='Brand Centre';}
@@ -4735,7 +4735,7 @@ document.getElementById('ap-save').addEventListener('click',function(){
       progPct.textContent=pct+'%';
       progLabel.textContent=(done<total)
         ? 'Uploading '+(done+1)+' of '+total+'\u2026 ('+path.split('/').pop()+')'
-        : 'Uploaded '+total+' of '+total+' \u2014 finishing up\u2026';
+        : 'Uploaded '+total+' of '+total+', finishing up\u2026';
     })
     .then(function(){
       pendingUploads.forEach(function(upload){clearPendingAsset(upload.path);});
@@ -5017,7 +5017,7 @@ function renderList(){
       .then(function(r){return r.json().then(function(d){return{ok:r.ok,data:d};});})
       .then(function(res){
         if(!res.ok){showAddMsg('Failed: '+(res.data.error||'check your Admin Key'),'var(--red)');return;}
-        showAddMsg('Client added. PIN: '+res.data.client.pin+' — copy it now and send via a separate channel from the link.','#22c55e');
+        showAddMsg('Client added. PIN: '+res.data.client.pin+'. Copy it now and send via a separate channel from the link.','#22c55e');
         document.getElementById('cl-name').value='';
         document.getElementById('cl-email').value='';
         document.getElementById('cl-notes').value='';
