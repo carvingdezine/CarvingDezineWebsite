@@ -1727,6 +1727,15 @@ function rEarn(){
     var A=eAgg(d),NY=A.years.filter(function(y){return y.y!=='Undated'}),Y24=NY.filter(function(y){return y.y>=2024}),yrs=Y24.slice(0,3);
     function kpi(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(v)+'</span><span class="s">'+sub+'</span></div>'}
     var also=function(y){var a=[];if(y.usd)a.push(em(y.usd,'USD'));Object.keys(y.oth).forEach(function(k){a.push(em(y.oth[k],k))});return a.length?' <span class="faint" style="margin-left:6px">+ '+esc(a.join(' + '))+'</span>':''};
+    /* All-time totals, one card per currency (never converted) */
+    var AT={inr:0,usd:0,oth:{},n:0};A.years.forEach(function(y){AT.inr+=y.inr;AT.usd+=y.usd;AT.n+=y.n;Object.keys(y.oth).forEach(function(k){AT.oth[k]=(AT.oth[k]||0)+y.oth[k]})});
+    var span=NY.length?(NY[NY.length-1].y===NY[0].y?String(NY[0].y):NY[NY.length-1].y+'\u2013'+NY[0].y):'';
+    var tk=[];
+    if(AT.inr)tk.push(kpi('Total earned \u00b7 rupees',em(AT.inr,'INR'),esc('All years'+(span?' ('+span+')':'')+', rupee payments and projects')));
+    if(AT.usd)tk.push(kpi('Total earned \u00b7 dollars',em(AT.usd,'USD'),esc('All years'+(span?' ('+span+')':'')+', dollar payments and projects')));
+    Object.keys(AT.oth).filter(function(k){return AT.oth[k]>0}).forEach(function(k){tk.push(kpi('Total earned \u00b7 '+k,em(AT.oth[k],k),'All years'))});
+    if(tk.length)tk.push(kpi('Paid items counted',String(AT.n),esc('Payments and paid projects. Currencies are kept apart, never converted.')));
+    if(tk.length)b.push('<div class="grid g4 block">'+tk.join('')+'</div>');
     var kp=yrs.map(function(y,i){var py=Y24[i+1];return kpi('Received in '+y.y,em(y.inr,'INR'),dchip(y.inr,py&&py.inr,py?'vs '+py.y:'')+also(y)+' <span class="faint" style="margin-left:6px">'+y.n+' payments</span>')});
     var oth=Object.keys(A.older.oth).map(function(k){return ' + '+em(A.older.oth[k],k)}).join('');
     kp.push(kpi('Before 2024',em(A.older.usd,'USD'),esc('+ '+em(A.older.inr,'INR')+oth+' recorded in rupees. '+A.older.n+' paid projects, not converted.')));
