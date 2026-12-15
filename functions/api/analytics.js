@@ -26,9 +26,12 @@ export async function onRequestGet({ request, env }) {
       id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL DEFAULT CURRENT_DATE,
       vid TEXT, path TEXT, title TEXT, ref TEXT, utm TEXT, country TEXT, city TEXT, device TEXT, browser TEXT,
       event TEXT NOT NULL DEFAULT 'view', label TEXT)`;
+    await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS region TEXT`;
+    await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lat REAL`;
+    await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lon REAL`;
     const since = new Date(Date.now() - days * 864e5).toISOString();
     const prevFrom = new Date(Date.now() - days * 2 * 864e5).toISOString();
-    const [daily, tot, prev, pages, refs, countries, devices, browsers, events, visits] = await Promise.all([
+    const [daily, tot, prev, pages, refs, countries, devices, browsers, events, visits, regions, cities] = await Promise.all([
       sql`SELECT day::text AS day, COUNT(DISTINCT vid)::int AS visitors, COUNT(*) FILTER (WHERE event = 'view')::int AS views
           FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY day ORDER BY day`,
       sql`SELECT COUNT(DISTINCT (vid, day))::int AS visits, COUNT(*) FILTER (WHERE event = 'view')::int AS views,
@@ -47,14 +50,18 @@ export async function onRequestGet({ request, env }) {
       sql`SELECT browser, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY browser ORDER BY visits DESC`,
       sql`SELECT event, label, COUNT(*)::int AS n FROM analytics_events WHERE ts >= ${since}::timestamptz AND event <> 'view'
           GROUP BY event, label ORDER BY n DESC LIMIT 20`,
-      sql`SELECT vid, day::text AS day, MIN(ts) AS first, MAX(ts) AS last, MAX(country) AS country, MAX(city) AS city,
+      sql`SELECT vid, day::text AS day, MIN(ts) AS first, MAX(ts) AS last, MAX(country) AS country, MAX(region) AS region, MAX(city) AS city,
                  MAX(device) AS device, MAX(browser) AS browser, MAX(ref) AS ref,
                  COUNT(*) FILTER (WHERE event = 'view')::int AS views,
                  (ARRAY_AGG(path || E'\t' || COALESCE(title, '') ORDER BY ts) FILTER (WHERE event = 'view'))[1:12] AS pages,
                  (ARRAY_AGG(event || CASE WHEN label <> '' THEN ': ' || label ELSE '' END ORDER BY ts) FILTER (WHERE event <> 'view'))[1:8] AS actions
           FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY vid, day ORDER BY MAX(ts) DESC LIMIT 40`,
+      sql`SELECT country, region, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events
+          WHERE ts >= ${since}::timestamptz AND region <> '' GROUP BY country, region ORDER BY visits DESC LIMIT 15`,
+      sql`SELECT country, MAX(region) AS region, city, COUNT(DISTINCT (vid, day))::int AS visits, AVG(lat)::float8 AS lat, AVG(lon)::float8 AS lon
+          FROM analytics_events WHERE ts >= ${since}::timestamptz AND city <> '' GROUP BY country, city ORDER BY visits DESC LIMIT 150`,
     ]);
-    return json({ days, daily, totals: tot[0], previous: prev[0], pages, refs, countries, devices, browsers, events, visits });
+    return json({ days, daily, totals: tot[0], previous: prev[0], pages, refs, countries, devices, browsers, events, visits, regions, cities });
   } catch (err) {
     return json({ error: 'Could not read analytics' }, 500);
   }

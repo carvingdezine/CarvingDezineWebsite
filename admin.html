@@ -201,6 +201,7 @@ tr.chk>td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
 .ea-chk{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);padding-bottom:8px;cursor:pointer}
 .ea-pg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:var(--fs-sm)}
 @media(max-width:640px){.ea-q,.ea-q .input{width:100%}.ea-f{flex:1 1 140px}.ea-f .select{min-width:0;width:100%}}
+.anmap{width:100%;height:auto;display:block}.anmap .sea{fill:var(--surface-2)}.anmap .land{fill:var(--surface-3);stroke:var(--border-strong,var(--border));stroke-width:.25}.anmap .dots circle{fill:var(--accent);fill-opacity:.75;stroke:var(--surface);stroke-width:.4}
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 th{text-align:left;font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);font-weight:600;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);white-space:nowrap}
@@ -1964,6 +1965,22 @@ function eRenderAll(){
 /* ===== ANALYTICS: visits recorded by /api/track, summarised by /api/analytics ===== */
 var AN={days:30,d:null,state:'idle',err:''};
 var CC={IN:'India',US:'United States',GB:'United Kingdom',AE:'UAE',AU:'Australia',CA:'Canada',DE:'Germany',FR:'France',SG:'Singapore',NL:'Netherlands',SA:'Saudi Arabia',IE:'Ireland',NZ:'New Zealand',PK:'Pakistan',BD:'Bangladesh',LK:'Sri Lanka',NP:'Nepal',ZA:'South Africa',KE:'Kenya',NG:'Nigeria',JP:'Japan',CN:'China',HK:'Hong Kong',ES:'Spain',IT:'Italy',SE:'Sweden',CH:'Switzerland',BR:'Brazil',MX:'Mexico',QA:'Qatar',KW:'Kuwait',OM:'Oman',BH:'Bahrain',MY:'Malaysia',ID:'Indonesia',PH:'Philippines',TH:'Thailand',VN:'Vietnam',IL:'Israel',TR:'Turkey',RU:'Russia',UA:'Ukraine',PL:'Poland',BE:'Belgium',DK:'Denmark',NO:'Norway',FI:'Finland',PT:'Portugal',AT:'Austria'};
+/* World map: land outline from Natural Earth (public domain) via the world-atlas package, drawn here in
+   a simple flat projection; visitor cities are red dots sized by visitors. Loaded once, then kept. */
+var ANMAP={path:null,state:'idle'};
+function anLand(cb){if(ANMAP.path!=null){cb();return}if(ANMAP.state==='loading')return;ANMAP.state='loading';
+  fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json').then(function(r){return r.json()}).then(function(t){
+    var tr=t.transform,arcs=t.arcs.map(function(a){var x=0,y=0;return a.map(function(q){x+=q[0];y+=q[1];return [x*tr.scale[0]+tr.translate[0],y*tr.scale[1]+tr.translate[1]]})});
+    var polys=[];(function add(g){if(g.type==='Polygon')polys.push(g.arcs);else if(g.type==='MultiPolygon')g.arcs.forEach(function(q){polys.push(q)});else if(g.type==='GeometryCollection')g.geometries.forEach(add)})(t.objects.land);
+    var d='';polys.forEach(function(rings){rings.forEach(function(ring){var pts=[];ring.forEach(function(ai,k){var a=ai<0?arcs[~ai].slice().reverse():arcs[ai];pts=pts.concat(k?a.slice(1):a)});
+      var prev=null;pts.forEach(function(q,i){var x=(q[0]+180).toFixed(1),y=(90-q[1]).toFixed(1);d+=(i===0||(prev&&Math.abs(q[0]-prev[0])>180)?'M':'L')+x+' '+y;prev=q});d+='Z'})});
+    ANMAP.path=d;ANMAP.state='ready';cb()}).catch(function(){ANMAP.path='';ANMAP.state='failed';cb()})}
+function anMapSvg(cities){var max=Math.max.apply(null,(cities||[]).map(function(c){return c.visits}).concat([1]));
+  var dots=(cities||[]).filter(function(c){return c.lat!=null&&c.lon!=null}).sort(function(a,b){return b.visits-a.visits}).map(function(c){var r=(1.3+Math.sqrt(c.visits/max)*5).toFixed(2);
+    return '<circle cx="'+(c.lon+180).toFixed(2)+'" cy="'+(90-c.lat).toFixed(2)+'" r="'+r+'"><title>'+esc([c.city,c.region,anCountry(c.country)].filter(Boolean).join(', ')+': '+c.visits+' visitor'+(c.visits===1?'':'s'))+'</title></circle>'}).join('');
+  return '<svg class="anmap" viewBox="0 6 360 146" role="img" aria-label="Map of visitor cities"><rect x="0" y="6" width="360" height="146" class="sea"/>'
+    +(ANMAP.path?'<path class="land" d="'+ANMAP.path+'"/>':'')+'<g class="dots">'+dots+'</g></svg>'
+    +(ANMAP.state==='failed'?'<p class="faint" style="font-size:var(--fs-xs);margin-top:6px">The map outline could not load; city dots are shown on their own.</p>':'')}
 function anCountry(c){return c?(CC[c]||c):'Unknown'}
 function anPage(path,title){if(!path)return '-';if(path==='/')return 'Home';var t=String(title||'').replace(/\s*\|\s*Carving Dezine.*$/i,'').trim();return t&&path.indexOf('/project')===0?t:({'/work':'Work','/brand-centre':'Brand Centre','/health-check':'Health check','/samples/ux-audit-sample':'Sample audit'}[path]||t||path)}
 function anLoad(){if(!ekey()){AN.state='nokey';rAnalytics();return}AN.state='loading';
@@ -1991,9 +2008,12 @@ function rAnalytics(){
   D.push(pnl('Visitors over time',days.length>60?'Per week':'Per day',chBars(days,{label:'Visitors per day'}),12));
   D.push(pnl('Top pages','Views',chHBars((d.pages||[]).map(function(x){return{n:anPage(x.path,x.title),v:x.views}})),6));
   D.push(pnl('Where they came from','Visitors from other sites',(d.refs||[]).length?chHBars(d.refs.map(function(x){return{n:x.ref,v:x.visits}})):'<div class="ep">Nobody yet: visits so far came directly (typed address, bookmark or an app).</div>',6));
+  D.push(pnl('Where visitors are','Approximate: city of their internet connection',(d.cities||[]).some(function(c){return c.lat!=null})?'<div id="anMap">'+anMapSvg(d.cities)+'</div>':'<div class="ep">The map fills in as visits arrive. Visits recorded before this update have no position.</div>',12));
   D.push(pnl('Countries','Visitors',chHBars((d.countries||[]).map(function(x){return{n:anCountry(x.country),v:x.visits}})),4));
-  D.push(pnl('Devices','Visitors',chHBars((d.devices||[]).map(function(x){return{n:x.device,v:x.visits}})),4));
-  D.push(pnl('Browsers','Visitors',chHBars((d.browsers||[]).map(function(x){return{n:x.browser,v:x.visits}})),4));
+  D.push(pnl('Regions','State or region',(d.regions||[]).length?chHBars(d.regions.map(function(x){return{n:x.region+', '+anCountry(x.country),v:x.visits}})):'<div class="ep">No regions yet.</div>',4));
+  D.push(pnl('Cities','Visitors',(d.cities||[]).length?chHBars(d.cities.slice(0,12).map(function(x){return{n:x.city+', '+anCountry(x.country),v:x.visits}})):'<div class="ep">No cities yet.</div>',4));
+  D.push(pnl('Devices','Visitors',chHBars((d.devices||[]).map(function(x){return{n:x.device,v:x.visits}})),6));
+  D.push(pnl('Browsers','Visitors',chHBars((d.browsers||[]).map(function(x){return{n:x.browser,v:x.visits}})),6));
   var EV={form:'Sent a form',whatsapp:'WhatsApp',email:'Email link',phone:'Phone link',social:'Social profile',marketplace:'Marketplace',button:'Button'};
   D.push(pnl('What they clicked','Actions',(d.events||[]).length?chHBars(d.events.map(function(x){return{n:(EV[x.event]||x.event)+(x.label?': '+x.label:''),v:x.n}})):'<div class="ep">No clicks recorded yet.</div>',12));
   html+='<div class="dash">'+D.join('')+'</div>';
@@ -2001,11 +2021,12 @@ function rAnalytics(){
   html+='<div class="block"><div class="bh"><h3>Recent visitors</h3><p>Each row is one visitor on one day: where they came from, the pages they opened in order, and what they clicked.</p></div>'
     +((d.visits||[]).length?'<div class="table-wrap"><table><thead><tr><th>When</th><th>From</th><th>Device</th><th>Came from</th><th>Pages</th><th>Did</th></tr></thead><tbody>'
       +d.visits.map(function(v){var mins=Math.round((new Date(v.last)-new Date(v.first))/60000),pg=(v.pages||[]).map(function(x){var q=String(x).split('\t');return anPage(q[0],q[1]||'')});
-        return '<tr><td><b class="strong">'+esc(ago(new Date(v.last).getTime()))+'</b><div class="faint" style="font-size:var(--fs-xs)">'+(mins>0?mins+' min on site':'under a minute')+'</div></td><td>'+esc(anCountry(v.country))+(v.city?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(v.city)+'</div>':'')+'</td><td class="muted">'+esc(v.device||'')+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(v.browser||'')+'</div></td><td class="muted">'+esc(v.ref||'Direct')+'</td>'
+        return '<tr><td><b class="strong">'+esc(ago(new Date(v.last).getTime()))+'</b><div class="faint" style="font-size:var(--fs-xs)">'+(mins>0?mins+' min on site':'under a minute')+'</div></td><td>'+esc(anCountry(v.country))+(v.city||v.region?'<div class="faint" style="font-size:var(--fs-xs)">'+esc([v.city,v.region].filter(Boolean).join(', '))+'</div>':'')+'</td><td class="muted">'+esc(v.device||'')+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(v.browser||'')+'</div></td><td class="muted">'+esc(v.ref||'Direct')+'</td>'
           +'<td>'+esc(pg.join(' → ')||'-')+(v.views>pg.length?' <span class="faint">+'+(v.views-pg.length)+' more</span>':'')+'</td><td>'+((v.actions||[]).map(function(a){var k=a.split(': ')[0];return '<span class="badge'+(/form|whatsapp|email|phone|marketplace/.test(k)?' badge--ok':'')+'">'+esc((EV[k]||k)+(a.indexOf(': ')>-1?': '+a.split(': ').slice(1).join(': '):''))+'</span>'}).join(' ')||'<span class="faint">Just looked</span>')+'</td></tr>'}).join('')
       +'</tbody></table></div>':'<div class="card muted">No visits recorded yet. They appear here as people visit your site.</div>')+'</div>';
   html+='<div class="card block"><h5>Your own visits</h5><p class="muted" style="margin-top:6px">'+(notr?'Visits from this browser are <b>not counted</b>, so your own checks of the site do not inflate the numbers.':'Visits from this browser <b>are counted</b>.')+' <button class="btn btn--sm" type="button" id="anSelf">'+(notr?'Count my visits too':'Stop counting my visits')+'</button></p><p class="faint" style="margin-top:8px;font-size:var(--fs-sm)">This is set per browser: open the admin once on each phone or computer you use to look at your site. Bots and search engine crawlers are never counted. Records older than 400 days are deleted.</p></div>';
   box.innerHTML=html;
+  if($('#anMap')&&ANMAP.path==null)anLand(function(){var m=$('#anMap');if(m&&AN.d)m.innerHTML=anMapSvg(AN.d.cities)});
   var sb=$('#anSelf');if(sb)sb.addEventListener('click',function(){try{localStorage.setItem('cd_notrack',notr?'0':'1')}catch(e){}rAnalytics()});
 }
 function eBadge(s){var l=pLab(s).toLowerCase();return '<span class="badge '+(l==='paid'?'badge--ok':l==='unpaid'?'badge--danger':l==='part paid'||l==='advance kept'?'badge--warn':'')+'">'+esc(pLab(s))+'</span>'}

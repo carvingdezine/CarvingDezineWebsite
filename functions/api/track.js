@@ -24,6 +24,8 @@ function browser(ua) {
   if (/safari/i.test(ua)) return 'Safari';
   return 'Other';
 }
+// city-level position from Cloudflare, rounded to about 10 km so it never points at an address
+function geo(v) { const n = parseFloat(v); return Number.isFinite(n) ? Math.round(n * 10) / 10 : null; }
 function cleanPath(p) {
   p = clip(p, 200);
   if (!p.startsWith('/')) return '';
@@ -36,13 +38,19 @@ function refHost(r, own) {
   try { const h = new URL(r).hostname.replace(/^www\./, '').toLowerCase(); return h && h !== own ? h : ''; } catch (e) { return ''; }
 }
 
+let READY = false; // the table only needs checking once per server instance
 async function ensureAnalytics(sql) {
+  if (READY) return;
   await sql`CREATE TABLE IF NOT EXISTS analytics_events (
     id BIGSERIAL PRIMARY KEY, ts TIMESTAMPTZ NOT NULL DEFAULT now(), day DATE NOT NULL DEFAULT CURRENT_DATE,
     vid TEXT, path TEXT, title TEXT, ref TEXT, utm TEXT, country TEXT, city TEXT, device TEXT, browser TEXT,
     event TEXT NOT NULL DEFAULT 'view', label TEXT
   )`;
   await sql`CREATE INDEX IF NOT EXISTS analytics_events_ts ON analytics_events (ts)`;
+  await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS region TEXT`;
+  await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lat REAL`;
+  await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lon REAL`;
+  READY = true;
 }
 
 export async function onRequestPost({ request, env }) {
@@ -63,9 +71,9 @@ export async function onRequestPost({ request, env }) {
     const cf = request.cf || {};
     const sql = neon(env.DATABASE_URL);
     await ensureAnalytics(sql);
-    await sql`INSERT INTO analytics_events (vid, path, title, ref, utm, country, city, device, browser, event, label)
+    await sql`INSERT INTO analytics_events (vid, path, title, ref, utm, country, region, city, lat, lon, device, browser, event, label)
               VALUES (${vid}, ${path}, ${clip(b.ti, 120)}, ${ev === 'view' ? refHost(b.r, own) : ''}, ${clip(b.u, 60)},
-                      ${clip(cf.country, 4)}, ${clip(cf.city, 60)}, ${device(ua)}, ${browser(ua)}, ${ev}, ${clip(b.l, 80)})`;
+                      ${clip(cf.country, 4)}, ${clip(cf.region, 60)}, ${clip(cf.city, 60)}, ${geo(cf.latitude)}, ${geo(cf.longitude)}, ${device(ua)}, ${browser(ua)}, ${ev}, ${clip(b.l, 80)})`;
     if (Math.random() < 0.005) await sql`DELETE FROM analytics_events WHERE ts < now() - interval '400 days'`;
   } catch (e) { /* never break the site for analytics */ }
   return ok;
