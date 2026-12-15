@@ -396,6 +396,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <div class="nav-group">Workspace</div>
       <a class="nav-item" href="#/home" data-p="home"></a>
       <a class="nav-item" href="#/tasks" data-p="tasks"></a>
+      <a class="nav-item" href="#/analytics" data-p="analytics"></a>
       <div class="nav-group">Clients</div>
       <a class="nav-item" href="#/leads" data-p="leads"></a>
       <a class="nav-item" href="#/clients" data-p="clients"></a>
@@ -431,6 +432,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <main class="page-wrap">
 
       <!-- HOME -->
+      <section class="page" id="page-analytics">
+        <div class="page-head"><span class="eyebrow">Workspace</span><div class="row-end"><h1>Analytics</h1><div class="seg" id="anRange"><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button><button data-d="90">90 days</button><button data-d="365">1 year</button></div></div><p class="lead">Who visits your website and what they do. No cookies and no personal data: a visitor is an anonymous id that changes every day.</p></div>
+        <div id="anBody"></div>
+      </section>
       <section class="page" id="page-home">
         <div class="page-head"><span class="eyebrow">Workspace</span><h1>Dashboard</h1><p class="lead">Your studio at a glance: earnings, leads, invoices, tasks and portfolio. Quick actions are just below.</p></div>
         <div id="homeBanner"></div>
@@ -741,7 +746,7 @@ var IC={
  file:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 };
-IC.earn='<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>';IC['pf-add']=IC.plus;IC['pf-manage']=IC.portfolio;IC['pf-testimonials']=IC.docs;IC['pf-tags']=IC.link;IC['pf-clients']=IC.clients;IC['pf-backup']=IC.download;IC['pf-settings']=IC.settings;
+IC.analytics='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';IC.earn='<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>';IC['pf-add']=IC.plus;IC['pf-manage']=IC.portfolio;IC['pf-testimonials']=IC.docs;IC['pf-tags']=IC.link;IC['pf-clients']=IC.clients;IC['pf-backup']=IC.download;IC['pf-settings']=IC.settings;
 function ic(n){return '<svg class="ni" viewBox="0 0 24 24">'+(IC[n]||'')+'</svg>'}
 
 /* ============ storage layer: one small adapter so a database can replace the browser later ============ */
@@ -853,8 +858,8 @@ function formModal(o){
 
 /* ============ router + chrome ============ */
 var PF={add:'Add project',manage:'Manage projects',testimonials:'Testimonials',tags:'Tags',clients:'Client portal',backup:'Portfolio backup',settings:'Site connection'};
-var PAGES={home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',earn:'Earnings',pf:'Portfolio',files:'Files and links',brand:'Brand Centre',settings:'Settings',doc:'Document'};
-var NAV_LABEL={home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',files:'Files and links',brand:'Brand Centre',settings:'Settings',earn:'Earnings','pf-clients':'Client portal','pf-add':'Add project','pf-manage':'Manage projects','pf-testimonials':'Testimonials','pf-tags':'Tags','pf-backup':'Portfolio backup','pf-settings':'Site connection'};
+var PAGES={analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',earn:'Earnings',pf:'Portfolio',files:'Files and links',brand:'Brand Centre',settings:'Settings',doc:'Document'};
+var NAV_LABEL={analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',files:'Files and links',brand:'Brand Centre',settings:'Settings',earn:'Earnings','pf-clients':'Client portal','pf-add':'Add project','pf-manage':'Manage projects','pf-testimonials':'Testimonials','pf-tags':'Tags','pf-backup':'Portfolio backup','pf-settings':'Site connection'};
 function go(p){location.hash='#/'+String(p).replace(/^pf-/,'pf/')}
 function navCounts(){
   var open=S.leads.filter(function(l){return l.status!=='Won'&&l.status!=='Lost'}).length;
@@ -864,6 +869,7 @@ function navCounts(){
 function paintNav(){var c=navCounts();$$('#nav .nav-item').forEach(function(a){var p=a.getAttribute('data-p');a.innerHTML=ic(p)+'<span>'+NAV_LABEL[p]+'</span>'+(c[p]?'<span class="num">'+c[p]+'</span>':'')})}
 var cur={p:'home',arg:null};
 function route(){
+  try{if(localStorage.getItem('cd_notrack')===null)localStorage.setItem('cd_notrack','1')}catch(e){}  /* opening the admin stops this browser counting as a visitor */
   var h=(location.hash||'#/home').replace(/^#\/?/,'').split('/');
   if(h[0]==='portfolio'){location.replace('#/pf/manage');return}
   var p=PAGES[h[0]]?h[0]:'home';
@@ -875,7 +881,7 @@ function route(){
   $('#app').classList.remove('nav-open');
   paintNav();renderPage();window.scrollTo(0,0);
 }
-function renderPage(){({home:rHome,tasks:rTasks,leads:rLeads,clients:rClients,docs:rDocs,doc:rDoc,pf:rPf,earn:rEarn,files:rFiles,brand:rBrand,settings:rSettings})[cur.p]()}
+function renderPage(){({analytics:rAnalytics,home:rHome,tasks:rTasks,leads:rLeads,clients:rClients,docs:rDocs,doc:rDoc,pf:rPf,earn:rEarn,files:rFiles,brand:rBrand,settings:rSettings})[cur.p]()}
 function refresh(){paintNav();renderPage()}
 
 /* ============ HOME ============ */
@@ -1954,6 +1960,53 @@ function eRenderAll(){
     h.addEventListener('click',srt);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();srt()}})});
   $$('[data-pg]',box).forEach(function(bt){bt.addEventListener('click',function(){var a=bt.getAttribute('data-pg');EA.pg=a==='first'?1:a==='last'?pages:a==='prev'?EA.pg-1:EA.pg+1;eRenderAll();box.scrollIntoView({block:'start',behavior:'smooth'})})});
   $$('tr[data-enum]',box).forEach(function(r){r.addEventListener('click',function(){var nm=Number(r.getAttribute('data-enum'));var pj=E.d.projects.find(function(x){return x.num===nm});if(pj)eProjectForm(pj)})});
+}
+/* ===== ANALYTICS: visits recorded by /api/track, summarised by /api/analytics ===== */
+var AN={days:30,d:null,state:'idle',err:''};
+var CC={IN:'India',US:'United States',GB:'United Kingdom',AE:'UAE',AU:'Australia',CA:'Canada',DE:'Germany',FR:'France',SG:'Singapore',NL:'Netherlands',SA:'Saudi Arabia',IE:'Ireland',NZ:'New Zealand',PK:'Pakistan',BD:'Bangladesh',LK:'Sri Lanka',NP:'Nepal',ZA:'South Africa',KE:'Kenya',NG:'Nigeria',JP:'Japan',CN:'China',HK:'Hong Kong',ES:'Spain',IT:'Italy',SE:'Sweden',CH:'Switzerland',BR:'Brazil',MX:'Mexico',QA:'Qatar',KW:'Kuwait',OM:'Oman',BH:'Bahrain',MY:'Malaysia',ID:'Indonesia',PH:'Philippines',TH:'Thailand',VN:'Vietnam',IL:'Israel',TR:'Turkey',RU:'Russia',UA:'Ukraine',PL:'Poland',BE:'Belgium',DK:'Denmark',NO:'Norway',FI:'Finland',PT:'Portugal',AT:'Austria'};
+function anCountry(c){return c?(CC[c]||c):'Unknown'}
+function anPage(path,title){if(!path)return '-';if(path==='/')return 'Home';var t=String(title||'').replace(/\s*\|\s*Carving Dezine.*$/i,'').trim();return t&&path.indexOf('/project')===0?t:({'/work':'Work','/brand-centre':'Brand Centre','/health-check':'Health check','/samples/ux-audit-sample':'Sample audit'}[path]||t||path)}
+function anLoad(){if(!ekey()){AN.state='nokey';rAnalytics();return}AN.state='loading';
+  fetch('/api/analytics?days='+AN.days+'&t='+Date.now(),{headers:{Authorization:'Bearer '+ekey()},cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(r.status===401?'badkey':(j.error||'error'));return j})})
+    .then(function(j){AN.d=j;AN.state='ready';if(cur.p==='analytics')rAnalytics()})
+    .catch(function(e){AN.state=e.message==='badkey'?'badkey':'offline';if(cur.p==='analytics')rAnalytics()})}
+function rAnalytics(){
+  try{if(localStorage.getItem('cd_notrack')===null)localStorage.setItem('cd_notrack','1')}catch(e){}
+  $$('#anRange button').forEach(function(b){b.classList.toggle('on',+b.getAttribute('data-d')===AN.days);b.onclick=function(){AN.days=+b.getAttribute('data-d');AN.d=null;anLoad();rAnalytics()}});
+  var box=$('#anBody');if(!box)return;
+  if(AN.state==='idle'||(!AN.d&&AN.state!=='loading'&&AN.state!=='nokey'&&AN.state!=='badkey'&&AN.state!=='offline')){anLoad();return}
+  var msg={nokey:'Paste your admin key in <b>Studio &rsaquo; Site connection</b> first. Analytics are private and need it.',badkey:'The admin key saved in this browser was not accepted.',offline:'Could not reach <code>/api/analytics</code>. Open the workspace on your live site after this update is deployed.',loading:'Loading ...'}[AN.state];
+  if(msg&&!AN.d){box.innerHTML='<div class="banner banner--info block"><div>'+msg+'</div></div>';return}
+  var d=AN.d,T=d.totals||{},P=d.previous||{},notr=false;try{notr=localStorage.getItem('cd_notrack')==='1'}catch(e){}
+  function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
+  var ppv=T.visits?(T.views/T.visits).toFixed(1):'0';
+  var html='<div class="grid g4 block">'+kp('Visitors',T.visits||0,dchip(T.visits||0,P.visits,'vs previous '+d.days+' days')||'Unique visitors per day, added up')
+    +kp('Page views',T.views||0,dchip(T.views||0,P.views,'vs previous')||'All pages opened')
+    +kp('Pages per visit',ppv,'How far people look around')
+    +kp('Got in touch',T.contacts||0,esc((T.visits?Math.round((T.contacts||0)*100/T.visits):0)+'% of visitors: form, WhatsApp, email, phone or marketplace'))+'</div>';
+  // fill missing days so the chart shows quiet days too
+  var map={};(d.daily||[]).forEach(function(x){map[x.day]=x});var days=[],now=new Date();for(var i=d.days-1;i>=0;i--){var dt=new Date(now.getTime()-i*864e5),k=dt.toISOString().slice(0,10);days.push({label:dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'}),v:(map[k]||{}).visitors||0})}
+  if(days.length>60){var wk=[];for(var w=0;w<days.length;w+=7){var g=days.slice(w,w+7);wk.push({label:g[0].label,v:g.reduce(function(a,b){return a+b.v},0)})}days=wk}
+  var D=[];
+  D.push(pnl('Visitors over time',days.length>60?'Per week':'Per day',chBars(days,{label:'Visitors per day'}),12));
+  D.push(pnl('Top pages','Views',chHBars((d.pages||[]).map(function(x){return{n:anPage(x.path,x.title),v:x.views}})),6));
+  D.push(pnl('Where they came from','Visitors from other sites',(d.refs||[]).length?chHBars(d.refs.map(function(x){return{n:x.ref,v:x.visits}})):'<div class="ep">Nobody yet: visits so far came directly (typed address, bookmark or an app).</div>',6));
+  D.push(pnl('Countries','Visitors',chHBars((d.countries||[]).map(function(x){return{n:anCountry(x.country),v:x.visits}})),4));
+  D.push(pnl('Devices','Visitors',chHBars((d.devices||[]).map(function(x){return{n:x.device,v:x.visits}})),4));
+  D.push(pnl('Browsers','Visitors',chHBars((d.browsers||[]).map(function(x){return{n:x.browser,v:x.visits}})),4));
+  var EV={form:'Sent a form',whatsapp:'WhatsApp',email:'Email link',phone:'Phone link',social:'Social profile',marketplace:'Marketplace',button:'Button'};
+  D.push(pnl('What they clicked','Actions',(d.events||[]).length?chHBars(d.events.map(function(x){return{n:(EV[x.event]||x.event)+(x.label?': '+x.label:''),v:x.n}})):'<div class="ep">No clicks recorded yet.</div>',12));
+  html+='<div class="dash">'+D.join('')+'</div>';
+  // visitor journeys
+  html+='<div class="block"><div class="bh"><h3>Recent visitors</h3><p>Each row is one visitor on one day: where they came from, the pages they opened in order, and what they clicked.</p></div>'
+    +((d.visits||[]).length?'<div class="table-wrap"><table><thead><tr><th>When</th><th>From</th><th>Device</th><th>Came from</th><th>Pages</th><th>Did</th></tr></thead><tbody>'
+      +d.visits.map(function(v){var mins=Math.round((new Date(v.last)-new Date(v.first))/60000),pg=(v.pages||[]).map(function(x){var q=String(x).split('\t');return anPage(q[0],q[1]||'')});
+        return '<tr><td><b class="strong">'+esc(ago(new Date(v.last).getTime()))+'</b><div class="faint" style="font-size:var(--fs-xs)">'+(mins>0?mins+' min on site':'under a minute')+'</div></td><td>'+esc(anCountry(v.country))+(v.city?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(v.city)+'</div>':'')+'</td><td class="muted">'+esc(v.device||'')+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(v.browser||'')+'</div></td><td class="muted">'+esc(v.ref||'Direct')+'</td>'
+          +'<td>'+esc(pg.join(' → ')||'-')+(v.views>pg.length?' <span class="faint">+'+(v.views-pg.length)+' more</span>':'')+'</td><td>'+((v.actions||[]).map(function(a){var k=a.split(': ')[0];return '<span class="badge'+(/form|whatsapp|email|phone|marketplace/.test(k)?' badge--ok':'')+'">'+esc((EV[k]||k)+(a.indexOf(': ')>-1?': '+a.split(': ').slice(1).join(': '):''))+'</span>'}).join(' ')||'<span class="faint">Just looked</span>')+'</td></tr>'}).join('')
+      +'</tbody></table></div>':'<div class="card muted">No visits recorded yet. They appear here as people visit your site.</div>')+'</div>';
+  html+='<div class="card block"><h5>Your own visits</h5><p class="muted" style="margin-top:6px">'+(notr?'Visits from this browser are <b>not counted</b>, so your own checks of the site do not inflate the numbers.':'Visits from this browser <b>are counted</b>.')+' <button class="btn btn--sm" type="button" id="anSelf">'+(notr?'Count my visits too':'Stop counting my visits')+'</button></p><p class="faint" style="margin-top:8px;font-size:var(--fs-sm)">This is set per browser: open the admin once on each phone or computer you use to look at your site. Bots and search engine crawlers are never counted. Records older than 400 days are deleted.</p></div>';
+  box.innerHTML=html;
+  var sb=$('#anSelf');if(sb)sb.addEventListener('click',function(){try{localStorage.setItem('cd_notrack',notr?'0':'1')}catch(e){}rAnalytics()});
 }
 function eBadge(s){var l=pLab(s).toLowerCase();return '<span class="badge '+(l==='paid'?'badge--ok':l==='unpaid'?'badge--danger':l==='part paid'||l==='advance kept'?'badge--warn':'')+'">'+esc(pLab(s))+'</span>'}
 function eAmount(p,L){

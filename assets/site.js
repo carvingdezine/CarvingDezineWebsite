@@ -219,3 +219,25 @@
     if(!reduce&&!running){running=true;requestAnimationFrame(loop);}
   })();
 })();
+
+/* ===== visit analytics (shown in the admin): no cookies, no personal data. Skips the owner's
+   browser (set when you open the admin), local previews and automated browsers. ===== */
+(function(){try{
+  if(navigator.webdriver||location.protocol==='file:'||/^(localhost|127\.|192\.168\.)/.test(location.hostname))return;
+  if(/^\/(admin|login)/i.test(location.pathname))return;
+  try{if(localStorage.getItem('cd_notrack')==='1')return}catch(e){}
+  var utm=(location.search.match(/[?&]utm_source=([^&]{1,60})/)||[])[1]||'';
+  function send(t,e,l){try{var b=JSON.stringify({t:t,p:location.pathname+location.search,ti:document.title,r:document.referrer,e:e||'',l:String(l||'').replace(/\s+/g,' ').trim().slice(0,80),u:utm});
+    if(navigator.sendBeacon&&navigator.sendBeacon('/api/track',b))return;fetch('/api/track',{method:'POST',body:b,keepalive:true}).catch(function(){})}catch(x){}}
+  send('view');
+  document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a,button');if(!a)return;
+    var h=a.getAttribute('href')||'',txt=a.getAttribute('aria-label')||a.textContent||'';
+    if(/^mailto:/i.test(h))send('event','email');
+    else if(/^tel:/i.test(h))send('event','phone');
+    else if(/wa\.me|whatsapp/i.test(h)||a.id==='wa'||a.id==='wa-send')send('event','whatsapp');
+    else if(a.closest('.cd-soc'))send('event','social',txt);
+    else if(a.closest('.cd-bid'))send('event','marketplace',txt);
+    else if(a.classList.contains('cd-btn'))send('event','button',txt);
+  },true);
+  document.addEventListener('submit',function(ev){var f=ev.target;send('event','form',f&&(f.id==='cform'?'Contact':f.id==='aform'||f.id==='hc-form'?'Health check':f.id==='bcm-form'?'Brand Centre':f.id||'form'))},true);
+}catch(e){}})();
