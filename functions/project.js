@@ -45,6 +45,8 @@ export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
   const id = (url.searchParams.get('id') || '').trim();
+  // no project chosen: send people (and Google) to the Work page instead of an empty project page
+  if (!id) return Response.redirect(new URL('/work', url.origin).toString(), 301);
 
   // the plain page, fetched without the browser's conditional headers so it can always be rewritten
   const asset = await env.ASSETS.fetch(new Request(new URL('/project', url.origin)));
