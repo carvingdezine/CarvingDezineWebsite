@@ -1992,39 +1992,37 @@ function eRenderAll(){
     if(EA.chk&&!chk(p).length)return false;
     if(EA.src&&String(p.source||'').trim()!==EA.src)return false;
     if(EA.mode&&String(p.mode||'').trim()!==EA.mode)return false;
-    if(EA.due&&!eDue(p,L))return false;
     return !q||(p.num+' '+p.name+' '+p.client+' '+p.country+' '+p.scope+' '+(p.mode||'')+' '+(p.invoice||'')+' '+(p.notes||'')).toLowerCase().indexOf(q)>-1});
   function amt(p){var m=eMoneyOf(p,L);return Object.keys(m).reduce(function(t,k){return t+toINR(m[k],k,p.start_year)},0)}
   var KEY={num:function(p){return p.num},name:function(p){return String(p.name||'').toLowerCase()},client:function(p){return String(p.client||'').toLowerCase()},
     country:function(p){return String(p.country||'').toLowerCase()},year:function(p){return p.start_year||0},status:function(p){return sLab(p.status)},
-    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt,quoted:function(p){return toINR(p.cost,eQCur(p),p.start_year)},due:function(p){return toINR(eDue(p,L),p.currency||'INR',p.start_year)}}[EA.sk];
+    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt,quoted:function(p){return toINR(p.cost,eQCur(p),p.start_year)}}[EA.sk];
   pl.sort(function(a,b){var x=KEY(a),y=KEY(b);return (x<y?-1:x>y?1:0)*EA.sd||b.num-a.num});
   var n=pl.length,pages=Math.max(1,Math.ceil(n/EA.per));if(EA.pg>pages)EA.pg=pages;if(EA.pg<1)EA.pg=1;
   var from=(EA.pg-1)*EA.per,rows=pl.slice(from,from+EA.per),nck=d.projects.filter(function(p){return chk(p).length}).length;
   function sel(id,label,cur,opts){return '<label class="ea-f"><span>'+label+'</span><select class="select" id="'+id+'"><option value="">All</option>'+opts.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(String(v))+'"'+(String(v)===cur?' selected':'')+'>'+esc(String(l))+'</option>'}).join('')+'</select></label>'}
-  var cols=[['num','#'],['name','Project'],['client','Client'],['year','Started'],['status','Status'],['pay','Payment'],['quoted','Quoted'],['amount','Received'],['due','Balance due'],['mode','Mode']];
+  var cols=[['num','#'],['name','Project'],['client','Client'],['year','Started'],['status','Status'],['pay','Payment'],['quoted','Quoted'],['amount','Received'],['mode','Mode']];
   var th=cols.map(function(c){var on=EA.sk===c[0];return '<th class="tk-s'+(on?(EA.sd>0?' tk-asc':' tk-desc'):'')+(/^(amount|quoted|due)$/.test(c[0])?' r':'')+'" data-k="'+c[0]+'" tabindex="0" title="Sort by '+c[1]+'"'+(on?' aria-sort="'+(EA.sd>0?'ascending':'descending')+'"':'')+'>'+c[1]+'</th>'}).join('');
   var pager='<div class="ea-pg"><button class="btn btn--sm" type="button" data-pg="first" '+(EA.pg<=1?'disabled':'')+' aria-label="First page">«</button><button class="btn btn--sm" type="button" data-pg="prev" '+(EA.pg<=1?'disabled':'')+' aria-label="Previous page">‹ Previous</button>'
     +'<span class="faint">Page '+EA.pg+' of '+pages+' · '+(n?(from+1)+'–'+Math.min(n,from+EA.per):0)+' of '+n+'</span>'
     +'<button class="btn btn--sm" type="button" data-pg="next" '+(EA.pg>=pages?'disabled':'')+' aria-label="Next page">Next ›</button><button class="btn btn--sm" type="button" data-pg="last" '+(EA.pg>=pages?'disabled':'')+' aria-label="Last page">»</button></div>';
-  var filt=EA.q||EA.yr||EA.st||EA.pay||EA.cur||EA.type||EA.chk||EA.src||EA.mode||EA.due;
+  var filt=EA.q||EA.yr||EA.st||EA.pay||EA.cur||EA.type||EA.chk||EA.src||EA.mode;
   box.innerHTML='<div class="bh"><h3>All projects <span class="faint" style="font-weight:400">('+d.projects.length+')</span></h3><p>Click a project to open it: details, payments, notes. Click a column heading to sort.</p></div>'
     +'<div class="ea-bar"><label class="ea-f ea-q"><span>Search</span><input class="input" id="eaQ" placeholder="Project, client, country, #" value="'+esc(EA.q)+'"/></label>'
     +sel('eaYr','Started',EA.yr,years)+sel('eaSt','Status',EA.st,sts)+sel('eaPay','Payment',EA.pay,pays)+sel('eaCur','Currency',EA.cur,curs)
     +sel('eaType','Type',EA.type,[['client','Clients'],['freelancer','Freelancers I paid']])+sel('eaSrc','Source',EA.src,srcs)+sel('eaMode','Mode',EA.mode,modes)
-    +'<label class="ea-chk"><input type="checkbox" id="eaDue"'+(EA.due?' checked':'')+'/> Balance due</label>'
+    
     +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
     +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
     +'<div class="table-wrap" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
-    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+eRowCls(p)+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="r'+(eDue(p,L)?' strong':' muted')+'">'+(eDue(p,L)?esc(em(eDue(p,L),p.currency||'INR'))+inrHint(eDue(p,L),p.currency||'INR',p.start_year):'-')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
-      :'<tr><td colspan="10" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
+    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+eRowCls(p)+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
+      :'<tr><td colspan="9" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
     +'</tbody></table></div>'+pager;
   function go(){EA.pg=1;eRenderAll()}
   var qi=$('#eaQ'),qt;qi.addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(function(){EA.q=qi.value;var pos=qi.selectionStart;go();var nq=$('#eaQ');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}},200)});
-  $('#eaDue').addEventListener('change',function(e){EA.due=e.target.checked;go()});
   [['eaYr','yr'],['eaSt','st'],['eaPay','pay'],['eaCur','cur'],['eaType','type'],['eaSrc','src'],['eaMode','mode']].forEach(function(x){$('#'+x[0]).addEventListener('change',function(e){EA[x[1]]=e.target.value;go()})});
   $('#eaChk').addEventListener('change',function(e){EA.chk=e.target.checked;go()});
-  var cl=$('#eaClear');if(cl)cl.addEventListener('click',function(){EA.q='';EA.yr='';EA.st='';EA.pay='';EA.cur='';EA.type='';EA.chk=false;EA.src='';EA.mode='';EA.due=false;go()});
+  var cl=$('#eaClear');if(cl)cl.addEventListener('click',function(){EA.q='';EA.yr='';EA.st='';EA.pay='';EA.cur='';EA.type='';EA.chk=false;EA.src='';EA.mode='';go()});
   $$('th[data-k]',box).forEach(function(h){function srt(){var k=h.getAttribute('data-k');if(EA.sk===k)EA.sd=-EA.sd;else{EA.sk=k;EA.sd=(k==='name'||k==='client'||k==='mode'||k==='status'||k==='pay')?1:-1}eRenderAll()}
     h.addEventListener('click',srt);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();srt()}})});
   $$('[data-pg]',box).forEach(function(bt){bt.addEventListener('click',function(){var a=bt.getAttribute('data-pg');EA.pg=a==='first'?1:a==='last'?pages:a==='prev'?EA.pg-1:EA.pg+1;eRenderAll();box.scrollIntoView({block:'start',behavior:'smooth'})})});
@@ -2196,12 +2194,11 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
   if(msg&&E.state!=='empty'){box.innerHTML='<div class="banner banner--info block"><div>'+msg+'</div></div>';return}
   if(!E.d)E.d={projects:[],payments:[],meta:null};
   var d=E.d,A=eAgg(d);E._A=A;var L=A.links,act=d.projects.filter(function(p){return !ePay(p)&&/progress|progess|^new$|on hold/i.test(p.status||'')}).length,due={};
-  var dueInr=0;d.projects.forEach(function(p){var v=eDue(p,L);if(v){due[p.currency||'INR']=(due[p.currency||'INR']||0)+v;dueInr+=toINR(v,p.currency||'INR',p.start_year)}});
-  var dueTxt=Object.keys(due).sort().map(function(k){return em(due[k],k)}).join(' + ')||'-';
+  var adv={n:0,t:{}};d.projects.forEach(function(p){if(eAdvance(p)&&!ePay(p)){adv.n++;var m=eMoneyOf(p,L);Object.keys(m).forEach(function(k){adv.t[k]=(adv.t[k]||0)+m[k]})}});
   function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
   var CF=eCurFixes(d);var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&eManual(x)}).length;
   box.innerHTML='<div class="grid g4 block">'+kp('Projects',d.projects.length,esc(d.payments.length+' dated payments'))+kp('In progress or on hold',act,'Not done or cancelled yet')
-    +kp('Balance due',dueTxt,(Object.keys(due).some(function(k){return k!=='INR'})?esc('≈ '+em(Math.round(dueInr),'INR')+' in all. '):'')+'Quoted price minus what came in, for open projects')+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
+    +kp('Advances kept',adv.n,adv.n?esc(Object.keys(adv.t).map(function(k){return em(adv.t[k],k)}).join(' + ')+' kept from projects that did not go ahead'):'Projects that stopped after an advance')+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
     +(nck||nunl?'<details class="block prj-chk"'+(EA.openChk?' open':'')+'><summary><b>Needs checking</b> <span class="faint">('+(nck+nunl)+')</span> <span class="muted">\u00b7 status and money that do not fit, and payments not linked to a project</span></summary><div style="margin-top:var(--sp-4)">'+eChecksHTML(d,A)+'</div></details>':'')
     +eCurFixHTML(CF)
     +'<div class="block" id="eProjects"></div>'+fxHTML();
