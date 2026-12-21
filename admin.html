@@ -955,12 +955,20 @@ function rHome(){
   P.act=(pnl('Recent activity','',act.length?'<div class="list">'+act.map(function(a){return '<div class="list-item"><div class="grow"><div class="t">'+esc(a.text)+'</div><div class="m">'+ago(a.t)+'</div></div></div>'}).join('')+'</div>':'<div class="ep">Activity appears here as you work.</div>',4));
   var nums=[];S.tasks.forEach(function(t){if(t.flow&&nums.indexOf(String(t.flow.num))<0)nums.push(String(t.flow.num))});
   var flows=nums.map(function(n){var v=flowView(n);return v&&!v.done?{n:n,v:v}:null}).filter(Boolean).sort(function(a,b){return ((a.v.cur&&a.v.cur.due)||'9999')<((b.v.cur&&b.v.cur.due)||'9999')?-1:1});
-  P.flow=pnlHL('Projects in progress',flows.length?'<span class="badge">'+flows.length+'</span>':'',flows.length?flows.map(function(x){var c=x.v.cur,f=x.v.all[0].flow;
+  /* projects marked In progress on the Projects page (your sheet rows), newest first; ones with a work plan show above */
+  var fnum={};flows.forEach(function(x){fnum[x.n]=1});
+  var prog=(E.d&&E.d.projects||[]).filter(function(p){return sLab(p.status)==='In progress'&&!ePay(p)&&!fnum[String(p.num)]}).sort(function(a,b){return (b.start_year||0)-(a.start_year||0)||b.num-a.num});
+  var progHtml=prog.length?'<div class="list">'+prog.slice(0,6).map(function(p){return '<div class="list-item click" data-hnum="'+p.num+'" role="button" tabindex="0" title="Open this project"><div class="grow"><div class="t"><span class="pnum">'+p.num+'</span> \u00b7 '+esc(p.name)+'</div><div class="m">'+esc(p.client||'')+(p.start_label||p.start_year?' \u00b7 started '+esc(p.start_label||p.start_year):'')+(p.pay_status?' \u00b7 '+esc(pLab(p.pay_status)):'')+'</div></div></div>'}).join('')+'</div>'+(prog.length>6?'<a class="btn btn--ghost btn--sm" href="#/projects" data-hprog style="margin-top:8px">See all '+prog.length+' on Projects</a>':''):'';
+  var nIn=flows.length+prog.length;
+  P.flow=pnlHL('Projects in progress',nIn?'<span class="badge">'+nIn+'</span>':'',(flows.length||prog.length)?flows.map(function(x){var c=x.v.cur,f=x.v.all[0].flow;
       return '<div class="fl"><div class="fl-h"><div><b class="strong">'+esc(f.project||'Project #'+x.n)+'</b> <span class="faint" style="font-size:var(--fs-xs)">#'+esc(x.n)+(f.client?' \u00b7 '+esc(f.client):'')+'</span></div>'+x.v.due+'</div><div class="fl-steps">'+x.v.steps+'</div>'
         +(c?'<label class="fl-cur check" style="cursor:pointer"><input type="checkbox" data-done="'+c.id+'"/><span class="muted" style="font-size:var(--fs-sm)">Mark <b class="strong">'+esc(c.flow.type)+'</b> done'+(c.flow.kind==='work'?'':' (opens the project to confirm the amount)')+'</span></label>':'')+'</div>'}).join('')
-    :'<div class="ep">No projects in progress.<br/>Add a project in Earnings with a work plan, and its stages show here.<br/><a class="btn btn--sm" style="margin-top:12px" href="#/earn">Open Earnings</a></div>',12);
++progHtml
+    :'<div class="ep">'+(E.d?'No projects in progress.<br/>Set a project\'s Status to In progress on the Projects page and it shows here.<br/><a class="btn btn--sm" style="margin-top:12px" href="#/projects">Open Projects</a>':'Loading your projects ...')+'</div>',12);
   D=[P.flow,P.today,P.act,P.earn,P.pipe,P.inv,P.port];
   $('#homeDash').innerHTML=D.join('');
+  $$('#homeDash [data-hnum]').forEach(function(r){function op(){var n=Number(r.getAttribute('data-hnum'));var pj=E.d&&E.d.projects.find(function(x){return x.num===n});if(pj)eProjectForm(pj)}r.addEventListener('click',op);r.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();op()}})});
+  var hp=$('#homeDash [data-hprog]');if(hp)hp.addEventListener('click',function(){EA.st='In progress';EA.pg=1});
   $$('#homeDash [data-done]').forEach(function(c){c.addEventListener('change',function(){toggleTask(c.getAttribute('data-done'))})});
   var hp=$('#hpAdd');if(hp)hp.addEventListener('click',function(){leadForm()});
   eQuiet();
