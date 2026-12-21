@@ -403,6 +403,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <a class="nav-item" href="#/clients" data-p="clients"></a>
       <a class="nav-item" href="#/pf/clients" data-p="pf-clients"></a>
       <a class="nav-item" href="#/docs" data-p="docs"></a>
+      <a class="nav-item" href="#/projects" data-p="projects"></a>
       <a class="nav-item" href="#/earn" data-p="earn"></a>
       <div class="nav-group">Portfolio</div>
       <a class="nav-item" href="#/pf/add" data-p="pf-add"></a>
@@ -434,6 +435,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <main class="page-wrap">
 
       <!-- HOME -->
+      <section class="page" id="page-projects">
+        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Projects</h1><div class="row"><button class="btn btn--primary" id="prjAdd" type="button"></button><button class="btn" id="prjCsv" type="button"></button></div></div><p class="lead">Every project and payment in one place: this is the master copy. Click a project to edit it, record payments, or add notes. Totals on the Earnings page come from here.</p></div>
+        <div id="prjBody"></div>
+      </section>
       <section class="page" id="page-comments">
         <div class="page-head"><span class="eyebrow">Portfolio</span><div class="row-end"><h1>Comments and likes</h1></div><p class="lead">What visitors say about your projects. New comments stay hidden until you approve them.</p></div>
         <div id="cmBody"></div>
@@ -752,7 +757,7 @@ var IC={
  file:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 };
-IC.comments='<path d="M4 5h16v11H9l-5 4z"/>';IC.analytics='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';IC.earn='<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>';IC['pf-add']=IC.plus;IC['pf-manage']=IC.portfolio;IC['pf-testimonials']=IC.docs;IC['pf-tags']=IC.link;IC['pf-clients']=IC.clients;IC['pf-backup']=IC.download;IC['pf-settings']=IC.settings;
+IC.projects='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/>';IC.comments='<path d="M4 5h16v11H9l-5 4z"/>';IC.analytics='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';IC.earn='<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>';IC['pf-add']=IC.plus;IC['pf-manage']=IC.portfolio;IC['pf-testimonials']=IC.docs;IC['pf-tags']=IC.link;IC['pf-clients']=IC.clients;IC['pf-backup']=IC.download;IC['pf-settings']=IC.settings;
 function ic(n){return '<svg class="ni" viewBox="0 0 24 24">'+(IC[n]||'')+'</svg>'}
 
 /* ============ storage layer: one small adapter so a database can replace the browser later ============ */
@@ -864,8 +869,8 @@ function formModal(o){
 
 /* ============ router + chrome ============ */
 var PF={add:'Add project',manage:'Manage projects',testimonials:'Testimonials',tags:'Tags',clients:'Client portal',backup:'Portfolio backup',settings:'Site connection'};
-var PAGES={comments:'Comments',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',earn:'Earnings',pf:'Portfolio',files:'Files and links',brand:'Brand Centre',settings:'Settings',doc:'Document'};
-var NAV_LABEL={comments:'Comments and likes',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',files:'Files and links',brand:'Brand Centre',settings:'Settings',earn:'Earnings','pf-clients':'Client portal','pf-add':'Add project','pf-manage':'Manage projects','pf-testimonials':'Testimonials','pf-tags':'Tags','pf-backup':'Portfolio backup','pf-settings':'Site connection'};
+var PAGES={projects:'Projects',comments:'Comments',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',earn:'Earnings',pf:'Portfolio',files:'Files and links',brand:'Brand Centre',settings:'Settings',doc:'Document'};
+var NAV_LABEL={projects:'Projects',comments:'Comments and likes',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',files:'Files and links',brand:'Brand Centre',settings:'Settings',earn:'Earnings','pf-clients':'Client portal','pf-add':'Add project','pf-manage':'Manage projects','pf-testimonials':'Testimonials','pf-tags':'Tags','pf-backup':'Portfolio backup','pf-settings':'Site connection'};
 function go(p){location.hash='#/'+String(p).replace(/^pf-/,'pf/')}
 function navCounts(){
   var open=S.leads.filter(function(l){return l.status!=='Won'&&l.status!=='Lost'}).length;
@@ -888,7 +893,7 @@ function route(){
   $('#app').classList.remove('nav-open');
   paintNav();renderPage();window.scrollTo(0,0);
 }
-function renderPage(){({comments:rComments,analytics:rAnalytics,home:rHome,tasks:rTasks,leads:rLeads,clients:rClients,docs:rDocs,doc:rDoc,pf:rPf,earn:rEarn,files:rFiles,brand:rBrand,settings:rSettings})[cur.p]()}
+function renderPage(){({projects:rProjects,comments:rComments,analytics:rAnalytics,home:rHome,tasks:rTasks,leads:rLeads,clients:rClients,docs:rDocs,doc:rDoc,pf:rPf,earn:rEarn,files:rFiles,brand:rBrand,settings:rSettings})[cur.p]()}
 function refresh(){paintNav();renderPage()}
 
 /* ============ HOME ============ */
@@ -1663,13 +1668,14 @@ var E={d:null,state:'idle',q:'',f:'all',sort:'inr',all:false,old:false,prev:null
 var CUR={INR:'\u20b9',USD:'$',AUD:'A$',EUR:'\u20ac',GBP:'\u00a3'};
 function em(n,c){n=Number(n)||0;return (CUR[c]||(c?c+' ':''))+n.toLocaleString(c==='INR'?'en-IN':'en-US',{maximumFractionDigits:2})}
 function ekey(){try{return localStorage.getItem('cd_admin_key')||''}catch(e){return ''}}
+function eRedraw(){if(cur.p==='projects')rProjects();else rEarn()}
 function eLoad(){
-  if(!ekey()){E.state='nokey';rEarn();return}
-  E.state='loading';rEarn();
+  if(!ekey()){E.state='nokey';eRedraw();return}
+  E.state='loading';eRedraw();
   fetch('/api/earnings',{headers:{Authorization:'Bearer '+ekey()},cache:'no-store'}).then(function(r){
     if(r.status===401){E.state='badkey';return}
     return r.json().then(function(j){E.d=j;E.state=((j.projects&&j.projects.length)||(j.payments&&j.payments.length))?'ready':'empty'})
-  }).catch(function(){E.state='offline'}).then(function(){rEarn()});
+  }).catch(function(){E.state='offline'}).then(function(){eRedraw()});
 }
 function loadScript(src,test){return new Promise(function(res,rej){if(test())return res();var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error('could not load '+src))};document.head.appendChild(s)})}
 function eImportFile(file){
@@ -1791,7 +1797,7 @@ function eApi(body){
     .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Could not save. Check your connection.');return j})});
 }
 function eUpsert(list,key,o){var i=list.findIndex(function(x){return x[key]===o[key]});if(i<0)list.push(o);else list[i]=o}
-function eAfterEdit(){E.ver=(E.ver||0)+1;if(E.d&&(E.d.projects.length||E.d.payments.length))E.state='ready';rEarn();if(cur.p==='clients')rClients()}
+function eAfterEdit(){E.ver=(E.ver||0)+1;if(E.d&&(E.d.projects.length||E.d.payments.length))E.state='ready';if(cur.p==='projects')rProjects();else rEarn();if(cur.p==='clients')rClients()}
 function eProjectForm(p){
   p=p||{};var isNew=p.num==null;
   if(!E.d)E.d={projects:[],payments:[],meta:null};
@@ -1807,17 +1813,21 @@ function eProjectForm(p){
       
       {k:'cost',l:'Quoted price',t:'number',hint:'What you quoted. Never counted as earnings.'},
       {k:'start_year',l:'Start year',t:'number',d:new Date().getFullYear()},
+      {k:'start_label',l:'Started on',ph:'e.g. 12 Mar 2026 (optional)'},
+      {k:'end_label',l:'Delivered / ended on',ph:'e.g. 30 Apr 2026 (optional)'},
+      {k:'invoice',l:'Invoice / reference no.',ph:'e.g. CD-2026-014'},
       {k:'scope',l:'Scope of work',full:true},
       {k:'source',l:'Source',ph:'Clients, Referral, Behance ...'},
       {k:'mode',l:'Mode of payment',ph:'UPI, NEFT, PayPal ...'},
-      {k:'payout',l:'This project is',t:'select',opts:[['no','Client work: money in'],['yes','A freelancer I paid: money out']],hint:'Source "Freelancer" is always money out.'}],
+      {k:'payout',l:'This project is',t:'select',opts:[['no','Client work: money in'],['yes','A freelancer I paid: money out']],hint:'Source "Freelancer" is always money out.'},
+      {k:'notes',l:'Notes',t:'textarea',full:true,ph:'Anything to remember: brief, contacts, what was agreed'}],
     extra:isNew?[]:[{label:'Delete project',cls:'btn--ghost',fn:function(close){
       confirmBox('Delete project #'+p.num+' "'+(p.name||'')+'" and all its payments? This cannot be undone.','Delete').then(function(y){if(!y)return;
         eApi({op:'delete-project',num:p.num}).then(function(){E.d.projects=E.d.projects.filter(function(x){return x.num!==p.num});E.d.payments=E.d.payments.filter(function(x){return x.project_num!==p.num});
           close();toast('Project deleted');log('Deleted earnings project #'+p.num+' '+(p.name||''));eAfterEdit()}).catch(function(e){toast(e.message)})})}}],
     onSave:function(v){
       var yr=v.start_year===''?null:Number(v.start_year);
-      var body=Object.assign({},v,{num:isNew?null:p.num,payout:v.payout==='yes',counted:isNew||!!m.countOn||!!p.counted,start_year:yr,start_label:(!isNew&&p.start_year===yr)?p.start_label:'',end_label:p.end_label||''});
+      var body=Object.assign({},v,{num:isNew?null:p.num,payout:v.payout==='yes',counted:isNew||!!m.countOn||!!p.counted,start_year:yr,start_label:String(v.start_label||'').trim()||((!isNew&&p.start_year===yr)?p.start_label:''),end_label:String(v.end_label||'').trim()});
       return eApi({op:'save-project',project:body}).then(function(j){
         eUpsert(E.d.projects,'num',j.project);E.d.projects.sort(function(a,b){return b.num-a.num});
         E.d.payments.forEach(function(x){if(x.project_num===j.project.num){x.project=j.project.name;x.client=j.project.client;x.payout=j.project.payout}});
@@ -1916,14 +1926,14 @@ function eTds(d,L){var Y={},t=0;function add(y,v){v=Number(v)||0;if(!v)return;va
   d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!Object.keys(eMoneyOf(p,L)).length)return;add(p.start_year,p.tds)});
   return {byYear:Y,total:t}}
 /* ===== All projects: filters, sorting and paging over every project; draws 20 rows at a time ===== */
-var EA={pg:1,per:20,sk:'num',sd:-1,q:'',yr:'',st:'',pay:'',cur:'',type:'',chk:false};
+var EA={pg:1,per:20,sk:'num',sd:-1,q:'',yr:'',st:'',pay:'',cur:'',type:'',chk:false,src:'',mode:'',due:false,openChk:false};
 function eRenderAll(){
   var box=$('#eProjects');if(!box||!E.d||!E._A)return;var d=E.d,L=E._A.links,cache={};
   function chk(p){return cache[p.num]||(cache[p.num]=eChecks(p,L))}
   function uniq(a){return a.filter(function(v,i){return v!==''&&v!=null&&a.indexOf(v)===i})}
   var years=uniq(d.projects.map(function(p){return p.start_year||''})).sort(function(a,b){return b-a}),
       sts=uniq(d.projects.map(function(p){return sLab(p.status)})).sort(),pays=uniq(d.projects.map(function(p){return pLab(p.pay_status)})).sort(),
-      curs=uniq(d.projects.map(function(p){return p.currency||''})).sort();
+      curs=uniq(d.projects.map(function(p){return p.currency||''})).sort(),srcs=uniq(d.projects.map(function(p){return String(p.source||'').trim()})).sort(),modes=uniq(d.projects.map(function(p){return String(p.mode||'').trim()})).sort();
   var q=EA.q.toLowerCase().trim();
   var pl=d.projects.filter(function(p){
     if(EA.yr&&String(p.start_year||'')!==EA.yr)return false;
@@ -1933,37 +1943,42 @@ function eRenderAll(){
     if(EA.type==='client'&&ePay(p))return false;
     if(EA.type==='freelancer'&&!ePay(p))return false;
     if(EA.chk&&!chk(p).length)return false;
-    return !q||(p.num+' '+p.name+' '+p.client+' '+p.country+' '+p.scope+' '+(p.mode||'')).toLowerCase().indexOf(q)>-1});
+    if(EA.src&&String(p.source||'').trim()!==EA.src)return false;
+    if(EA.mode&&String(p.mode||'').trim()!==EA.mode)return false;
+    if(EA.due&&!eDue(p,L))return false;
+    return !q||(p.num+' '+p.name+' '+p.client+' '+p.country+' '+p.scope+' '+(p.mode||'')+' '+(p.invoice||'')+' '+(p.notes||'')).toLowerCase().indexOf(q)>-1});
   function amt(p){var m=eMoneyOf(p,L);return Object.keys(m).reduce(function(t,k){return t+m[k]*(k==='INR'?1:85)},0)}
   var KEY={num:function(p){return p.num},name:function(p){return String(p.name||'').toLowerCase()},client:function(p){return String(p.client||'').toLowerCase()},
     country:function(p){return String(p.country||'').toLowerCase()},year:function(p){return p.start_year||0},status:function(p){return sLab(p.status)},
-    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt}[EA.sk];
+    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt,quoted:function(p){return (Number(p.cost)||0)*((p.currency||'INR')==='INR'?1:85)},due:function(p){return eDue(p,L)*((p.currency||'INR')==='INR'?1:85)}}[EA.sk];
   pl.sort(function(a,b){var x=KEY(a),y=KEY(b);return (x<y?-1:x>y?1:0)*EA.sd||b.num-a.num});
   var n=pl.length,pages=Math.max(1,Math.ceil(n/EA.per));if(EA.pg>pages)EA.pg=pages;if(EA.pg<1)EA.pg=1;
   var from=(EA.pg-1)*EA.per,rows=pl.slice(from,from+EA.per),nck=d.projects.filter(function(p){return chk(p).length}).length;
   function sel(id,label,cur,opts){return '<label class="ea-f"><span>'+label+'</span><select class="select" id="'+id+'"><option value="">All</option>'+opts.map(function(o){var v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return '<option value="'+esc(String(v))+'"'+(String(v)===cur?' selected':'')+'>'+esc(String(l))+'</option>'}).join('')+'</select></label>'}
-  var cols=[['num','#'],['name','Project'],['client','Client'],['country','Country'],['year','Started'],['status','Status'],['pay','Payment'],['mode','Mode'],['amount','Amount']];
-  var th=cols.map(function(c){var on=EA.sk===c[0];return '<th class="tk-s'+(on?(EA.sd>0?' tk-asc':' tk-desc'):'')+(c[0]==='amount'?' r':'')+'" data-k="'+c[0]+'" tabindex="0" title="Sort by '+c[1]+'"'+(on?' aria-sort="'+(EA.sd>0?'ascending':'descending')+'"':'')+'>'+c[1]+'</th>'}).join('');
+  var cols=[['num','#'],['name','Project'],['client','Client'],['year','Started'],['status','Status'],['pay','Payment'],['quoted','Quoted'],['amount','Received'],['due','Balance due'],['mode','Mode']];
+  var th=cols.map(function(c){var on=EA.sk===c[0];return '<th class="tk-s'+(on?(EA.sd>0?' tk-asc':' tk-desc'):'')+(/^(amount|quoted|due)$/.test(c[0])?' r':'')+'" data-k="'+c[0]+'" tabindex="0" title="Sort by '+c[1]+'"'+(on?' aria-sort="'+(EA.sd>0?'ascending':'descending')+'"':'')+'>'+c[1]+'</th>'}).join('');
   var pager='<div class="ea-pg"><button class="btn btn--sm" type="button" data-pg="first" '+(EA.pg<=1?'disabled':'')+' aria-label="First page">«</button><button class="btn btn--sm" type="button" data-pg="prev" '+(EA.pg<=1?'disabled':'')+' aria-label="Previous page">‹ Previous</button>'
     +'<span class="faint">Page '+EA.pg+' of '+pages+' · '+(n?(from+1)+'–'+Math.min(n,from+EA.per):0)+' of '+n+'</span>'
     +'<button class="btn btn--sm" type="button" data-pg="next" '+(EA.pg>=pages?'disabled':'')+' aria-label="Next page">Next ›</button><button class="btn btn--sm" type="button" data-pg="last" '+(EA.pg>=pages?'disabled':'')+' aria-label="Last page">»</button></div>';
-  var filt=EA.q||EA.yr||EA.st||EA.pay||EA.cur||EA.type||EA.chk;
-  box.innerHTML='<div class="bh"><h3>All projects <span class="faint" style="font-weight:400">('+d.projects.length+')</span></h3><p>Click a project to edit it. Click a column heading to sort.</p></div>'
+  var filt=EA.q||EA.yr||EA.st||EA.pay||EA.cur||EA.type||EA.chk||EA.src||EA.mode||EA.due;
+  box.innerHTML='<div class="bh"><h3>All projects <span class="faint" style="font-weight:400">('+d.projects.length+')</span></h3><p>Click a project to open it: details, payments, notes. Click a column heading to sort.</p></div>'
     +'<div class="ea-bar"><label class="ea-f ea-q"><span>Search</span><input class="input" id="eaQ" placeholder="Project, client, country, #" value="'+esc(EA.q)+'"/></label>'
     +sel('eaYr','Started',EA.yr,years)+sel('eaSt','Status',EA.st,sts)+sel('eaPay','Payment',EA.pay,pays)+sel('eaCur','Currency',EA.cur,curs)
-    +sel('eaType','Type',EA.type,[['client','Clients'],['freelancer','Freelancers I paid']])
+    +sel('eaType','Type',EA.type,[['client','Clients'],['freelancer','Freelancers I paid']])+sel('eaSrc','Source',EA.src,srcs)+sel('eaMode','Mode',EA.mode,modes)
+    +'<label class="ea-chk"><input type="checkbox" id="eaDue"'+(EA.due?' checked':'')+'/> Balance due</label>'
     +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
     +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
     +'<div class="table-wrap" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
-    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.country)+'</td><td class="muted">'+esc(p.start_label)+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="muted">'+esc(p.mode||'-')+'</td><td class="r">'+eAmount(p,L)+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td></tr>'}).join('')
-      :'<tr><td colspan="9" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
+    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,p.currency||'INR')):'-')+'</td><td class="r">'+eAmount(p,L)+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="r'+(eDue(p,L)?' strong':' muted')+'">'+(eDue(p,L)?esc(em(eDue(p,L),p.currency||'INR')):'-')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
+      :'<tr><td colspan="10" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
     +'</tbody></table></div>'+pager;
   function go(){EA.pg=1;eRenderAll()}
   var qi=$('#eaQ'),qt;qi.addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(function(){EA.q=qi.value;var pos=qi.selectionStart;go();var nq=$('#eaQ');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}},200)});
-  [['eaYr','yr'],['eaSt','st'],['eaPay','pay'],['eaCur','cur'],['eaType','type']].forEach(function(x){$('#'+x[0]).addEventListener('change',function(e){EA[x[1]]=e.target.value;go()})});
+  $('#eaDue').addEventListener('change',function(e){EA.due=e.target.checked;go()});
+  [['eaYr','yr'],['eaSt','st'],['eaPay','pay'],['eaCur','cur'],['eaType','type'],['eaSrc','src'],['eaMode','mode']].forEach(function(x){$('#'+x[0]).addEventListener('change',function(e){EA[x[1]]=e.target.value;go()})});
   $('#eaChk').addEventListener('change',function(e){EA.chk=e.target.checked;go()});
-  var cl=$('#eaClear');if(cl)cl.addEventListener('click',function(){EA.q='';EA.yr='';EA.st='';EA.pay='';EA.cur='';EA.type='';EA.chk=false;go()});
-  $$('th[data-k]',box).forEach(function(h){function srt(){var k=h.getAttribute('data-k');if(EA.sk===k)EA.sd=-EA.sd;else{EA.sk=k;EA.sd=(k==='name'||k==='client'||k==='country'||k==='mode'||k==='status'||k==='pay')?1:-1}eRenderAll()}
+  var cl=$('#eaClear');if(cl)cl.addEventListener('click',function(){EA.q='';EA.yr='';EA.st='';EA.pay='';EA.cur='';EA.type='';EA.chk=false;EA.src='';EA.mode='';EA.due=false;go()});
+  $$('th[data-k]',box).forEach(function(h){function srt(){var k=h.getAttribute('data-k');if(EA.sk===k)EA.sd=-EA.sd;else{EA.sk=k;EA.sd=(k==='name'||k==='client'||k==='mode'||k==='status'||k==='pay')?1:-1}eRenderAll()}
     h.addEventListener('click',srt);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();srt()}})});
   $$('[data-pg]',box).forEach(function(bt){bt.addEventListener('click',function(){var a=bt.getAttribute('data-pg');EA.pg=a==='first'?1:a==='last'?pages:a==='prev'?EA.pg-1:EA.pg+1;eRenderAll();box.scrollIntoView({block:'start',behavior:'smooth'})})});
   $$('tr[data-enum]',box).forEach(function(r){r.addEventListener('click',function(){var nm=Number(r.getAttribute('data-enum'));var pj=E.d.projects.find(function(x){return x.num===nm});if(pj)eProjectForm(pj)})});
@@ -2074,6 +2089,56 @@ function rComments(){var box=$('#cmBody');if(!box)return;
     var go=function(){b.disabled=true;fetch('/api/reactions',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ekey()},body:JSON.stringify({op:op,cid:id})}).then(function(r){if(!r.ok)throw 0;toast(op==='approve'?'Approved: now on the project page':op==='delete'?'Deleted':'Hidden');cmLoad()}).catch(function(){b.disabled=false;toast('Could not save')})};
     if(op==='delete')confirmBox('Delete this comment? This cannot be undone.','Delete').then(function(y){if(y)go()});else go()})});
 }
+function eChecksHTML(d,A){var b=[];
+    E._ok=eOkSet();
+    var CK=d.projects.map(function(p){return {p:p,r:eChecks(p,A.links)}}).filter(function(x){return x.r.length}),unl=d.payments.filter(function(x){return x.project_num==null&&!x.payout});
+    var ckBy={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')]=(ckBy[y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')]||0)+1})});
+    b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
+      +(CK.length?'<div class="etools">'+Object.keys(ckBy).map(function(k){return '<span class="chk-r" style="margin:0">'+esc(k)+' \u00b7 '+ckBy[k]+'</span>'}).join(' ')+'</div><div class="table-wrap"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
+        +CK.map(function(x){var p=x.p;return '<tr class="click chk" data-enum="'+p.num+'" title="Click to open"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
+        +'</tbody></table></div>':'')
+      +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5><button class="btn btn--sm" type="button" id="eAutoLink">Link them automatically</button></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
+        +unl.map(function(x){return '<tr><td>'+esc(x.year)+'</td><td>'+esc(x.project||'')+'<div><span class="chk-r">Counted in '+esc(x.year)+', but not part of any project</span></div></td><td>'+esc(x.client||'-')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+'</td><td class="r"><button class="btn btn--sm" type="button" data-plink="'+x.id+'">Link to a project</button></td></tr>'}).join('')
+        +'</tbody></table></div><p class="faint" style="margin-top:6px;font-size:var(--fs-sm)">These still count in their year. Linking one to the right project moves it there, so that project shows as paid.</p>':'')
+      +'</div>');
+  return b.join('');}
+function eBindChecks(){
+  var al=$('#eAutoLink');if(al)al.addEventListener('click',function(){eAutoLink(E.d.payments.filter(function(x){return x.project_num==null&&!x.payout}))});
+  $$('#prjBody [data-plink]').forEach(function(b){b.addEventListener('click',function(){var x=E.d.payments.find(function(y){return String(y.id)===b.getAttribute('data-plink')});if(x)eLinkPayment(x)})});
+  $$('#prjBody [data-ckok]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var o=eOkSet();b.getAttribute('data-ckk').split(',').forEach(function(k){o[b.getAttribute('data-ckok')+':'+k]=1});eOkSave(o);E._ok=o;E.ver=(E.ver||0)+1;toast('Marked as right');rEarn()})});
+  $$('#prjBody tr[data-enum]').forEach(function(r){r.addEventListener('click',function(){var n=Number(r.getAttribute('data-enum'));var pj=E.d&&E.d.projects.find(function(x){return x.num===n});if(pj)eProjectForm(pj)})});
+}
+/* ===== PROJECTS: the master list of projects and payments ===== */
+function eDue(p,L){if(ePay(p)||eAdvance(p)||/^cancel/i.test(p.status||'')||!(Number(p.cost)>0))return 0;var m=eMoneyOf(p,L),c=p.currency||'INR',got=m[c]!=null?m[c]:(Number(p.received)||0);return Math.max(0,Math.round((Number(p.cost)-got)*100)/100)}
+function rProjects(){var box=$('#prjBody');if(!box)return;
+  if(E.state==='idle'){eLoad();return}
+  var msg={nokey:'Paste your admin key in <b>Studio &rsaquo; Site connection</b> first. Projects are private and need it.',badkey:'The admin key saved in this browser was not accepted.',offline:'Could not reach <code>/api/earnings</code>.',loading:'Loading ...',empty:'No projects yet. Click <b>Add project</b> to start.'}[E.state];
+  if(msg&&E.state!=='empty'){box.innerHTML='<div class="banner banner--info block"><div>'+msg+'</div></div>';return}
+  if(!E.d)E.d={projects:[],payments:[],meta:null};
+  var d=E.d,A=eAgg(d);E._A=A;var L=A.links,act=d.projects.filter(function(p){return !ePay(p)&&/progress|progess|^new$|on hold/i.test(p.status||'')}).length,due={};
+  d.projects.forEach(function(p){var v=eDue(p,L);if(v)due[p.currency||'INR']=(due[p.currency||'INR']||0)+v});
+  var dueTxt=Object.keys(due).sort().map(function(k){return em(due[k],k)}).join(' + ')||'-';
+  function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
+  var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout}).length;
+  box.innerHTML='<div class="grid g4 block">'+kp('Projects',d.projects.length,esc(d.payments.length+' dated payments'))+kp('In progress or on hold',act,'Not done or cancelled yet')
+    +kp('Balance due',dueTxt,'Quoted price minus what came in, for open projects')+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
+    +(nck||nunl?'<details class="block prj-chk"'+(EA.openChk?' open':'')+'><summary><b>Needs checking</b> <span class="faint">('+(nck+nunl)+')</span> <span class="muted">\u00b7 status and money that do not fit, and payments not linked to a project</span></summary><div style="margin-top:var(--sp-4)">'+eChecksHTML(d,A)+'</div></details>':'')
+    +'<div class="block" id="eProjects"></div>';
+  eBindChecks();
+  var sc=$('#prjBody [data-showchk]');if(sc)sc.addEventListener('click',function(e){e.preventDefault();EA.openChk=true;var dt=$('#prjBody .prj-chk');if(dt){dt.open=true;dt.scrollIntoView({behavior:'smooth'})}});
+  var dt=$('#prjBody .prj-chk');if(dt)dt.addEventListener('toggle',function(){EA.openChk=dt.open});
+  $('#prjAdd').innerHTML=ic('plus')+'Add project';$('#prjCsv').innerHTML=ic('download')+'Download for Excel';
+  eRenderAll();
+}
+/* Excel-friendly download (CSV opens in Excel): projects, and payments with their project */
+function eCsv(rows){return '\ufeff'+rows.map(function(r){return r.map(function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n')}
+function eDownload(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
+function eExport(){if(!E.d)return;var d=E.d,L=eLinks(d),day=today();
+  var P=[['Project #','Project','Client','Country','Scope','Source','Status','Payment','Currency','Quoted price','Received (counted)','TDS','Balance due','Mode of payment','Started','Ended','Invoice / ref','Freelancer payout','Notes']];
+  d.projects.slice().sort(function(a,b){return a.num-b.num}).forEach(function(p){var m=eMoneyOf(p,L),c=p.currency||'INR';P.push([p.num,p.name,p.client,p.country,p.scope,p.source,sLab(p.status),pLab(p.pay_status),c,p.cost,m[c]!=null?m[c]:'',p.tds,eDue(p,L)||'',p.mode,p.start_label||p.start_year,p.end_label,p.invoice,ePay(p)?'Yes':'',p.notes])});
+  var Y=[['Payment id','Year','Date','Project #','Project','Client','Currency','Amount','TDS','Freelancer payout']];
+  d.payments.slice().sort(function(a,b){return (a.year||0)-(b.year||0)||a.id-b.id}).forEach(function(x){Y.push([x.id,x.year,x.date_label,x.project_num,x.project,x.client,x.currency||'INR',x.amount_inr,x.tds,x.payout?'Yes':''])});
+  eDownload('carvingdezine-projects-'+day+'.csv',eCsv(P));setTimeout(function(){eDownload('carvingdezine-payments-'+day+'.csv',eCsv(Y))},400);toast('Downloaded projects and payments');}
 function eBadge(s){var l=pLab(s).toLowerCase();return '<span class="badge '+(l==='paid'?'badge--ok':l==='unpaid'?'badge--danger':l==='part paid'||l==='advance kept'?'badge--warn':'')+'">'+esc(pLab(s))+'</span>'}
 function eAmount(p,L){
   if(L&&L.by[p.num]){var m=eMoneyOf(p,L),t=Object.keys(m).map(function(k){return em(m[k],k)}).join(' + ');return (ePay(p)?'\u2212 ':'')+esc(t)+' <span class="faint" style="font-size:var(--fs-xs)">('+L.by[p.num].length+' pay.)</span>'}
@@ -2135,17 +2200,8 @@ function rEarn(){
     D.push(pnl('Top clients, rupees','All years',chHBars(cl.filter(function(c){return c.inr>0}).sort(function(a,b2){return b2.inr-a.inr}).slice(0,8).map(function(c){return{n:c.name,v:c.inr}}),function(v){return nfmt(v,'INR')}),6));
     D.push(pnl('Top clients, dollars','Older years',chHBars(cl.filter(function(c){return c.usd>0}).sort(function(a,b2){return b2.usd-a.usd}).slice(0,8).map(function(c){return{n:c.name,v:c.usd}}),function(v){return nfmt(v,'USD')}),6));
     b.push('<div class="dash">'+D.join('')+'</div>');
-    E._ok=eOkSet();
-    var CK=d.projects.map(function(p){return {p:p,r:eChecks(p,A.links)}}).filter(function(x){return x.r.length}),unl=d.payments.filter(function(x){return x.project_num==null&&!x.payout});
-    var ckBy={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')]=(ckBy[y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')]||0)+1})});
-    b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
-      +(CK.length?'<div class="etools">'+Object.keys(ckBy).map(function(k){return '<span class="chk-r" style="margin:0">'+esc(k)+' \u00b7 '+ckBy[k]+'</span>'}).join(' ')+'</div><div class="table-wrap"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
-        +CK.map(function(x){var p=x.p;return '<tr class="click chk" data-enum="'+p.num+'" title="Click to open"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
-        +'</tbody></table></div>':'')
-      +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5><button class="btn btn--sm" type="button" id="eAutoLink">Link them automatically</button></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
-        +unl.map(function(x){return '<tr><td>'+esc(x.year)+'</td><td>'+esc(x.project||'')+'<div><span class="chk-r">Counted in '+esc(x.year)+', but not part of any project</span></div></td><td>'+esc(x.client||'-')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+'</td><td class="r"><button class="btn btn--sm" type="button" data-plink="'+x.id+'">Link to a project</button></td></tr>'}).join('')
-        +'</tbody></table></div><p class="faint" style="margin-top:6px;font-size:var(--fs-sm)">These still count in their year. Linking one to the right project moves it there, so that project shows as paid.</p>':'')
-      +'</div>');
+    E._ok=eOkSet();var nCk=d.projects.filter(function(p){return eChecks(p,A.links).length}).length,nUnl=d.payments.filter(function(x){return x.project_num==null&&!x.payout}).length;
+    if(nCk||nUnl)b.push('<div class="banner banner--info block"><div><b>'+nCk+' project'+(nCk===1?'':'s')+'</b> need checking'+(nUnl?' and <b>'+nUnl+' payment'+(nUnl===1?' is':'s are')+'</b> not linked to a project':'')+'. <a href="#/projects" data-gochk>Review them on the Projects page</a>.</div></div>');
     var wait=d.projects.filter(function(p){return p.status!=='Cancelled'&&!ePay(p)&&isWait(p)&&(E.old||p.start_year==null||p.start_year>=2024)});
     b.push('<div class="block"><div class="bh"><h3>Still owed to you</h3><p>Projects marked Unpaid or Part paid that are not cancelled or on hold. Amounts are shown as written in your sheet.</p></div><div class="etools"><label class="muted" style="font-size:var(--fs-sm)"><input type="checkbox" id="eOld" '+(E.old?'checked':'')+'/> include projects started before 2024</label></div>'
       +(wait.length?'<div class="table-wrap"><table><thead><tr><th>Project</th><th>Client</th><th>Started</th><th>Payment</th><th>Quoted price</th><th>Received</th><th>Still owed</th></tr></thead><tbody>'+wait.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td>'+esc(p.cost_raw||'-')+'</td><td>'+esc(p.recv_raw||'-')+'</td><td>'+esc(p.pend_raw||'-')+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="card muted">Nothing owed.</div>')+'</div>');
@@ -2155,7 +2211,7 @@ function rEarn(){
         +fp.map(function(f){return '<tr><td>'+esc(f.name)+kTag(true)+'</td><td class="muted">'+esc(f.country||'')+'</td><td class="muted">'+(f.first==null?'-':f.first===f.last?f.first:f.first+'\u2013'+f.last)+'</td><td class="muted">'+esc(eModes(f.ps).slice(0,2).join(', ')||'-')+'</td><td class="num">'+f.n+'</td><td class="r">'+Object.keys(f.amt).map(function(k){return esc(em(f.amt[k],k))}).join(' + ')+'</td></tr>'}).join('')
         +'</tbody></table></div></div>');
     }
-    E._A=A;b.push('<div class="block" id="eProjects"></div>');
+    b.push('<div class="card block row-end"><div><h5>All projects and payments</h5><p class="muted" style="margin-top:4px">Every project, with filters, payments, notes and the Excel download, is on the Projects page.</p></div><a class="btn btn--primary" href="#/projects">Open Projects</a></div>');
     var mt=d.meta||{},df=[];Object.keys(mt.declared||{}).forEach(function(y){var sm=(mt.sums||{})[y];if(sm!=null&&Math.abs(sm-mt.declared[y])>=0.5)df.push('Your '+y+' sheet total says '+em(mt.declared[y],'INR')+' but its payments add up to '+em(sm,'INR')+'. The '+em(Math.abs(sm-mt.declared[y]),'INR')+' gap is a payment typed with a rupee sign (as text), which a spreadsheet SUM skips. This page counts it.')});
     b.push('<div class="card block"><h5>How these numbers are made</h5><ul class="enote" style="margin-top:8px"><li><b>No conversion.</b> Rupees, dollars and other currencies are never added together or converted. A conversion needs the exact rate for the payment date, which the sheet does not hold.</li>'
       +'<li><b>Editing:</b> this page is the master copy. Click any project to change it, or add new ones; totals and the Clients page update at once. Importing the spreadsheet again replaces everything, including your edits.</li>'
@@ -2173,12 +2229,9 @@ function rEarn(){
   var a1=$('#eAll');if(a1)a1.addEventListener('click',function(){E.all=!E.all;rEarn()});
   var o1=$('#eOld');if(o1)o1.addEventListener('change',function(){E.old=o1.checked;rEarn()});
   $$('#earnBody [data-ey]').forEach(function(c){function o(){eYearList(c.getAttribute('data-ey'))}c.addEventListener('click',o);c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();o()}})});
-  var al=$('#eAutoLink');if(al)al.addEventListener('click',function(){eAutoLink(E.d.payments.filter(function(x){return x.project_num==null&&!x.payout}))});
-  $$('#earnBody [data-plink]').forEach(function(b){b.addEventListener('click',function(){var x=E.d.payments.find(function(y){return String(y.id)===b.getAttribute('data-plink')});if(x)eLinkPayment(x)})});
-  $$('#earnBody [data-ckok]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var o=eOkSet();b.getAttribute('data-ckk').split(',').forEach(function(k){o[b.getAttribute('data-ckok')+':'+k]=1});eOkSave(o);E._ok=o;E.ver=(E.ver||0)+1;toast('Marked as right');rEarn()})});
-  $$('#earnBody tr[data-enum]').forEach(function(r){r.addEventListener('click',function(){var n=Number(r.getAttribute('data-enum'));var pj=E.d&&E.d.projects.find(function(x){return x.num===n});if(pj)eProjectForm(pj)})});
-  eRenderAll();
+  var gc=$('#earnBody [data-gochk]');if(gc)gc.addEventListener('click',function(){EA.chk=true;EA.pg=1});
 }
+function bindProjects(){var a=$('#prjAdd');if(a)a.addEventListener('click',function(){eProjectForm({})});var c=$('#prjCsv');if(c)c.addEventListener('click',eExport)}
 function bindEarn(){
   $('#earnImport').addEventListener('click',function(){$('#earnFile').click()});
   $('#earnAdd').addEventListener('click',function(){if(!ekey()){toast('Add your admin key first (Studio > Site connection)');return}eProjectForm()});
@@ -2303,7 +2356,7 @@ function boot(){
   $('#sbSearch').addEventListener('click',palette);
   document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}});
   $('#storeChip').textContent=DB!==Local?'Storage: database':(storageOK?'Storage: this browser':'Storage: not available');
-  bindTasks();bindFiles();bindSettings();bindEarn();
+  bindTasks();bindFiles();bindSettings();bindEarn();bindProjects();
   $('#leadAdd').addEventListener('click',function(){leadForm()});$('#leadSearch').addEventListener('input',rLeads);
   $('#clientAdd').addEventListener('click',function(){clientForm()});$('#clientDupes').addEventListener('click',clientDupes);$('#clientSearch').addEventListener('input',rClients);
   $$('#clientSeg button').forEach(function(b){b.addEventListener('click',function(){clientFilter=b.getAttribute('data-f');$$('#clientSeg button').forEach(function(x){x.classList.toggle('on',x===b)});rClients()})});

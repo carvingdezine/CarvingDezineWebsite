@@ -60,6 +60,9 @@ async function ensureTables(sql) {
   // TDS an Indian client deducted before paying (the amount received is after TDS)
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS tds NUMERIC`;
   await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS tds NUMERIC`;
+  // invoice or reference number, and free notes, kept per project
+  await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS invoice TEXT`;
+  await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS notes TEXT`;
 }
 
 // ---- single-row edits ----
@@ -76,7 +79,7 @@ function cleanProject(p) {
     source: str(p.source, 80), start_label: str(p.start_label, 40) || (year ? String(year) : ''), start_year: year && year > 1990 && year < 2100 ? year : null,
     end_label: str(p.end_label, 40), mode: str(p.mode, 80), pay_status: str(p.pay_status, 60),
     currency: CURRENCIES.indexOf(p.currency) > -1 ? p.currency : null,
-    received: num(p.received), cost: num(p.cost), payout: !!p.payout, tds: num(p.tds),
+    received: num(p.received), cost: num(p.cost), payout: !!p.payout, tds: num(p.tds), invoice: str(p.invoice, 60), notes: str(p.notes, 2000),
     // count "Amount received" as income (when Paid)? No for projects whose money is recorded as dated payments
     counted: p.counted !== false && p.counted !== 'no',
   };
@@ -94,17 +97,17 @@ async function editOne(sql, body) {
     // amounts typed in the admin replace the spreadsheet's raw text, so the "as written" columns follow the numbers
     const rows = await sql`
       INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds)
+                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds, invoice, notes)
       VALUES (${p.num}, ${p.status}, ${p.name}, ${p.scope}, ${p.client}, ${p.country}, ${p.source}, ${p.start_label}, ${p.start_year},
               ${p.end_label}, ${p.mode}, ${p.pay_status}, ${p.currency}, ${p.received}, ${p.cost},
-              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds})
+              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds}, ${p.invoice}, ${p.notes})
       ON CONFLICT (num) DO UPDATE SET status = EXCLUDED.status, name = EXCLUDED.name, scope = EXCLUDED.scope, client = EXCLUDED.client,
         country = EXCLUDED.country, source = EXCLUDED.source, start_label = EXCLUDED.start_label, start_year = EXCLUDED.start_year,
         end_label = EXCLUDED.end_label, mode = EXCLUDED.mode, pay_status = EXCLUDED.pay_status, currency = EXCLUDED.currency,
         received = EXCLUDED.received, cost = EXCLUDED.cost, recv_raw = EXCLUDED.recv_raw, cost_raw = EXCLUDED.cost_raw,
-        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds
+        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds, invoice = EXCLUDED.invoice, notes = EXCLUDED.notes
       RETURNING num, status, name, scope, client, country, source, start_label, start_year, end_label, mode, pay_status, currency,
-        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds`;
+        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes`;
     // keep the project's payments labelled with its current name, client and payout flag
     await sql`UPDATE earn_payments SET project = ${p.name}, client = ${p.client}, payout = ${p.payout}, matched = true WHERE project_num = ${p.num}`;
     return json({ ok: true, project: rows[0] });
@@ -176,7 +179,7 @@ export async function onRequest(context) {
         await ensureTables(sql);
         projects = await sql`SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
-                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds
+                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes
                              FROM earn_projects ORDER BY num DESC`;
         payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds
                              FROM earn_payments ORDER BY year DESC, id`;
