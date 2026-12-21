@@ -1729,10 +1729,24 @@ function ePaidOk(p){return p.received!=null&&p.received>0&&(eAdvance(p)||p.statu
       (stored as "counted"). Imported 2024+ projects have it off: their money is in the yearly payments, which are
       matched to projects by name and cannot always be matched exactly, so this avoids counting money twice.
    Payouts to freelancers ignore the switch: a paid freelancer project is always money out. */
+/* Payments belong to projects. Yearly-sheet payments that were never linked are matched here, so the same
+   money is never counted twice (once from the project, once from the payment). A group of payments with the
+   same name, client and year goes to the project that matches its name and year; when several projects share
+   the name, to the one whose amount equals the payments' total. Matches are not saved until you link them. */
 function eLinks(d){
-  var by={},legacy=d.payments.length>0&&d.payments.every(function(x){return x.project_num==null});
+  var key=(typeof E!=='undefined'?E.ver:0)+':'+d.payments.length+':'+d.projects.length;if(d._lk&&d._lkK===key)return d._lk;
+  var by={},auto={},legacy=d.payments.length>0&&d.payments.every(function(x){return x.project_num==null});
   d.payments.forEach(function(x){if(x.project_num!=null)(by[x.project_num]=by[x.project_num]||[]).push(x)});
-  return{by:by,legacy:legacy};
+  var nn=CDEarn.normName,G={};
+  d.payments.forEach(function(x){if(x.project_num!=null||x.payout)return;var k=nn(x.project||'')+'|'+nn(x.client||'')+'|'+x.year;(G[k]=G[k]||[]).push(x)});
+  var PR=d.projects.filter(function(p){return !ePay(p)});
+  Object.keys(G).forEach(function(k){var g=G[k],x=g[0],sum=g.reduce(function(a,y){return a+(Number(y.amount_inr)||0)},0);
+    var c=PR.map(function(p){return {p:p,s:eLinkScore(x,p)}}).filter(function(o){return o.s>=5});if(!c.length)return;
+    function near(o){var r=Number(o.p.received)||Number(o.p.cost)||0;return r>0&&Math.abs(r-sum)<=Math.max(1,sum*0.01)}
+    var byAmt=c.filter(near);c.sort(function(a,b){return b.s-a.s});var top=c.filter(function(o){return o.s===c[0].s});
+    var pick=byAmt.length===1?byAmt[0].p:top.length===1?top[0].p:null;
+    if(pick)g.forEach(function(y){(by[pick.num]=by[pick.num]||[]).push(y);auto[y.id]=pick.num})});
+  d._lk={by:by,legacy:legacy,auto:auto};d._lkK=key;return d._lk;
 }
 function eHasPay(p,L){return !!L.by[p.num]}
 /* money for one project, by currency: {INR:..., USD:...} */
@@ -1904,8 +1918,7 @@ function eLinkScore(x,p){var nn=CDEarn.normName,want=(nn(x.project||'')+' '+nn(x
   want.forEach(function(w){if(n.indexOf(w)>-1)sc+=2});if(p.start_year===x.year)sc+=3;else if(p.start_year&&Math.abs(p.start_year-x.year)===1)sc+=1;return sc}
 /* link every unlinked yearly-sheet payment whose best project is clear: same year and a matching name, and no tie */
 function eAutoLink(list){
-  var plan=[],skip=0;list.forEach(function(x){var c=E.d.projects.filter(function(p){return !ePay(p)}).map(function(p){return {p:p,s:eLinkScore(x,p)}}).sort(function(a,b){return b.s-a.s});
-    if(c[0]&&c[0].s>=5&&(!c[1]||c[1].s<c[0].s))plan.push({x:x,p:c[0].p});else skip++});
+  var AU=eLinks(E.d).auto||{},plan=[],skip=0;list.forEach(function(x){var n=AU[x.id],p=n!=null&&E.d.projects.find(function(q){return q.num===n});if(p)plan.push({x:x,p:p});else skip++});
   if(!plan.length){toast('No clear matches. Link them one by one.');return}
   confirmBox('Link '+plan.length+' payment'+(plan.length===1?'':'s')+' to the project with the same year and a matching name? '+(skip?skip+' with no clear match stay for you to link by hand.':''),'Link them').then(function(y){if(!y)return;
     var i=0;(function next(){if(i>=plan.length){toast(plan.length+' payments linked');log('Linked '+plan.length+' yearly-sheet payments to their projects');eAfterEdit();return}
@@ -2052,8 +2065,8 @@ function rAnalytics(){
   var sb=$('#anSelf');if(sb)sb.addEventListener('click',function(){try{localStorage.setItem('cd_notrack',notr?'0':'1')}catch(e){}rAnalytics()});
 }
 /* Everything counted as earnings in one year (or 'old' = before 2024), using the same rules as the totals */
-function eYearItems(y){var d=E.d,L=eLinks(d),out=[];function inY(v){return y==='old'?(v==null||v<2024):String(v)===String(y)}
-  d.payments.forEach(function(x){if(x.payout||!inY(x.year))return;var p=x.project_num!=null&&d.projects.find(function(q){return q.num===x.project_num});
+function eYearItems(y){var d=E.d,L=eLinks(d),out=[];var AU=L.auto||{};function inY(v){return y==='old'?(v==null||v<2024):String(v)===String(y)}
+  d.payments.forEach(function(x){if(x.payout||!inY(x.year))return;var pn=x.project_num!=null?x.project_num:AU[x.id],p=pn!=null&&d.projects.find(function(q){return q.num===pn});
     out.push({num:p?p.num:null,project:p?p.name:(x.project||''),client:p?p.client:(x.client||''),when:x.date_label||String(x.year||''),year:x.year,amount:x.amount_inr,cur:x.currency||'INR',mode:p?p.mode:'',tds:x.tds,kind:'Payment'})});
   d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!(p.counted||eAdvance(p))||!ePaidOk(p)||!inY(p.start_year))return;
     out.push({num:p.num,project:p.name,client:p.client,when:p.start_label||String(p.start_year||'Undated'),year:p.start_year,amount:p.received,cur:p.currency||'USD',mode:p.mode,tds:p.tds,kind:eAdvance(p)?'Advance kept':'Project'})});
@@ -2091,13 +2104,14 @@ function rComments(){var box=$('#cmBody');if(!box)return;
 }
 function eChecksHTML(d,A){var b=[];
     E._ok=eOkSet();
-    var CK=d.projects.map(function(p){return {p:p,r:eChecks(p,A.links)}}).filter(function(x){return x.r.length}),unl=d.payments.filter(function(x){return x.project_num==null&&!x.payout});
+    var CK=d.projects.map(function(p){return {p:p,r:eChecks(p,A.links)}}).filter(function(x){return x.r.length}),AUm=(A.links.auto||{}),nAuto=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&AUm[x.id]!=null}).length,unl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&AUm[x.id]==null});
+    if(nAuto)b.push('<div class="banner banner--info" style="margin-bottom:var(--sp-4)"><div><b>'+nAuto+' yearly-sheet payment'+(nAuto===1?' was':'s were')+' matched to '+(nAuto===1?'its project':'their projects')+'</b> by name, year and amount, so nothing is counted twice. <button class="btn btn--sm" type="button" id="eAutoLink" style="margin-left:6px">Save these links</button></div></div>');
     var ckBy={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')]=(ckBy[y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')]||0)+1})});
     b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
       +(CK.length?'<div class="etools">'+Object.keys(ckBy).map(function(k){return '<span class="chk-r" style="margin:0">'+esc(k)+' \u00b7 '+ckBy[k]+'</span>'}).join(' ')+'</div><div class="table-wrap"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
         +CK.map(function(x){var p=x.p;return '<tr class="click chk" data-enum="'+p.num+'" title="Click to open"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
         +'</tbody></table></div>':'')
-      +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5><button class="btn btn--sm" type="button" id="eAutoLink">Link them automatically</button></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
+      +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
         +unl.map(function(x){return '<tr><td>'+esc(x.year)+'</td><td>'+esc(x.project||'')+'<div><span class="chk-r">Counted in '+esc(x.year)+', but not part of any project</span></div></td><td>'+esc(x.client||'-')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+'</td><td class="r"><button class="btn btn--sm" type="button" data-plink="'+x.id+'">Link to a project</button></td></tr>'}).join('')
         +'</tbody></table></div><p class="faint" style="margin-top:6px;font-size:var(--fs-sm)">These still count in their year. Linking one to the right project moves it there, so that project shows as paid.</p>':'')
       +'</div>');
@@ -2119,7 +2133,7 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
   d.projects.forEach(function(p){var v=eDue(p,L);if(v)due[p.currency||'INR']=(due[p.currency||'INR']||0)+v});
   var dueTxt=Object.keys(due).sort().map(function(k){return em(due[k],k)}).join(' + ')||'-';
   function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
-  var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout}).length;
+  var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&(L.auto||{})[x.id]==null}).length;
   box.innerHTML='<div class="grid g4 block">'+kp('Projects',d.projects.length,esc(d.payments.length+' dated payments'))+kp('In progress or on hold',act,'Not done or cancelled yet')
     +kp('Balance due',dueTxt,'Quoted price minus what came in, for open projects')+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
     +(nck||nunl?'<details class="block prj-chk"'+(EA.openChk?' open':'')+'><summary><b>Needs checking</b> <span class="faint">('+(nck+nunl)+')</span> <span class="muted">\u00b7 status and money that do not fit, and payments not linked to a project</span></summary><div style="margin-top:var(--sp-4)">'+eChecksHTML(d,A)+'</div></details>':'')
@@ -2200,7 +2214,7 @@ function rEarn(){
     D.push(pnl('Top clients, rupees','All years',chHBars(cl.filter(function(c){return c.inr>0}).sort(function(a,b2){return b2.inr-a.inr}).slice(0,8).map(function(c){return{n:c.name,v:c.inr}}),function(v){return nfmt(v,'INR')}),6));
     D.push(pnl('Top clients, dollars','Older years',chHBars(cl.filter(function(c){return c.usd>0}).sort(function(a,b2){return b2.usd-a.usd}).slice(0,8).map(function(c){return{n:c.name,v:c.usd}}),function(v){return nfmt(v,'USD')}),6));
     b.push('<div class="dash">'+D.join('')+'</div>');
-    E._ok=eOkSet();var nCk=d.projects.filter(function(p){return eChecks(p,A.links).length}).length,nUnl=d.payments.filter(function(x){return x.project_num==null&&!x.payout}).length;
+    E._ok=eOkSet();var nCk=d.projects.filter(function(p){return eChecks(p,A.links).length}).length,nUnl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&(A.links.auto||{})[x.id]==null}).length;
     if(nCk||nUnl)b.push('<div class="banner banner--info block"><div><b>'+nCk+' project'+(nCk===1?'':'s')+'</b> need checking'+(nUnl?' and <b>'+nUnl+' payment'+(nUnl===1?' is':'s are')+'</b> not linked to a project':'')+'. <a href="#/projects" data-gochk>Review them on the Projects page</a>.</div></div>');
     var wait=d.projects.filter(function(p){return p.status!=='Cancelled'&&!ePay(p)&&isWait(p)&&(E.old||p.start_year==null||p.start_year>=2024)});
     b.push('<div class="block"><div class="bh"><h3>Still owed to you</h3><p>Projects marked Unpaid or Part paid that are not cancelled or on hold. Amounts are shown as written in your sheet.</p></div><div class="etools"><label class="muted" style="font-size:var(--fs-sm)"><input type="checkbox" id="eOld" '+(E.old?'checked':'')+'/> include projects started before 2024</label></div>'
