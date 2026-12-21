@@ -122,7 +122,7 @@ kbd{font-family:var(--mono);font-size:.75rem;background:var(--surface-2);border:
   .menu-btn.btn{display:inline-flex}
   .topbar{padding:0 var(--sp-4)}.page-wrap{padding:var(--sp-6) var(--sp-4) var(--sp-16)}h1{font-size:var(--fs-3xl)}
 }
-@media(max-width:640px){.g2,.g4{grid-template-columns:1fr}}
+@media(max-width:640px){.g2{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g4>.kpi{padding:14px}.g4>.kpi .v{font-size:1.5rem}}
 
 /* buttons */
 .btn{--b-bg:var(--surface);--b-fg:var(--text-strong);--b-bd:var(--border-strong);display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);height:40px;padding:0 var(--sp-4);border-radius:var(--r-md);border:1px solid var(--b-bd);background:var(--b-bg);color:var(--b-fg);font-size:var(--fs-sm);font-weight:600;text-decoration:none;white-space:nowrap;transition:background var(--dur-fast),border-color var(--dur-fast),transform var(--dur-instant),color var(--dur-fast);user-select:none}
@@ -221,6 +221,24 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .pnum{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);white-space:nowrap}
 .fxh{font-size:var(--fs-xs);white-space:nowrap}
 .fx-box summary{cursor:pointer}.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.fx-y{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-xs);color:var(--text-muted)}.fx-y .input{padding:6px 8px}
+@media(max-width:640px){
+ .mcards{overflow:visible}.mcards table,.mcards tbody{display:block;width:100%;min-width:0!important}
+ .mcards thead{display:none}
+ .mcards tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;padding:14px;border-bottom:1px solid var(--border)}
+ .mcards td{display:block;padding:0!important;border:0!important;text-align:left!important;background:none!important;box-shadow:none!important;min-width:0}
+ .mcards td:nth-child(1),.mcards td:nth-child(2){grid-column:1/-1}
+ .mcards td:nth-child(1){font-size:var(--fs-xs)}
+ .mcards td:nth-child(2){font-size:var(--fs-md,1rem);font-weight:600}
+ .mcards td:nth-child(n+3)[data-l]:not([data-l=''])::before{content:attr(data-l);display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-faint);margin-bottom:3px;font-weight:500}
+ .mcards td:empty{display:none}
+ .mcards .qsel{max-width:100%}
+ .mcards tr.done{background:var(--green-soft)}.mcards tr.prog{background:var(--info-soft);box-shadow:inset 3px 0 0 var(--info)}
+ .mcards tr.canc{background:var(--surface-2)}.mcards tr.chk{box-shadow:inset 3px 0 0 var(--danger)}.mcards tr.canc.chk{box-shadow:inset 3px 0 0 var(--border)}
+ .ea-bar{gap:8px}.ea-bar .ea-f{flex:1 1 calc(50% - 8px);min-width:0}.ea-bar .ea-q{flex-basis:100%}.ea-bar select,.ea-bar input.input{width:100%}
+ .ea-pg{flex-wrap:wrap;justify-content:center;gap:6px}
+}
+.ea-msort{display:none!important}
+@media(max-width:640px){.ea-msort{display:flex!important}}
 .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface)}
 table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
 th{text-align:left;font-size:var(--fs-xs);letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);font-weight:600;padding:var(--sp-3) var(--sp-4);border-bottom:1px solid var(--border);white-space:nowrap}
@@ -2012,9 +2030,10 @@ function eRenderAll(){
     +sel('eaYr','Started',EA.yr,years)+sel('eaSt','Status',EA.st,sts)+sel('eaPay','Payment',EA.pay,pays)+sel('eaCur','Currency',EA.cur,curs)
     +sel('eaType','Type',EA.type,[['client','Clients'],['freelancer','Freelancers I paid']])+sel('eaSrc','Source',EA.src,srcs)+sel('eaMode','Mode',EA.mode,modes)
     
+    +'<label class="ea-f ea-msort"><span>Sort by</span><select class="select" id="eaSort">'+cols.map(function(c){return [[c[0],1],[c[0],-1]].map(function(x){var up=/^(name|client|mode|status|pay)$/.test(c[0]);var l=c[1]+(x[1]>0?(up?' A\u2013Z':' low to high'):(up?' Z\u2013A':' high to low'));if(c[0]==='num')l=x[1]>0?'Oldest first':'Newest first';if(c[0]==='year')l=x[1]>0?'Started, oldest':'Started, newest';return '<option value="'+x[0]+'|'+x[1]+'"'+(EA.sk===x[0]&&EA.sd===x[1]?' selected':'')+'>'+esc(l)+'</option>'}).join('')}).join('')+'</select></label>'
     +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
     +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
-    +'<div class="table-wrap" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
+    +'<div class="table-wrap mcards" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
     +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+eRowCls(p)+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
       :'<tr><td colspan="9" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
     +'</tbody></table></div>'+pager;
@@ -2022,10 +2041,12 @@ function eRenderAll(){
   var qi=$('#eaQ'),qt;qi.addEventListener('input',function(){clearTimeout(qt);qt=setTimeout(function(){EA.q=qi.value;var pos=qi.selectionStart;go();var nq=$('#eaQ');if(nq){nq.focus();try{nq.setSelectionRange(pos,pos)}catch(e){}}},200)});
   [['eaYr','yr'],['eaSt','st'],['eaPay','pay'],['eaCur','cur'],['eaType','type'],['eaSrc','src'],['eaMode','mode']].forEach(function(x){$('#'+x[0]).addEventListener('change',function(e){EA[x[1]]=e.target.value;go()})});
   $('#eaChk').addEventListener('change',function(e){EA.chk=e.target.checked;go()});
+  $('#eaSort').addEventListener('change',function(e){var v=e.target.value.split('|');EA.sk=v[0];EA.sd=Number(v[1]);go()});
   var cl=$('#eaClear');if(cl)cl.addEventListener('click',function(){EA.q='';EA.yr='';EA.st='';EA.pay='';EA.cur='';EA.type='';EA.chk=false;EA.src='';EA.mode='';go()});
   $$('th[data-k]',box).forEach(function(h){function srt(){var k=h.getAttribute('data-k');if(EA.sk===k)EA.sd=-EA.sd;else{EA.sk=k;EA.sd=(k==='name'||k==='client'||k==='mode'||k==='status'||k==='pay')?1:-1}eRenderAll()}
     h.addEventListener('click',srt);h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();srt()}})});
   $$('[data-pg]',box).forEach(function(bt){bt.addEventListener('click',function(){var a=bt.getAttribute('data-pg');EA.pg=a==='first'?1:a==='last'?pages:a==='prev'?EA.pg-1:EA.pg+1;eRenderAll();box.scrollIntoView({block:'start',behavior:'smooth'})})});
+  mLabels(box);
   $$('tr[data-enum]',box).forEach(function(r){r.addEventListener('click',function(){var nm=Number(r.getAttribute('data-enum'));var pj=E.d.projects.find(function(x){return x.num===nm});if(pj)eProjectForm(pj)})});
 }
 /* ===== ANALYTICS: visits recorded by /api/track, summarised by /api/analytics ===== */
@@ -2140,7 +2161,7 @@ function eChecksHTML(d,A){var b=[];
     if(nAuto)b.push('<div class="banner banner--info" style="margin-bottom:var(--sp-4)"><div><b>'+nAuto+' yearly-sheet payment'+(nAuto===1?' was':'s were')+' matched to '+(nAuto===1?'its project':'their projects')+'</b> by name, year and amount, so nothing is counted twice. <button class="btn btn--sm" type="button" id="eAutoLink" style="margin-left:6px">Save these links</button></div></div>');
     var ckBy={},ckL={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.k]=(ckBy[y.k]||0)+1;ckL[y.k]=ckL[y.k]||y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')})});
     b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
-      +(CK.length?'<div class="etools ck-filter" role="group" aria-label="Show only one kind of problem"><button type="button" class="ckf on" data-ckf="">All \u00b7 '+CK.length+'</button>'+Object.keys(ckBy).sort(function(a,b){return ckBy[b]-ckBy[a]}).map(function(k){return '<button type="button" class="ckf" data-ckf="'+esc(k)+'">'+esc(ckL[k])+' \u00b7 '+ckBy[k]+'</button>'}).join('')+'</div><div class="table-wrap" data-tk="sort"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
+      +(CK.length?'<div class="etools ck-filter" role="group" aria-label="Show only one kind of problem"><button type="button" class="ckf on" data-ckf="">All \u00b7 '+CK.length+'</button>'+Object.keys(ckBy).sort(function(a,b){return ckBy[b]-ckBy[a]}).map(function(k){return '<button type="button" class="ckf" data-ckf="'+esc(k)+'">'+esc(ckL[k])+' \u00b7 '+ckBy[k]+'</button>'}).join('')+'</div><div class="table-wrap mcards" data-tk="sort"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
         +CK.map(function(x){var p=x.p;return '<tr class="click chk'+eRowCls(p)+'" data-enum="'+p.num+'" data-ck="'+esc(x.r.map(function(y){return y.k}).join(','))+'" title="Click to open"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
         +'</tbody></table></div>':'')
       +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
@@ -2149,6 +2170,7 @@ function eChecksHTML(d,A){var b=[];
       +'</div>');
   return b.join('');}
 function eBindChecks(){
+  mLabels($('#eChecks'));
   function applyCk(){var k=EA.ckf||'';$$('#prjBody .ckf').forEach(function(b){var on=(b.getAttribute('data-ckf')||'')===k;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     var n=0;$$('#eChecks tbody tr[data-ck]').forEach(function(r){var show=!k||(','+r.getAttribute('data-ck')+',').indexOf(','+k+',')>-1;r.style.display=show?'':'none';if(show)n++});
     var tw=$('#eChecks .table-wrap');if(tw&&tw.previousElementSibling&&tw.previousElementSibling.classList.contains('tk-bar')){var c=tw.previousElementSibling.querySelector('.tk-n');if(c)c.textContent=n+' rows'}}
@@ -2186,6 +2208,7 @@ function eCurFixBind(list){var all=$('#cfAll');if(all)all.addEventListener('chan
 function eDue(p,L){if(ePay(p)||eAdvance(p)||/^cancel/i.test(p.status||'')||!(Number(p.cost)>0)||eQCur(p)!==(p.currency||'INR'))return 0;var m=eMoneyOf(p,L),c=p.currency||'INR',got=m[c]!=null?m[c]:(Number(p.received)||0);if(c==='INR')got+=eTdsOf(p,L);return Math.max(0,Math.round((Number(p.cost)-got)*100)/100)}
 /* TDS on one project: from its own payments when you added any, else the project's TDS field */
 /* row colour by status: Done light green, In progress light blue, Cancelled grey */
+function mLabels(root){$$('.mcards table',root||document).forEach(function(t){var h=$$('thead th',t).map(function(x){return x.textContent.trim()});$$('tbody tr',t).forEach(function(r){$$('td',r).forEach(function(td,i){if(h[i]&&!td.hasAttribute('data-l'))td.setAttribute('data-l',h[i])})})})}
 function eRowCls(p){var l=sLab(p.status);return l==='Done'?' done':l==='In progress'?' prog':l==='Cancelled'?' canc':''}
 function eTdsOf(p,L){var ps=L&&L.by&&L.by[p.num];if(ps&&ps.length)return ps.reduce(function(t,x){return t+(Number(x.tds)||0)},0);return Number(p.tds)||0}
 function rProjects(){var box=$('#prjBody');if(!box)return;
