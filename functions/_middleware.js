@@ -68,7 +68,7 @@ const GUESSED = [
   [/^\/(portfolio|projects?|case-studies|case-study|our-work|works|gallery|showcase)\/?$/i, '/work'],
   [/^\/(contact|contact-us|contactus|get-in-touch|enquiry|inquiry|hire|hire-me|quote|get-a-quote|start)\/?$/i, '/#contact'],
   [/^\/(pricing|prices|plans|packages|rates|retainer|ways-to-work)\/?$/i, '/#pricing'],
-  [/^\/(brand-?cent(er|re)|brandcent(er|re)|brand-guidelines?|brand-kit|brand-toolkit)\/?$/i, '/brand-centre'],
+  [/^\/(brand-?center|brandcent(er|re)|brand-centre\/|brand-guidelines?|brand-kit|brand-toolkit)\/?$/i, '/brand-centre'],
   [/^\/(audit|ux-audit|design-audit|free-audit|health|healthcheck|design-health-check|website-audit)\/?$/i, '/health-check'],
   [/^\/(sample-audit|audit-sample|ux-audit-sample)\/?$/i, '/samples/ux-audit-sample'],
   [/^\/(home|index|index\.php|default\.html?)\/?$/i, '/'],
@@ -93,6 +93,7 @@ export async function onRequest(context) {
 
   let oldTo = OLD_CONTACT.test(path) ? '/#contact' : OLD_HOME.test(path) ? '/' : OLD_WORK.test(path) ? '/work' : null;
   if (!oldTo) { const g = GUESSED.find((x) => x[0].test(path)); if (g) oldTo = g[1]; }
+  if (oldTo && oldTo.split('#')[0].replace(/\/$/, '') === path.replace(/\/$/, '')) oldTo = null; // never send a page to itself
   if (oldTo) return new Response(null, { status: 301, headers: { Location: oldTo, 'Cache-Control': 'public, max-age=86400' } });
 
   if (PRIVATE_PAGE.test(path)) {
