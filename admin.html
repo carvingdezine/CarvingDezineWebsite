@@ -2293,9 +2293,6 @@ function rEarn(){
     b.push('<div class="dash">'+D.join('')+'</div>');
     E._ok=eOkSet();var nCk=d.projects.filter(function(p){return eChecks(p,A.links).length}).length,nUnl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&eManual(x)}).length;
     if(nCk||nUnl)b.push('<div class="banner banner--info block"><div><b>'+nCk+' project'+(nCk===1?'':'s')+'</b> need checking'+(nUnl?' and <b>'+nUnl+' payment'+(nUnl===1?' is':'s are')+'</b> not linked to a project':'')+'. <a href="#/projects" data-gochk>Review them on the Projects page</a>.</div></div>');
-    var wait=d.projects.filter(function(p){return p.status!=='Cancelled'&&!ePay(p)&&isWait(p)&&(E.old||p.start_year==null||p.start_year>=2024)&&!(Number(p.cost)>0&&eQCur(p)===(p.currency||'INR')&&!eDue(p,A.links))});
-    b.push('<div class="block"><div class="bh"><h3>Still owed to you</h3><p>Projects marked Unpaid or Part paid that are not cancelled or on hold. Amounts are shown as written in your sheet.</p></div><div class="etools"><label class="muted" style="font-size:var(--fs-sm)"><input type="checkbox" id="eOld" '+(E.old?'checked':'')+'/> include projects started before 2024</label></div>'
-      +(wait.length?'<div class="table-wrap"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Payment</th><th>Quoted price</th><th>Received</th><th>Still owed</th></tr></thead><tbody>'+wait.map(function(p){return '<tr><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td>'+esc(p.cost_raw||'-')+'</td><td>'+esc(p.recv_raw||'-')+(eTdsOf(p,A.links)?'<div class="faint" style="font-size:var(--fs-xs)">+ TDS '+esc(em(eTdsOf(p,A.links),'INR'))+'</div>':'')+'</td><td>'+(eDue(p,A.links)?'<b>'+esc(em(eDue(p,A.links),p.currency||'INR'))+'</b>':esc(p.pend_raw||'-'))+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="card muted">Nothing owed.</div>')+'</div>');
     if(OT.n){
       var fp=OT.people.slice().sort(function(a,b2){return b2.n-a.n});
       b.push('<div class="block"><div class="bh"><h3>Freelancers you paid <span class="faint" style="font-weight:400">('+fp.length+')</span></h3><p>Projects with Source "Freelancer". These amounts are money you paid out, so they are left out of every income total above.</p></div><div class="table-wrap"><table><thead><tr><th>Freelancer</th><th>Country</th><th>Years</th><th>Paid via</th><th class="num">Projects</th><th class="r">Paid</th></tr></thead><tbody>'
@@ -2318,7 +2315,6 @@ function rEarn(){
   var s1=$('#earnSave');if(s1)s1.addEventListener('click',eSave);
   $$('#eSort button').forEach(function(x){x.addEventListener('click',function(){E.sort=x.getAttribute('data-s');rEarn()})});
   var a1=$('#eAll');if(a1)a1.addEventListener('click',function(){E.all=!E.all;rEarn()});
-  var o1=$('#eOld');if(o1)o1.addEventListener('change',function(){E.old=o1.checked;rEarn()});
   $$('#earnBody [data-ey]').forEach(function(c){function o(){eYearList(c.getAttribute('data-ey'))}c.addEventListener('click',o);c.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();o()}})});
   var gc=$('#earnBody [data-gochk]');if(gc)gc.addEventListener('click',function(){EA.chk=true;EA.pg=1});
 }
