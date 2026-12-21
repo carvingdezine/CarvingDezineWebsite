@@ -34,7 +34,7 @@ var t,idle=60*60*1000;function reset(){clearTimeout(t);t=setTimeout(function(){l
   color-scheme:dark;
   --bg:#000000;--surface:#0a0a0a;--surface-2:#111111;--surface-3:#1a1a1a;--overlay:rgba(0,0,0,.62);
   --border:#222222;--border-strong:#555555;
-  --text:#e5e5e5;--info:#8ab4ff;--info-soft:rgba(59,130,246,.2);--text-strong:#f5f5f5;--text-muted:#bbbbbb;--text-faint:#888888;
+  --text:#e5e5e5;--info:#8ab4ff;--info-soft:rgba(59,130,246,.16);--green:#6fdc95;--green-soft:rgba(34,197,94,.14);--text-strong:#f5f5f5;--text-muted:#bbbbbb;--text-faint:#888888;
   --accent:#E8001D;--accent-hover:#B20016;--accent-press:#7a000f;--on-accent:#ffffff;--accent-soft:rgba(232,0,29,.18);--accent-text:#ff6b7d;--accent-border:rgba(232,0,29,.42);
   --success:#bbbbbb;--success-fill:#888888;--success-soft:rgba(136,136,136,.18);
   --warning:#FFCB45;--warning-soft:rgba(255,203,69,.14);
@@ -46,7 +46,7 @@ var t,idle=60*60*1000;function reset(){clearTimeout(t);t=setTimeout(function(){l
   color-scheme:light;
   --bg:#f5f5f5;--surface:#ffffff;--surface-2:#eeeeee;--surface-3:#e2e2e2;--overlay:rgba(0,0,0,.5);
   --border:#e5e5e5;--border-strong:#bbbbbb;
-  --text:#0a0a0a;--info:#1d4ed8;--info-soft:#e3edff;--text-strong:#000000;--text-muted:#555555;--text-faint:#888888;
+  --text:#0a0a0a;--info:#1d4ed8;--info-soft:#e8f0ff;--green:#15803d;--green-soft:#e6f6ea;--text-strong:#000000;--text-muted:#555555;--text-faint:#888888;
   --accent:#E8001D;--accent-hover:#B20016;--accent-press:#7a000f;--on-accent:#ffffff;--accent-soft:rgba(232,0,29,.10);--accent-text:#B20016;--accent-border:rgba(232,0,29,.35);
   --success:#555555;--success-fill:#888888;--success-soft:rgba(136,136,136,.14);
   --warning:#8A5A00;--warning-soft:rgba(138,90,0,.12);
@@ -183,7 +183,8 @@ select.qsel:hover,select.qsel:focus-visible{border-color:var(--border-strong,var
 select.qsel[data-v="active"]{background-color:var(--accent-soft);color:var(--accent-text)}
 select.qsel[data-v="in progress"]{background-color:var(--info-soft);color:var(--info)}
 select.qsel[data-v="charity"]{background-color:var(--surface-3);color:var(--text-muted)}
-select.qsel[data-v="done"],select.qsel[data-v="paid"]{background-color:var(--success-soft);color:var(--text-strong)}
+select.qsel[data-v="done"]{background-color:var(--green-soft);color:var(--green)}
+select.qsel[data-v="paid"]{background-color:var(--success-soft);color:var(--text-strong)}
 select.qsel[data-v="cancelled"],select.qsel[data-v="unpaid"]{background-color:var(--danger-soft);color:var(--danger)}
 select.qsel[data-v="part paid"],select.qsel[data-v="advance kept"],select.qsel[data-v="on hold"]{background-color:var(--warning-soft);color:var(--warning)}
 select.qsel:disabled{opacity:.6;cursor:wait}
@@ -203,7 +204,10 @@ tr.canc>td *{color:inherit!important}
 tr.canc .badge,tr.canc .chk-r,tr.canc .qsel,tr.canc .tag,tr.canc .ktag{background:transparent!important;border-color:var(--border)!important;filter:grayscale(1);opacity:.75}
 tr.canc .pnum{font-weight:500}
 tr.canc:hover>td{color:var(--text-muted)!important}
-tr.prog>td:first-child{box-shadow:inset 3px 0 0 var(--info)}
+tr.done>td{background:var(--green-soft)}
+tr.prog>td{background:var(--info-soft)}
+tr.done:hover>td,tr.prog:hover>td{filter:brightness(.97)}
+tr.prog:not(.chk)>td:first-child{box-shadow:inset 3px 0 0 var(--info)}
 tr.chk>td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
 tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .chk-r{display:inline-block;margin:3px 6px 0 0;padding:0 7px;border-radius:var(--r-pill);font-size:10.5px;font-weight:500;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);white-space:nowrap}
@@ -2012,7 +2016,7 @@ function eRenderAll(){
     +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
     +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
     +'<div class="table-wrap" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
-    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':sLab(p.status)==='In progress'?' prog':'')+(sLab(p.status)==='Cancelled'?' canc':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="r'+(eDue(p,L)?' strong':' muted')+'">'+(eDue(p,L)?esc(em(eDue(p,L),p.currency||'INR'))+inrHint(eDue(p,L),p.currency||'INR',p.start_year):'-')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
+    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+eRowCls(p)+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="r'+(eDue(p,L)?' strong':' muted')+'">'+(eDue(p,L)?esc(em(eDue(p,L),p.currency||'INR'))+inrHint(eDue(p,L),p.currency||'INR',p.start_year):'-')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
       :'<tr><td colspan="10" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
     +'</tbody></table></div>'+pager;
   function go(){EA.pg=1;eRenderAll()}
@@ -2139,7 +2143,7 @@ function eChecksHTML(d,A){var b=[];
     var ckBy={},ckL={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.k]=(ckBy[y.k]||0)+1;ckL[y.k]=ckL[y.k]||y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')})});
     b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
       +(CK.length?'<div class="etools ck-filter" role="group" aria-label="Show only one kind of problem"><button type="button" class="ckf on" data-ckf="">All \u00b7 '+CK.length+'</button>'+Object.keys(ckBy).sort(function(a,b){return ckBy[b]-ckBy[a]}).map(function(k){return '<button type="button" class="ckf" data-ckf="'+esc(k)+'">'+esc(ckL[k])+' \u00b7 '+ckBy[k]+'</button>'}).join('')+'</div><div class="table-wrap" data-tk="sort"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
-        +CK.map(function(x){var p=x.p;return '<tr class="click chk'+(sLab(p.status)==='Cancelled'?' canc':'')+'" data-enum="'+p.num+'" data-ck="'+esc(x.r.map(function(y){return y.k}).join(','))+'" title="Click to open"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
+        +CK.map(function(x){var p=x.p;return '<tr class="click chk'+eRowCls(p)+'" data-enum="'+p.num+'" data-ck="'+esc(x.r.map(function(y){return y.k}).join(','))+'" title="Click to open"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
         +'</tbody></table></div>':'')
       +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
         +unl.map(function(x){return '<tr><td>'+esc(x.year)+'</td><td>'+esc(x.project||'')+'<div><span class="chk-r">Counted in '+esc(x.year)+', but not part of any project</span></div></td><td>'+esc(x.client||'-')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+'</td><td class="r"><button class="btn btn--sm" type="button" data-plink="'+x.id+'">Link to a project</button></td></tr>'}).join('')
@@ -2183,6 +2187,8 @@ function eCurFixBind(list){var all=$('#cfAll');if(all)all.addEventListener('chan
 /* ===== PROJECTS: the master list of projects and payments ===== */
 function eDue(p,L){if(ePay(p)||eAdvance(p)||/^cancel/i.test(p.status||'')||!(Number(p.cost)>0)||eQCur(p)!==(p.currency||'INR'))return 0;var m=eMoneyOf(p,L),c=p.currency||'INR',got=m[c]!=null?m[c]:(Number(p.received)||0);if(c==='INR')got+=eTdsOf(p,L);return Math.max(0,Math.round((Number(p.cost)-got)*100)/100)}
 /* TDS on one project: from its own payments when you added any, else the project's TDS field */
+/* row colour by status: Done light green, In progress light blue, Cancelled grey */
+function eRowCls(p){var l=sLab(p.status);return l==='Done'?' done':l==='In progress'?' prog':l==='Cancelled'?' canc':''}
 function eTdsOf(p,L){var ps=L&&L.by&&L.by[p.num];if(ps&&ps.length)return ps.reduce(function(t,x){return t+(Number(x.tds)||0)},0);return Number(p.tds)||0}
 function rProjects(){var box=$('#prjBody');if(!box)return;
   if(E.state==='idle'){eLoad();return}
