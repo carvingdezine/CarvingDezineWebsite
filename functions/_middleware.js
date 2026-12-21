@@ -61,6 +61,20 @@ function harden(res, isPrivate, noindex) {
 // so they go, permanently, to the closest page that exists now instead of 'Page not found'.
 const OLD_CONTACT = /^\/(contact|contactx|thankyou)\.(html|php)$/i;
 const OLD_HOME = /^\/(academy|coming-soon|elements|error|hashtags|index1|proposals|timeline)\.html$/i;
+// Addresses people, search engines and AI assistants often guess. Each goes to the page that answers it.
+const GUESSED = [
+  [/^\/(about|about-us|aboutus|studio|team|founder|tanvi|tanvi-shah|who-we-are)\/?$/i, '/#about'],
+  [/^\/(services?|what-we-do|offerings|capabilities|design-services)\/?$/i, '/#services'],
+  [/^\/(portfolio|projects?|case-studies|case-study|our-work|works|gallery|showcase)\/?$/i, '/work'],
+  [/^\/(contact|contact-us|contactus|get-in-touch|enquiry|inquiry|hire|hire-me|quote|get-a-quote|start)\/?$/i, '/#contact'],
+  [/^\/(pricing|prices|plans|packages|rates|retainer|ways-to-work)\/?$/i, '/#pricing'],
+  [/^\/(brand-?cent(er|re)|brandcent(er|re)|brand-guidelines?|brand-kit|brand-toolkit)\/?$/i, '/brand-centre'],
+  [/^\/(audit|ux-audit|design-audit|free-audit|health|healthcheck|design-health-check|website-audit)\/?$/i, '/health-check'],
+  [/^\/(sample-audit|audit-sample|ux-audit-sample)\/?$/i, '/samples/ux-audit-sample'],
+  [/^\/(home|index|index\.php|default\.html?)\/?$/i, '/'],
+  [/^\/(testimonials|reviews|clients)\/?$/i, '/#testimonials'],
+  [/^\/(faq|faqs|questions)\/?$/i, '/#faq'],
+];
 const OLD_WORK = /^\/(1rupeeproject|attorneyatlaw|bdrpharma|blackprelaw|bmsports|bubblegum|cadssurvey|clockworks|cloudkaptan|cribblr|cscc|disruptsurfboards|drastaphan|dwellingwell|edmondcuisine|getdq|gk2|gk2flyer1|goodcompany|helperzz|iccline|imageredefine|imageredefineprint|imageredefinewebsite|indialinksaap|kidsrack|landmarkgroup|localjini|malanda|matrixhealthcare|metalpowercorporate|metalpowerproduct|mineral|mobcast|namuaisland|picabook|pinkcandycloset|poltos|prashamrealtors|qwikentertainment|roratongaholidays|ryanastaphan|schoolmanagement|seenit|socialmediaburnout|starlight|streemantra|strike52|supplyvan|theasterisquegroup|theindieattire|theweddingknights|thi|udharii|vraj|weconnecthomes|weconnecthomesnewsletter|weconnecthomeswebsite)\.html$/i;
 
 export async function onRequest(context) {
@@ -77,7 +91,8 @@ export async function onRequest(context) {
 
   if (HIDDEN.test(path)) return harden(new Response('Not found', { status: 404 }), false);
 
-  const oldTo = OLD_CONTACT.test(path) ? '/#contact' : OLD_HOME.test(path) ? '/' : OLD_WORK.test(path) ? '/work' : null;
+  let oldTo = OLD_CONTACT.test(path) ? '/#contact' : OLD_HOME.test(path) ? '/' : OLD_WORK.test(path) ? '/work' : null;
+  if (!oldTo) { const g = GUESSED.find((x) => x[0].test(path)); if (g) oldTo = g[1]; }
   if (oldTo) return new Response(null, { status: 301, headers: { Location: oldTo, 'Cache-Control': 'public, max-age=86400' } });
 
   if (PRIVATE_PAGE.test(path)) {

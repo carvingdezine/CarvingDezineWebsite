@@ -17,6 +17,13 @@
 .nf h1{margin:0;font-size:clamp(24px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;text-transform:uppercase}
 .nf p{margin:0;max-width:460px;color:rgba(255,255,255,.6);line-height:1.7}
 .nf-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px}
+.nf-sug{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.2);border-left:3px solid var(--red,#ff2a2a);padding:14px 18px;font-size:16px}
+.nf-sug span{color:rgba(255,255,255,.6)}.nf-sug a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.nf-recent{width:100%;max-width:1100px;margin-top:48px;text-align:left}.nf-recent h2{font-family:var(--m,monospace);font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:400;color:rgba(255,255,255,.72);margin:0 0 16px}
+.nf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.nf-card{display:flex;flex-direction:column;gap:8px;color:#fff;text-decoration:none}.nf-card img,.nf-ph{width:100%;aspect-ratio:4/3;object-fit:cover;background:#111;display:block;transition:opacity .2s}.nf-card:hover img{opacity:.8}
+.nf-card b{font-size:16px;line-height:1.3}.nf-card small{font-family:var(--m,monospace);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+@media(max-width:760px){.nf-grid{grid-template-columns:1fr 1fr}}@media(max-width:460px){.nf-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body data-page="404" data-root="/">
@@ -34,13 +41,33 @@
 <main id="main" class="nf">
   <div class="nf-n" aria-hidden="true">404</div>
   <h1>This page does not exist</h1>
-  <p>The link may be old or mistyped. The work, the studio and a way to get in touch are all one click away.</p>
+  <p>The link may be old or mistyped. Here is where to go next.</p>
+  <div class="nf-sug" id="nf-sug" hidden></div>
   <div class="nf-links">
     <a class="cd-btn cd-btn-primary" href="/work">See the work</a>
     <a class="cd-btn cd-btn-outline" href="/">Go to the home page</a>
     <a class="cd-btn cd-btn-outline" href="/#contact">Contact</a>
   </div>
+  <section class="nf-recent" id="nf-recent" hidden aria-labelledby="nf-rh"><h2 id="nf-rh">Recent projects</h2><div class="nf-grid" id="nf-grid"></div></section>
 </main>
+<script>
+/* Not found: suggest the project the address seems to be about, and show recent work so nobody hits a dead end */
+(function(){
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function words(s){return String(s||'').toLowerCase().replace(/\.(html?|php)$/,'').split(/[^a-z0-9]+/).filter(function(w){return w.length>2&&['www','html','work','page','carvingdezine','the','and'].indexOf(w)<0})}
+  function cover(p){var d=(p.img||'').trim();if(d)return /^(https?:|\/|images\/)/.test(d)?d:'images/'+d;var it=Array.isArray(p.images)?p.images:[];for(var i=0;i<it.length;i++){var u=it[i]&&it[i].url;if(u&&!/youtu|\.(mp4|webm|mov)$/i.test(u))return /^(https?:|\/|images\/)/.test(u)?u:'images/'+u}return ''}
+  function href(p){return '/project?id='+encodeURIComponent(p.id)}
+  fetch('/api/projects').then(function(r){return r.json()}).then(function(d){
+    var L=(Array.isArray(d)?d:d.projects||[]).filter(function(p){return p&&p.title});if(!L.length)return;
+    var want=words(location.pathname+' '+location.search),best=null,bs=0;
+    L.forEach(function(p){var have=words(p.title+' '+(p.client||'')).join(' '),sc=0;want.forEach(function(w){if(have.indexOf(w)>-1)sc+=w.length>4?2:1});if(sc>bs){bs=sc;best=p}});
+    if(best&&bs>=2){var g=document.getElementById('nf-sug');g.hidden=false;g.innerHTML='<span>Were you looking for</span><a href="'+href(best)+'">'+esc(best.title)+' &rarr;</a>'}
+    L.sort(function(a,b){var x=/^u(\d+)/.exec(a.id||''),y=/^u(\d+)/.exec(b.id||'');return (y?+y[1]:0)-(x?+x[1]:0)});
+    document.getElementById('nf-grid').innerHTML=L.slice(0,6).map(function(p){var c=cover(p);return '<a class="nf-card" href="'+href(p)+'">'+(c?'<img src="'+esc(c.charAt(0)==='/'||/^https?:/.test(c)?c:'/'+c)+'" alt="" loading="lazy"/>':'<span class="nf-ph"></span>')+'<b>'+esc(p.title)+'</b><small>'+esc(p.client||'')+'</small></a>'}).join('');
+    document.getElementById('nf-recent').hidden=false;
+  }).catch(function(){});
+})();
+</script>
 <script src="/assets/site.js?v=8"></script>
 </body>
 </html>
