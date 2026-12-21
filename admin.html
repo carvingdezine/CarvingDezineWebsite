@@ -615,10 +615,18 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       /* amount received: the Payment Received column when it holds an amount, else the older-sheet figure in the
          TDS Deduction column (older rows often have 0 typed in Payment Received and the real amount in TDS Deduction) */
       var rec = (recv.n != null && recv.n > 0) ? recv : ((tds.n != null && tds.n > 0) ? tds : (recv.n != null ? recv : tds));
-      var cur = rec.cur || cost.cur || null;
-      /* no currency written: online platforms (PayPal, Escrow...) pay in dollars; Indian clients paying by cheque/NEFT/cash/UPI pay in rupees */
+      /* the quote and the money received can be in different currencies (quoted in USD, received in INR after
+         conversion), so each keeps its own. When the received amount has no currency written:
+         far larger than a dollar quote -> rupees; Indian bank/UPI/cheque/Wise payments -> rupees; PayPal-type -> dollars */
       var mode0 = txt(g('Mode of Payment'));
-      if (!cur && rec.n != null) cur = (/paypal|escrow|moneybookers|payoneer|skrill|western/i.test(mode0) || !/^(india|mumbai)$/i.test(country)) ? 'USD' : 'INR';
+      var cur = rec.cur || null;
+      if (!cur && rec.n != null) {
+        if (cost.cur && cost.cur !== 'INR' && cost.n > 0 && rec.n > cost.n * 20) cur = 'INR';
+        else if (/neft|rtgs|imps|upi|gpay|google ?pay|phone ?pe|paytm|cheque|check|cash|bank|wise|transfer/i.test(mode0)) cur = 'INR';
+        else if (/paypal|escrow|moneybookers|payoneer|skrill|western|stripe/i.test(mode0)) cur = 'USD';
+        else cur = cost.cur || (/^(india|mumbai)$/i.test(country) ? 'INR' : 'USD');
+      }
+      var costCur = cost.cur || cur;
       var status = txt(g('Status')), pay = txt(g('Payment Status')), year = yearOf(g('Start Date'));
       var paid = /^(paid|pad)$/i.test(pay);
       var legacy = rec === tds && tds.n != null;
@@ -630,7 +638,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       out.push({
         num: Number(id), status: status, name: safe(g('Project Name')), scope: safe(g('Scope of Work')), client: safe(g('Client Name')), country: safe(country),
         source: safe(g('Project Source')), start_label: label(g('Start Date')), start_year: year, end_label: label(g('End Date')),
-        mode: safe(g('Mode of Payment')), pay_status: pay, currency: cur, received: rec.n, cost: cost.n,
+        mode: safe(g('Mode of Payment')), pay_status: pay, currency: cur, cost_currency: costCur, received: rec.n, cost: cost.n,
         recv_raw: recv.raw, cost_raw: cost.raw, tds_raw: tds.raw, pend_raw: pend.raw, counted: counted, flag: flag,
         payout: payout, location: safe(g('Client Location'))
       });
@@ -1816,16 +1824,17 @@ function eProjectForm(p){
   p=p||{};var isNew=p.num==null;
   if(!E.d)E.d={projects:[],payments:[],meta:null};
   var m=formModal({title:isNew?'Add project':'Edit project #'+p.num,wide:true,saveLabel:isNew?'Add project':'Save changes',
-    values:Object.assign({},p,{payout:ePay(p)?'yes':'no'}),
+    values:Object.assign({},p,{payout:ePay(p)?'yes':'no',cost_currency:p.num==null?(p.cost_currency||''):eQCur(p)}),
     fields:[{k:'name',l:'Project name',req:true,full:true},
       {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country'},
       {k:'status',l:'Status',t:'select',opts:eOpts(E_STATUS,p.status,sLab),syn:sLab,d:'Progress',hint:'Done counts as a successful project. On hold: agreed but not started yet.'},
       {k:'pay_status',l:'Payment',t:'select',opts:eOpts(E_PAY,p.pay_status,pLab),syn:pLab,d:'Pending',hint:'Part paid: some money has come in. Advance kept: you kept an advance and the project did not go ahead (it counts as earnings, nothing more is owed).'},
-      {k:'currency',l:'Currency',t:'select',opts:eOpts(E_CUR,p.currency),d:'INR'},
+      {k:'currency',l:'Received in',t:'select',opts:eOpts(E_CUR,p.currency),d:'INR',hint:'The currency the money arrived in (rupees after conversion, for example).'},
       {k:'received',l:'Received so far',t:'number',hint:'The money that reached you (after any TDS). Counts when Payment is Paid or Advance kept. If you add Payments below, those are used instead.'},
       {k:'tds',l:'TDS deducted (\u20b9)',t:'number',hint:'Indian clients only: tax deducted at source before they paid you. You can claim it back, so it is tracked separately.'},
       
       {k:'cost',l:'Quoted price',t:'number',hint:'What you quoted. Never counted as earnings.'},
+      {k:'cost_currency',l:'Quoted in',t:'select',opts:eOpts(E_CUR,eQCur(p)),d:eQCur(p)||'INR',hint:'Can differ from Received in: quote in USD, receive INR.'},
       {k:'start_year',l:'Start year',t:'number',d:new Date().getFullYear()},
       {k:'start_label',l:'Started on',ph:'e.g. 12 Mar 2026 (optional)'},
       {k:'end_label',l:'Delivered / ended on',ph:'e.g. 30 Apr 2026 (optional)'},
@@ -1963,7 +1972,7 @@ function eRenderAll(){
   function amt(p){var m=eMoneyOf(p,L);return Object.keys(m).reduce(function(t,k){return t+m[k]*(k==='INR'?1:85)},0)}
   var KEY={num:function(p){return p.num},name:function(p){return String(p.name||'').toLowerCase()},client:function(p){return String(p.client||'').toLowerCase()},
     country:function(p){return String(p.country||'').toLowerCase()},year:function(p){return p.start_year||0},status:function(p){return sLab(p.status)},
-    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt,quoted:function(p){return (Number(p.cost)||0)*((p.currency||'INR')==='INR'?1:85)},due:function(p){return eDue(p,L)*((p.currency||'INR')==='INR'?1:85)}}[EA.sk];
+    pay:function(p){return pLab(p.pay_status)},mode:function(p){return String(p.mode||'').toLowerCase()},amount:amt,quoted:function(p){return (Number(p.cost)||0)*(eQCur(p)==='INR'?1:85)},due:function(p){return eDue(p,L)*((p.currency||'INR')==='INR'?1:85)}}[EA.sk];
   pl.sort(function(a,b){var x=KEY(a),y=KEY(b);return (x<y?-1:x>y?1:0)*EA.sd||b.num-a.num});
   var n=pl.length,pages=Math.max(1,Math.ceil(n/EA.per));if(EA.pg>pages)EA.pg=pages;if(EA.pg<1)EA.pg=1;
   var from=(EA.pg-1)*EA.per,rows=pl.slice(from,from+EA.per),nck=d.projects.filter(function(p){return chk(p).length}).length;
@@ -1982,7 +1991,7 @@ function eRenderAll(){
     +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
     +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
     +'<div class="table-wrap" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
-    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,p.currency||'INR')):'-')+'</td><td class="r">'+eAmount(p,L)+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="r'+(eDue(p,L)?' strong':' muted')+'">'+(eDue(p,L)?esc(em(eDue(p,L),p.currency||'INR')):'-')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
+    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+'" data-enum="'+p.num+'" title="Click to edit"><td class="faint">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p))):'-')+'</td><td class="r">'+eAmount(p,L)+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="r'+(eDue(p,L)?' strong':' muted')+'">'+(eDue(p,L)?esc(em(eDue(p,L),p.currency||'INR')):'-')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
       :'<tr><td colspan="10" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
     +'</tbody></table></div>'+pager;
   function go(){EA.pg=1;eRenderAll()}
@@ -2122,8 +2131,31 @@ function eBindChecks(){
   $$('#prjBody [data-ckok]').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var o=eOkSet();b.getAttribute('data-ckk').split(',').forEach(function(k){o[b.getAttribute('data-ckok')+':'+k]=1});eOkSave(o);E._ok=o;E.ver=(E.ver||0)+1;toast('Marked as right');rEarn()})});
   $$('#prjBody tr[data-enum]').forEach(function(r){r.addEventListener('click',function(){var n=Number(r.getAttribute('data-enum'));var pj=E.d&&E.d.projects.find(function(x){return x.num===n});if(pj)eProjectForm(pj)})});
 }
+/* Quote currency: its own field, else the currency written in the sheet's Project Cost cell, else the received currency */
+function eQCur(p){return p.cost_currency||(/\$|usd/i.test(p.cost_raw||'')&&!/₹|inr|rs\.?\s*\d/i.test(p.cost_raw||'')?'USD':(p.currency||'INR'))}
+var INR_MODE=/neft|rtgs|imps|upi|gpay|google ?pay|phone ?pe|paytm|cheque|check|cash|bank|wise|transfer/i;
+/* Rows whose received money is rupees but is stored as dollars (quoted in USD, received in INR after conversion) */
+function eCurFixes(d){var ok={};try{ok=JSON.parse(localStorage.getItem('cd_cur_ok')||'{}')}catch(e){}var out=[];
+  d.projects.forEach(function(p){if(ok[p.num]||ePay(p))return;var rc=p.currency||'INR',rec=Number(p.received)||0,cost=Number(p.cost)||0,qc=eQCur(p);
+    if(rc==='USD'&&rec>0&&cost>0&&rec>cost*20&&!/\$|usd/i.test(p.recv_raw||''))out.push({p:p,to:{currency:'INR',cost_currency:'USD'},sure:true,why:'Quoted '+em(cost,'USD')+', received '+rec.toLocaleString('en-IN')+': that is rupees'});
+    else if(rc==='USD'&&rec>0&&!cost&&INR_MODE.test(p.mode||'')&&!/\$|usd/i.test(p.recv_raw||''))out.push({p:p,to:{currency:'INR',cost_currency:'USD'},sure:false,why:'Paid by '+p.mode+', so probably rupees (no quote to compare)'});
+    else if(!p.cost_currency&&qc!==rc&&cost>0)out.push({p:p,to:{currency:rc,cost_currency:qc},sure:true,why:'Quote written in '+qc+', money received in '+rc});
+  });return out}
+function eCurFixHTML(list){if(!list.length)return '';
+  return '<details class="block prj-chk" open><summary><b>Currency check</b> <span class="faint">('+list.length+')</span> <span class="muted">\u00b7 quoted in dollars, received in rupees</span></summary><div style="margin-top:var(--sp-4)">'
+    +'<p class="muted" style="margin-bottom:10px">These amounts are stored in the wrong currency, usually because the quote was in dollars and the money arrived in rupees. Fixing changes only the currency labels: project numbers, names and amounts stay as they are.</p>'
+    +'<div class="table-wrap" data-tk="off"><table><thead><tr><th><input type="checkbox" id="cfAll" aria-label="Select all" checked/></th><th>#</th><th>Project</th><th>Client</th><th class="r">Quoted</th><th class="r">Received now</th><th class="r">Will be</th><th>Why</th><th></th></tr></thead><tbody>'
+    +list.map(function(f){var p=f.p;return '<tr><td><input type="checkbox" data-cf="'+p.num+'"'+(f.sure?' checked':'')+'/></td><td class="faint">'+p.num+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.client)+'</td><td class="r">'+esc(em(p.cost||0,f.to.cost_currency))+'</td><td class="r muted">'+esc(em(p.received||0,p.currency||'INR'))+'</td><td class="r strong">'+esc(em(p.received||0,f.to.currency))+'</td><td class="muted" style="font-size:var(--fs-sm)">'+esc(f.why)+'</td><td><button class="btn btn--ghost btn--sm" type="button" data-cfok="'+p.num+'">Looks right</button></td></tr>'}).join('')
+    +'</tbody></table></div><div class="row" style="margin-top:12px"><button class="btn btn--primary" type="button" id="cfGo">Fix selected</button></div></div></details>'}
+function eCurFixBind(list){var all=$('#cfAll');if(all)all.addEventListener('change',function(){$$('[data-cf]').forEach(function(c){c.checked=all.checked})});
+  $$('[data-cfok]').forEach(function(b){b.addEventListener('click',function(){var o={};try{o=JSON.parse(localStorage.getItem('cd_cur_ok')||'{}')}catch(e){}o[b.getAttribute('data-cfok')]=1;try{localStorage.setItem('cd_cur_ok',JSON.stringify(o))}catch(e){}rProjects()})});
+  var go=$('#cfGo');if(go)go.addEventListener('click',function(){var nums=$$('[data-cf]').filter(function(c){return c.checked}).map(function(c){return +c.getAttribute('data-cf')});
+    var plan=list.filter(function(f){return nums.indexOf(f.p.num)>-1});if(!plan.length){toast('Tick at least one project');return}
+    confirmBox('Change the currency labels on '+plan.length+' project'+(plan.length===1?'':'s')+'? Amounts, numbers and names stay the same.','Fix them').then(function(y){if(!y)return;go.disabled=true;var i=0;
+      (function next(){if(i>=plan.length){toast(plan.length+' fixed');log('Currency fixed on '+plan.length+' projects (quoted USD, received INR)');eAfterEdit();return}
+        var f=plan[i++];eApi({op:'save-project',project:Object.assign({},f.p,f.to)}).then(function(j){eUpsert(E.d.projects,'num',j.project);next()}).catch(function(e){toast(e.message);eAfterEdit()})})()})});}
 /* ===== PROJECTS: the master list of projects and payments ===== */
-function eDue(p,L){if(ePay(p)||eAdvance(p)||/^cancel/i.test(p.status||'')||!(Number(p.cost)>0))return 0;var m=eMoneyOf(p,L),c=p.currency||'INR',got=m[c]!=null?m[c]:(Number(p.received)||0);return Math.max(0,Math.round((Number(p.cost)-got)*100)/100)}
+function eDue(p,L){if(ePay(p)||eAdvance(p)||/^cancel/i.test(p.status||'')||!(Number(p.cost)>0)||eQCur(p)!==(p.currency||'INR'))return 0;var m=eMoneyOf(p,L),c=p.currency||'INR',got=m[c]!=null?m[c]:(Number(p.received)||0);return Math.max(0,Math.round((Number(p.cost)-got)*100)/100)}
 function rProjects(){var box=$('#prjBody');if(!box)return;
   if(E.state==='idle'){eLoad();return}
   var msg={nokey:'Paste your admin key in <b>Studio &rsaquo; Site connection</b> first. Projects are private and need it.',badkey:'The admin key saved in this browser was not accepted.',offline:'Could not reach <code>/api/earnings</code>.',loading:'Loading ...',empty:'No projects yet. Click <b>Add project</b> to start.'}[E.state];
@@ -2133,12 +2165,13 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
   d.projects.forEach(function(p){var v=eDue(p,L);if(v)due[p.currency||'INR']=(due[p.currency||'INR']||0)+v});
   var dueTxt=Object.keys(due).sort().map(function(k){return em(due[k],k)}).join(' + ')||'-';
   function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
-  var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&(L.auto||{})[x.id]==null}).length;
+  var CF=eCurFixes(d);var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&(L.auto||{})[x.id]==null}).length;
   box.innerHTML='<div class="grid g4 block">'+kp('Projects',d.projects.length,esc(d.payments.length+' dated payments'))+kp('In progress or on hold',act,'Not done or cancelled yet')
     +kp('Balance due',dueTxt,'Quoted price minus what came in, for open projects')+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
     +(nck||nunl?'<details class="block prj-chk"'+(EA.openChk?' open':'')+'><summary><b>Needs checking</b> <span class="faint">('+(nck+nunl)+')</span> <span class="muted">\u00b7 status and money that do not fit, and payments not linked to a project</span></summary><div style="margin-top:var(--sp-4)">'+eChecksHTML(d,A)+'</div></details>':'')
+    +eCurFixHTML(CF)
     +'<div class="block" id="eProjects"></div>';
-  eBindChecks();
+  eBindChecks();eCurFixBind(CF);
   var sc=$('#prjBody [data-showchk]');if(sc)sc.addEventListener('click',function(e){e.preventDefault();EA.openChk=true;var dt=$('#prjBody .prj-chk');if(dt){dt.open=true;dt.scrollIntoView({behavior:'smooth'})}});
   var dt=$('#prjBody .prj-chk');if(dt)dt.addEventListener('toggle',function(){EA.openChk=dt.open});
   $('#prjAdd').innerHTML=ic('plus')+'Add project';$('#prjCsv').innerHTML=ic('download')+'Download for Excel';
@@ -2148,8 +2181,8 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
 function eCsv(rows){return '\ufeff'+rows.map(function(r){return r.map(function(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')}).join('\r\n')}
 function eDownload(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)}
 function eExport(){if(!E.d)return;var d=E.d,L=eLinks(d),day=today();
-  var P=[['Project #','Project','Client','Country','Scope','Source','Status','Payment','Currency','Quoted price','Received (counted)','TDS','Balance due','Mode of payment','Started','Ended','Invoice / ref','Freelancer payout','Notes']];
-  d.projects.slice().sort(function(a,b){return a.num-b.num}).forEach(function(p){var m=eMoneyOf(p,L),c=p.currency||'INR';P.push([p.num,p.name,p.client,p.country,p.scope,p.source,sLab(p.status),pLab(p.pay_status),c,p.cost,m[c]!=null?m[c]:'',p.tds,eDue(p,L)||'',p.mode,p.start_label||p.start_year,p.end_label,p.invoice,ePay(p)?'Yes':'',p.notes])});
+  var P=[['Project #','Project','Client','Country','Scope','Source','Status','Payment','Received in','Quoted in','Quoted price','Received (counted)','TDS','Balance due','Mode of payment','Started','Ended','Invoice / ref','Freelancer payout','Notes']];
+  d.projects.slice().sort(function(a,b){return a.num-b.num}).forEach(function(p){var m=eMoneyOf(p,L),c=p.currency||'INR';P.push([p.num,p.name,p.client,p.country,p.scope,p.source,sLab(p.status),pLab(p.pay_status),c,eQCur(p),p.cost,m[c]!=null?m[c]:'',p.tds,eDue(p,L)||'',p.mode,p.start_label||p.start_year,p.end_label,p.invoice,ePay(p)?'Yes':'',p.notes])});
   var Y=[['Payment id','Year','Date','Project #','Project','Client','Currency','Amount','TDS','Freelancer payout']];
   d.payments.slice().sort(function(a,b){return (a.year||0)-(b.year||0)||a.id-b.id}).forEach(function(x){Y.push([x.id,x.year,x.date_label,x.project_num,x.project,x.client,x.currency||'INR',x.amount_inr,x.tds,x.payout?'Yes':''])});
   eDownload('carvingdezine-projects-'+day+'.csv',eCsv(P));setTimeout(function(){eDownload('carvingdezine-payments-'+day+'.csv',eCsv(Y))},400);toast('Downloaded projects and payments');}

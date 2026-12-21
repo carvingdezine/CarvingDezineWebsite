@@ -63,6 +63,8 @@ async function ensureTables(sql) {
   // invoice or reference number, and free notes, kept per project
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS invoice TEXT`;
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS notes TEXT`;
+  // the quote can be in one currency (often USD) and the money received in another (INR after conversion)
+  await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS cost_currency TEXT`;
 }
 
 // ---- single-row edits ----
@@ -79,6 +81,7 @@ function cleanProject(p) {
     source: str(p.source, 80), start_label: str(p.start_label, 40) || (year ? String(year) : ''), start_year: year && year > 1990 && year < 2100 ? year : null,
     end_label: str(p.end_label, 40), mode: str(p.mode, 80), pay_status: str(p.pay_status, 60),
     currency: CURRENCIES.indexOf(p.currency) > -1 ? p.currency : null,
+    cost_currency: CURRENCIES.indexOf(p.cost_currency) > -1 ? p.cost_currency : null,
     received: num(p.received), cost: num(p.cost), payout: !!p.payout, tds: num(p.tds), invoice: str(p.invoice, 60), notes: str(p.notes, 2000),
     // count "Amount received" as income (when Paid)? No for projects whose money is recorded as dated payments
     counted: p.counted !== false && p.counted !== 'no',
@@ -97,17 +100,17 @@ async function editOne(sql, body) {
     // amounts typed in the admin replace the spreadsheet's raw text, so the "as written" columns follow the numbers
     const rows = await sql`
       INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds, invoice, notes)
+                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds, invoice, notes, cost_currency)
       VALUES (${p.num}, ${p.status}, ${p.name}, ${p.scope}, ${p.client}, ${p.country}, ${p.source}, ${p.start_label}, ${p.start_year},
               ${p.end_label}, ${p.mode}, ${p.pay_status}, ${p.currency}, ${p.received}, ${p.cost},
-              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds}, ${p.invoice}, ${p.notes})
+              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds}, ${p.invoice}, ${p.notes}, ${p.cost_currency})
       ON CONFLICT (num) DO UPDATE SET status = EXCLUDED.status, name = EXCLUDED.name, scope = EXCLUDED.scope, client = EXCLUDED.client,
         country = EXCLUDED.country, source = EXCLUDED.source, start_label = EXCLUDED.start_label, start_year = EXCLUDED.start_year,
         end_label = EXCLUDED.end_label, mode = EXCLUDED.mode, pay_status = EXCLUDED.pay_status, currency = EXCLUDED.currency,
         received = EXCLUDED.received, cost = EXCLUDED.cost, recv_raw = EXCLUDED.recv_raw, cost_raw = EXCLUDED.cost_raw,
-        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds, invoice = EXCLUDED.invoice, notes = EXCLUDED.notes
+        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds, invoice = EXCLUDED.invoice, notes = EXCLUDED.notes, cost_currency = EXCLUDED.cost_currency
       RETURNING num, status, name, scope, client, country, source, start_label, start_year, end_label, mode, pay_status, currency,
-        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes`;
+        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency`;
     // keep the project's payments labelled with its current name, client and payout flag
     await sql`UPDATE earn_payments SET project = ${p.name}, client = ${p.client}, payout = ${p.payout}, matched = true WHERE project_num = ${p.num}`;
     return json({ ok: true, project: rows[0] });
@@ -179,7 +182,7 @@ export async function onRequest(context) {
         await ensureTables(sql);
         projects = await sql`SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
-                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes
+                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency
                              FROM earn_projects ORDER BY num DESC`;
         payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds
                              FROM earn_payments ORDER BY year DESC, id`;
@@ -206,13 +209,13 @@ export async function onRequest(context) {
         sql`DELETE FROM earn_projects`,
         sql`DELETE FROM earn_payments`,
         sql`INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                       mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout)
+                                       mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, cost_currency)
             SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                   mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, COALESCE(counted, false), flag, COALESCE(payout, false)
+                   mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, COALESCE(counted, false), flag, COALESCE(payout, false), cost_currency
             FROM json_to_recordset(${P}::json) AS x(
               num integer, status text, name text, scope text, client text, country text, source text,
               start_label text, start_year integer, end_label text, mode text, pay_status text, currency text,
-              received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean)`,
+              received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean, cost_currency text)`,
         sql`INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num)
             SELECT year, project, client, amount_inr, COALESCE(currency, 'INR'), date_label, COALESCE(matched, false), COALESCE(payout, false), project_num
             FROM json_to_recordset(${Y}::json) AS x(
