@@ -8,6 +8,8 @@
 import { neon } from '@neondatabase/serverless';
 
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|axios|httpclient|go-http|java\/|scrapy/i;
+// hosting and cloud networks: visits from these are scripts and scanners, not people
+const DATACENTRE = /amazon|aws|google cloud|google llc|microsoft|azure|digitalocean|linode|akamai|ovh|hetzner|alibaba|aliyun|tencent|huawei cloud|oracle|vultr|choopa|leaseweb|contabo|scaleway|m247|datacamp|hostinger|colocrossing|ionos|hostroyale|cdn77|zenlayer|g-core|gcore|psychz|quadranet|servers\.com|frantech|buyvm|clouvider|kamatera|upcloud|netcup|ucloud|baidu|byteplus|bytedance|volcano/i;
 const clip = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, '').trim().slice(0, n);
 
 async function hash(s) {
@@ -50,6 +52,7 @@ async function ensureAnalytics(sql) {
   await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS region TEXT`;
   await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lat REAL`;
   await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lon REAL`;
+  await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS secs INTEGER`;
   READY = true;
 }
 
@@ -58,22 +61,25 @@ export async function onRequestPost({ request, env }) {
   try {
     const ua = request.headers.get('User-Agent') || '';
     if (!ua || BOT.test(ua)) return ok;
+    if (DATACENTRE.test(String((request.cf || {}).asOrganization || ''))) return ok;
     const raw = await request.text();
     if (raw.length > 2000) return ok;
     let b; try { b = JSON.parse(raw); } catch (e) { return ok; }
     const path = cleanPath(b.p);
     if (!path || /^\/(admin|login|logout|api)/i.test(path)) return ok;
     const own = new URL(request.url).hostname.replace(/^www\./, '');
-    const ev = b.t === 'event' ? clip(b.e, 30).toLowerCase() || 'event' : 'view';
+    const ev = b.t === 'event' ? clip(b.e, 30).toLowerCase() || 'event' : b.t === 'time' ? 'time' : 'view';
+    const secs = ev === 'time' ? Math.max(0, Math.min(3600, Math.round(Number(b.s) || 0))) : null;
+    if (ev === 'time' && !secs) return ok;
     const ip = request.headers.get('CF-Connecting-IP') || '';
     const day = new Date().toISOString().slice(0, 10);
     const vid = await hash(ip + '|' + ua + '|' + day + '|' + (env.ADMIN_KEY || 'cd'));
     const cf = request.cf || {};
     const sql = neon(env.DATABASE_URL);
     await ensureAnalytics(sql);
-    await sql`INSERT INTO analytics_events (vid, path, title, ref, utm, country, region, city, lat, lon, device, browser, event, label)
+    await sql`INSERT INTO analytics_events (vid, path, title, ref, utm, country, region, city, lat, lon, device, browser, event, label, secs)
               VALUES (${vid}, ${path}, ${clip(b.ti, 120)}, ${ev === 'view' ? refHost(b.r, own) : ''}, ${clip(b.u, 60)},
-                      ${clip(cf.country, 4)}, ${clip(cf.region, 60)}, ${clip(cf.city, 60)}, ${geo(cf.latitude)}, ${geo(cf.longitude)}, ${device(ua)}, ${browser(ua)}, ${ev}, ${clip(b.l, 80)})`;
+                      ${clip(cf.country, 4)}, ${clip(cf.region, 60)}, ${clip(cf.city, 60)}, ${geo(cf.latitude)}, ${geo(cf.longitude)}, ${device(ua)}, ${browser(ua)}, ${ev}, ${clip(b.l, 80)}, ${secs})`;
     if (Math.random() < 0.005) await sql`DELETE FROM analytics_events WHERE ts < now() - interval '400 days'`;
   } catch (e) { /* never break the site for analytics */ }
   return ok;

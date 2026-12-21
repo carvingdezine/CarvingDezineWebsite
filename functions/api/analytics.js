@@ -29,13 +29,15 @@ export async function onRequestGet({ request, env }) {
     await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS region TEXT`;
     await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lat REAL`;
     await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lon REAL`;
+    await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS secs INTEGER`;
     const since = new Date(Date.now() - days * 864e5).toISOString();
     const prevFrom = new Date(Date.now() - days * 2 * 864e5).toISOString();
     const [daily, tot, prev, pages, refs, countries, devices, browsers, events, visits, regions, cities, missing] = await Promise.all([
       sql`SELECT day::text AS day, COUNT(DISTINCT vid)::int AS visitors, COUNT(*) FILTER (WHERE event = 'view')::int AS views
           FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY day ORDER BY day`,
       sql`SELECT COUNT(DISTINCT (vid, day))::int AS visits, COUNT(*) FILTER (WHERE event = 'view')::int AS views,
-                 COUNT(*) FILTER (WHERE event <> 'view')::int AS actions,
+                 COUNT(*) FILTER (WHERE event NOT IN ('view', 'time'))::int AS actions,
+                 COALESCE(SUM(secs), 0)::int AS secs,
                  COUNT(DISTINCT (vid, day)) FILTER (WHERE event IN ('form', 'whatsapp', 'email', 'phone', 'marketplace'))::int AS contacts
           FROM analytics_events WHERE ts >= ${since}::timestamptz`,
       sql`SELECT COUNT(DISTINCT (vid, day))::int AS visits, COUNT(*) FILTER (WHERE event = 'view')::int AS views
@@ -48,13 +50,13 @@ export async function onRequestGet({ request, env }) {
           WHERE ts >= ${since}::timestamptz AND country <> '' GROUP BY country ORDER BY visits DESC LIMIT 12`,
       sql`SELECT device, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY device ORDER BY visits DESC`,
       sql`SELECT browser, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY browser ORDER BY visits DESC`,
-      sql`SELECT event, label, COUNT(*)::int AS n FROM analytics_events WHERE ts >= ${since}::timestamptz AND event <> 'view'
+      sql`SELECT event, label, COUNT(*)::int AS n FROM analytics_events WHERE ts >= ${since}::timestamptz AND event NOT IN ('view', 'time')
           GROUP BY event, label ORDER BY n DESC LIMIT 20`,
       sql`SELECT vid, day::text AS day, MIN(ts) AS first, MAX(ts) AS last, MAX(country) AS country, MAX(region) AS region, MAX(city) AS city,
                  MAX(device) AS device, MAX(browser) AS browser, MAX(ref) AS ref,
-                 COUNT(*) FILTER (WHERE event = 'view')::int AS views,
+                 COUNT(*) FILTER (WHERE event = 'view')::int AS views, COALESCE(SUM(secs), 0)::int AS secs,
                  (ARRAY_AGG(path || E'\t' || COALESCE(title, '') ORDER BY ts) FILTER (WHERE event = 'view'))[1:12] AS pages,
-                 (ARRAY_AGG(event || CASE WHEN label <> '' THEN ': ' || label ELSE '' END ORDER BY ts) FILTER (WHERE event <> 'view'))[1:8] AS actions
+                 (ARRAY_AGG(event || CASE WHEN label <> '' THEN ': ' || label ELSE '' END ORDER BY ts) FILTER (WHERE event NOT IN ('view', 'time')))[1:8] AS actions
           FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY vid, day ORDER BY MAX(ts) DESC LIMIT 40`,
       sql`SELECT country, region, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events
           WHERE ts >= ${since}::timestamptz AND region <> '' GROUP BY country, region ORDER BY visits DESC LIMIT 15`,

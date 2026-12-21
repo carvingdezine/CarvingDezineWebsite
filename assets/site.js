@@ -230,6 +230,11 @@
   function send(t,e,l){try{var b=JSON.stringify({t:t,p:location.pathname+location.search,ti:document.title,r:document.referrer,e:e||'',l:String(l||'').replace(/\s+/g,' ').trim().slice(0,80),u:utm});
     if(navigator.sendBeacon&&navigator.sendBeacon('/api/track',b))return;fetch('/api/track',{method:'POST',body:b,keepalive:true}).catch(function(){})}catch(x){}}
   send('view');
+  /* time actually spent on the page (only while it is on screen), sent when the visitor leaves or switches away */
+  var shown=document.visibilityState==='visible'?Date.now():0,spent=0,sentT=0;
+  function flush(){if(shown){spent+=Date.now()-shown;shown=0}var s=Math.round(spent/1000)-sentT;if(s>=2){sentT+=s;try{var b=JSON.stringify({t:'time',p:location.pathname+location.search,s:s});if(!(navigator.sendBeacon&&navigator.sendBeacon('/api/track',b)))fetch('/api/track',{method:'POST',body:b,keepalive:true})}catch(x){}}}
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')flush();else shown=Date.now()});
+  addEventListener('pagehide',flush);
   document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a,button');if(!a)return;
     var h=a.getAttribute('href')||'',txt=a.getAttribute('aria-label')||a.textContent||'';
     if(/^mailto:/i.test(h))send('event','email');
@@ -237,6 +242,8 @@
     else if(/wa\.me|whatsapp/i.test(h)||a.id==='wa'||a.id==='wa-send')send('event','whatsapp');
     else if(a.closest('.cd-soc'))send('event','social',txt);
     else if(a.closest('.cd-bid'))send('event','marketplace',txt);
+    else if(a.closest('.pj-sharebar'))send('event','share',(a.getAttribute('title')||txt));
+    else if(a.id==='pj-like')send('event','like',document.title);
     else if(a.classList.contains('cd-btn'))send('event','button',txt);
   },true);
   document.addEventListener('submit',function(ev){var f=ev.target;send('event','form',f&&(f.id==='cform'?'Contact':f.id==='aform'||f.id==='hc-form'?'Health check':f.id==='bcm-form'?'Brand Centre':f.id||'form'))},true);
