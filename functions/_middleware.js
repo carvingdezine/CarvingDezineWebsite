@@ -62,10 +62,12 @@ function harden(res, isPrivate, noindex) {
 const OLD_CONTACT = /^\/(contact|contactx|thankyou)\.(html|php)$/i;
 const OLD_HOME = /^\/(academy|coming-soon|elements|error|hashtags|index1|proposals|timeline)\.html$/i;
 // Addresses people, search engines and AI assistants often guess. Each goes to the page that answers it.
+// pages that exist: a guess never redirects these
+const REAL = /^\/(project|work|brand-centre|health-check|client|login|logout|admin|admin-portfolio|samples\/ux-audit-sample)(\.html)?\/?$/i;
 const GUESSED = [
   [/^\/(about|about-us|aboutus|studio|team|founder|tanvi|tanvi-shah|who-we-are)\/?$/i, '/#about'],
   [/^\/(services?|what-we-do|offerings|capabilities|design-services)\/?$/i, '/#services'],
-  [/^\/(portfolio|projects?|case-studies|case-study|our-work|works|gallery|showcase)\/?$/i, '/work'],
+  [/^\/(portfolio|projects|case-studies|case-study|our-work|works|gallery|showcase)\/?$/i, '/work'],
   [/^\/(contact|contact-us|contactus|get-in-touch|enquiry|inquiry|hire|hire-me|quote|get-a-quote|start)\/?$/i, '/#contact'],
   [/^\/(pricing|prices|plans|packages|rates|retainer|ways-to-work)\/?$/i, '/#pricing'],
   [/^\/(brand-?center|brandcent(er|re)|brand-centre\/|brand-guidelines?|brand-kit|brand-toolkit)\/?$/i, '/brand-centre'],
@@ -92,7 +94,7 @@ export async function onRequest(context) {
   if (HIDDEN.test(path)) return harden(new Response('Not found', { status: 404 }), false);
 
   let oldTo = OLD_CONTACT.test(path) ? '/#contact' : OLD_HOME.test(path) ? '/' : OLD_WORK.test(path) ? '/work' : null;
-  if (!oldTo) { const g = GUESSED.find((x) => x[0].test(path)); if (g) oldTo = g[1]; }
+  if (!oldTo && !REAL.test(path)) { const g = GUESSED.find((x) => x[0].test(path)); if (g) oldTo = g[1]; }
   if (oldTo && oldTo.split('#')[0].replace(/\/$/, '') === path.replace(/\/$/, '')) oldTo = null; // never send a page to itself
   if (oldTo) return new Response(null, { status: 301, headers: { Location: oldTo, 'Cache-Control': 'public, max-age=86400' } });
 
