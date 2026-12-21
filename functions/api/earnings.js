@@ -65,6 +65,8 @@ async function ensureTables(sql) {
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS notes TEXT`;
   // the quote can be in one currency (often USD) and the money received in another (INR after conversion)
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS cost_currency TEXT`;
+  // where a payment came from: 'sheet' = a yearly sheet (your summary, shown for reference), 'manual' = added in the admin (counts)
+  await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS src TEXT`;
 }
 
 // ---- single-row edits ----
@@ -135,15 +137,15 @@ async function editOne(sql, body) {
     const sel = (rows) => json({ ok: true, payment: rows[0] });
     if (id == null) {
       return sel(await sql`
-        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, tds)
-        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn}, ${tds})
-        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds`);
+        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, tds, src)
+        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn}, ${tds}, 'manual')
+        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src`);
     }
     const rows = await sql`
       UPDATE earn_payments SET year = ${year}, amount_inr = ${amount}, currency = ${cur}, date_label = ${str(x.date_label, 40)},
-        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true, tds = ${tds}
+        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true, tds = ${tds}, src = COALESCE(${x.src === 'manual' ? 'manual' : null}, src)
       WHERE id = ${id}
-      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds`;
+      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src`;
     if (!rows.length) return json({ error: 'That payment no longer exists.' }, 404);
     return sel(rows);
   }
@@ -184,7 +186,7 @@ export async function onRequest(context) {
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
                                     recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency
                              FROM earn_projects ORDER BY num DESC`;
-        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds
+        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src
                              FROM earn_payments ORDER BY year DESC, id`;
         const m = await sql`SELECT value FROM earn_meta WHERE key = 'import'`;
         meta = m.length ? m[0].value : null;
@@ -216,8 +218,8 @@ export async function onRequest(context) {
               num integer, status text, name text, scope text, client text, country text, source text,
               start_label text, start_year integer, end_label text, mode text, pay_status text, currency text,
               received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean, cost_currency text)`,
-        sql`INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num)
-            SELECT year, project, client, amount_inr, COALESCE(currency, 'INR'), date_label, COALESCE(matched, false), COALESCE(payout, false), project_num
+        sql`INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, src)
+            SELECT year, project, client, amount_inr, COALESCE(currency, 'INR'), date_label, COALESCE(matched, false), COALESCE(payout, false), project_num, 'sheet'
             FROM json_to_recordset(${Y}::json) AS x(
               year integer, project text, client text, amount_inr numeric, currency text, date_label text, matched boolean, payout boolean, project_num integer)`,
         sql`INSERT INTO earn_meta (key, value) VALUES ('import', ${M}::jsonb)
