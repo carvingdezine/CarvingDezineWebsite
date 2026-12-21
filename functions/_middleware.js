@@ -57,6 +57,12 @@ function harden(res, isPrivate, noindex) {
   }
 }
 
+// Pages from the old website (before the 2026 rebuild). Google and old links still send people to them,
+// so they go, permanently, to the closest page that exists now instead of 'Page not found'.
+const OLD_CONTACT = /^\/(contact|contactx|thankyou)\.(html|php)$/i;
+const OLD_HOME = /^\/(academy|coming-soon|elements|error|hashtags|index1|proposals|timeline)\.html$/i;
+const OLD_WORK = /^\/(1rupeeproject|attorneyatlaw|bdrpharma|blackprelaw|bmsports|bubblegum|cadssurvey|clockworks|cloudkaptan|cribblr|cscc|disruptsurfboards|drastaphan|dwellingwell|edmondcuisine|getdq|gk2|gk2flyer1|goodcompany|helperzz|iccline|imageredefine|imageredefineprint|imageredefinewebsite|indialinksaap|kidsrack|landmarkgroup|localjini|malanda|matrixhealthcare|metalpowercorporate|metalpowerproduct|mineral|mobcast|namuaisland|picabook|pinkcandycloset|poltos|prashamrealtors|qwikentertainment|roratongaholidays|ryanastaphan|schoolmanagement|seenit|socialmediaburnout|starlight|streemantra|strike52|supplyvan|theasterisquegroup|theindieattire|theweddingknights|thi|udharii|vraj|weconnecthomes|weconnecthomesnewsletter|weconnecthomeswebsite)\.html$/i;
+
 export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
@@ -70,6 +76,9 @@ export async function onRequest(context) {
   path = path.replace(/\/{2,}/g, '/');
 
   if (HIDDEN.test(path)) return harden(new Response('Not found', { status: 404 }), false);
+
+  const oldTo = OLD_CONTACT.test(path) ? '/#contact' : OLD_HOME.test(path) ? '/' : OLD_WORK.test(path) ? '/work' : null;
+  if (oldTo) return new Response(null, { status: 301, headers: { Location: oldTo, 'Cache-Control': 'public, max-age=86400' } });
 
   if (PRIVATE_PAGE.test(path)) {
     if (!(await validSession(request, env))) {

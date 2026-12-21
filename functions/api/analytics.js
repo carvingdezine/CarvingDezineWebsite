@@ -31,7 +31,7 @@ export async function onRequestGet({ request, env }) {
     await sql`ALTER TABLE analytics_events ADD COLUMN IF NOT EXISTS lon REAL`;
     const since = new Date(Date.now() - days * 864e5).toISOString();
     const prevFrom = new Date(Date.now() - days * 2 * 864e5).toISOString();
-    const [daily, tot, prev, pages, refs, countries, devices, browsers, events, visits, regions, cities] = await Promise.all([
+    const [daily, tot, prev, pages, refs, countries, devices, browsers, events, visits, regions, cities, missing] = await Promise.all([
       sql`SELECT day::text AS day, COUNT(DISTINCT vid)::int AS visitors, COUNT(*) FILTER (WHERE event = 'view')::int AS views
           FROM analytics_events WHERE ts >= ${since}::timestamptz GROUP BY day ORDER BY day`,
       sql`SELECT COUNT(DISTINCT (vid, day))::int AS visits, COUNT(*) FILTER (WHERE event = 'view')::int AS views,
@@ -41,7 +41,7 @@ export async function onRequestGet({ request, env }) {
       sql`SELECT COUNT(DISTINCT (vid, day))::int AS visits, COUNT(*) FILTER (WHERE event = 'view')::int AS views
           FROM analytics_events WHERE ts >= ${prevFrom}::timestamptz AND ts < ${since}::timestamptz`,
       sql`SELECT path, MAX(title) AS title, COUNT(*)::int AS views, COUNT(DISTINCT (vid, day))::int AS visits
-          FROM analytics_events WHERE ts >= ${since}::timestamptz AND event = 'view' GROUP BY path ORDER BY views DESC LIMIT 15`,
+          FROM analytics_events WHERE ts >= ${since}::timestamptz AND event = 'view' AND COALESCE(title, '') NOT ILIKE 'Page not found%' GROUP BY path ORDER BY views DESC LIMIT 15`,
       sql`SELECT ref, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events
           WHERE ts >= ${since}::timestamptz AND event = 'view' AND ref <> '' GROUP BY ref ORDER BY visits DESC LIMIT 12`,
       sql`SELECT country, COUNT(DISTINCT (vid, day))::int AS visits FROM analytics_events
@@ -60,8 +60,10 @@ export async function onRequestGet({ request, env }) {
           WHERE ts >= ${since}::timestamptz AND region <> '' GROUP BY country, region ORDER BY visits DESC LIMIT 15`,
       sql`SELECT country, MAX(region) AS region, city, COUNT(DISTINCT (vid, day))::int AS visits, AVG(lat)::float8 AS lat, AVG(lon)::float8 AS lon
           FROM analytics_events WHERE ts >= ${since}::timestamptz AND city <> '' GROUP BY country, city ORDER BY visits DESC LIMIT 150`,
+      sql`SELECT path, COUNT(*)::int AS views, MAX(ref) AS ref, MAX(ts) AS last FROM analytics_events
+          WHERE ts >= ${since}::timestamptz AND event = 'view' AND title ILIKE 'Page not found%' GROUP BY path ORDER BY views DESC LIMIT 20`,
     ]);
-    return json({ days, daily, totals: tot[0], previous: prev[0], pages, refs, countries, devices, browsers, events, visits, regions, cities });
+    return json({ days, daily, totals: tot[0], previous: prev[0], pages, refs, countries, devices, browsers, events, visits, regions, cities, missing });
   } catch (err) {
     return json({ error: 'Could not read analytics' }, 500);
   }

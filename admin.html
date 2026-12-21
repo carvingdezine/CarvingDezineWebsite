@@ -1982,7 +1982,7 @@ function anMapSvg(cities){var max=Math.max.apply(null,(cities||[]).map(function(
     +(ANMAP.path?'<path class="land" d="'+ANMAP.path+'"/>':'')+'<g class="dots">'+dots+'</g></svg>'
     +(ANMAP.state==='failed'?'<p class="faint" style="font-size:var(--fs-xs);margin-top:6px">The map outline could not load; city dots are shown on their own.</p>':'')}
 function anCountry(c){return c?(CC[c]||c):'Unknown'}
-function anPage(path,title){if(!path)return '-';if(path==='/')return 'Home';var t=String(title||'').replace(/\s*\|\s*Carving Dezine.*$/i,'').trim();return t&&path.indexOf('/project')===0?t:({'/work':'Work','/brand-centre':'Brand Centre','/health-check':'Health check','/samples/ux-audit-sample':'Sample audit'}[path]||t||path)}
+function anPage(path,title){if(!path)return '-';if(/^page not found/i.test(String(title||'')))return 'Not found: '+path;if(path==='/')return 'Home';var t=String(title||'').replace(/\s*\|\s*Carving Dezine.*$/i,'').trim();return t&&path.indexOf('/project')===0?t:({'/work':'Work','/brand-centre':'Brand Centre','/health-check':'Health check','/samples/ux-audit-sample':'Sample audit'}[path]||t||path)}
 function anLoad(){if(!ekey()){AN.state='nokey';rAnalytics();return}AN.state='loading';
   fetch('/api/analytics?days='+AN.days+'&t='+Date.now(),{headers:{Authorization:'Bearer '+ekey()},cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(r.status===401?'badkey':(j.error||'error'));return j})})
     .then(function(j){AN.d=j;AN.state='ready';if(cur.p==='analytics')rAnalytics()})
@@ -2007,6 +2007,7 @@ function rAnalytics(){
   var D=[];
   D.push(pnl('Visitors over time',days.length>60?'Per week':'Per day',chBars(days,{label:'Visitors per day'}),12));
   D.push(pnl('Top pages','Views',chHBars((d.pages||[]).map(function(x){return{n:anPage(x.path,x.title),v:x.views}})),6));
+  D.push(pnl('Broken links','Addresses that do not exist; old site pages now redirect',(d.missing||[]).length?'<div class="table-wrap" data-tk="off"><table><thead><tr><th>Address</th><th class="num">Visits</th><th>Came from</th><th>Last</th></tr></thead><tbody>'+d.missing.map(function(x){return '<tr><td><code>'+esc(x.path)+'</code></td><td class="num">'+x.views+'</td><td class="muted">'+esc(x.ref||'Direct')+'</td><td class="muted">'+esc(ago(new Date(x.last).getTime()))+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="ep">No broken links. Every visit found its page.</div>',12));
   D.push(pnl('Where they came from','Visitors from other sites',(d.refs||[]).length?chHBars(d.refs.map(function(x){return{n:x.ref,v:x.visits}})):'<div class="ep">Nobody yet: visits so far came directly (typed address, bookmark or an app).</div>',6));
   D.push(pnl('Where visitors are','Approximate: city of their internet connection',(d.cities||[]).some(function(c){return c.lat!=null})?'<div id="anMap">'+anMapSvg(d.cities)+'</div>':'<div class="ep">The map fills in as visits arrive. Visits recorded before this update have no position.</div>',12));
   D.push(pnl('Countries','Visitors',chHBars((d.countries||[]).map(function(x){return{n:anCountry(x.country),v:x.visits}})),4));
