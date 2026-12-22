@@ -67,6 +67,11 @@ async function ensureTables(sql) {
   await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS cost_currency TEXT`;
   // where a payment came from: 'sheet' = a yearly sheet (your summary, shown for reference), 'manual' = added in the admin (counts)
   await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS src TEXT`;
+  // what the client paid in their own currency, the day it arrived and the rate used to turn it into rupees
+  await sql`ALTER TABLE earn_projects ADD COLUMN IF NOT EXISTS orig_amount NUMERIC, ADD COLUMN IF NOT EXISTS orig_currency TEXT,
+            ADD COLUMN IF NOT EXISTS fx_rate NUMERIC, ADD COLUMN IF NOT EXISTS paid_on TEXT`;
+  await sql`ALTER TABLE earn_payments ADD COLUMN IF NOT EXISTS orig_amount NUMERIC, ADD COLUMN IF NOT EXISTS orig_currency TEXT,
+            ADD COLUMN IF NOT EXISTS fx_rate NUMERIC, ADD COLUMN IF NOT EXISTS paid_on TEXT`;
 }
 
 // ---- single-row edits ----
@@ -74,6 +79,18 @@ const str = (v, n) => (v == null ? '' : String(v)).trim().slice(0, n || 300);
 const num = (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const int = (v) => { const n = num(v); return n == null ? null : Math.round(n); };
 const CURRENCIES = ['INR', 'USD', 'AUD', 'EUR', 'GBP'];
+
+// the conversion fields; "has" is false when a caller did not send them, so what is stored stays as it is
+function cleanFx(x) {
+  const amt = num(x.orig_amount), rate = num(x.fx_rate);
+  return {
+    has: 'orig_amount' in x,
+    amount: amt != null && amt > 0 ? amt : null,
+    currency: amt != null && amt > 0 && CURRENCIES.indexOf(x.orig_currency) > -1 ? x.orig_currency : null,
+    rate: rate != null && rate > 0 ? rate : null,
+    on: /^\d{4}-\d{2}-\d{2}$/.test(String(x.paid_on || '')) ? String(x.paid_on) : null,
+  };
+}
 
 function cleanProject(p) {
   const year = int(p.start_year);
@@ -94,6 +111,7 @@ async function editOne(sql, body) {
   const op = body && body.op;
   if (op === 'save-project') {
     const p = cleanProject(body.project || {});
+    const fx = cleanFx(body.project || {});
     if (!p.name && !p.client) return json({ error: 'Give the project a name or a client.' }, 400);
     if (p.num == null) {
       const r = await sql`SELECT COALESCE(MAX(num), 0) + 1 AS n FROM earn_projects`;
@@ -102,17 +120,24 @@ async function editOne(sql, body) {
     // amounts typed in the admin replace the spreadsheet's raw text, so the "as written" columns follow the numbers
     const rows = await sql`
       INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds, invoice, notes, cost_currency)
+                                 mode, pay_status, currency, received, cost, recv_raw, cost_raw, counted, flag, payout, tds, invoice, notes, cost_currency,
+                                 orig_amount, orig_currency, fx_rate, paid_on)
       VALUES (${p.num}, ${p.status}, ${p.name}, ${p.scope}, ${p.client}, ${p.country}, ${p.source}, ${p.start_label}, ${p.start_year},
               ${p.end_label}, ${p.mode}, ${p.pay_status}, ${p.currency}, ${p.received}, ${p.cost},
-              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds}, ${p.invoice}, ${p.notes}, ${p.cost_currency})
+              ${p.received == null ? '' : String(p.received)}, ${p.cost == null ? '' : String(p.cost)}, ${p.counted}, '', ${p.payout}, ${p.tds}, ${p.invoice}, ${p.notes}, ${p.cost_currency},
+              ${fx.amount}, ${fx.currency}, ${fx.rate}, ${fx.on})
       ON CONFLICT (num) DO UPDATE SET status = EXCLUDED.status, name = EXCLUDED.name, scope = EXCLUDED.scope, client = EXCLUDED.client,
         country = EXCLUDED.country, source = EXCLUDED.source, start_label = EXCLUDED.start_label, start_year = EXCLUDED.start_year,
         end_label = EXCLUDED.end_label, mode = EXCLUDED.mode, pay_status = EXCLUDED.pay_status, currency = EXCLUDED.currency,
         received = EXCLUDED.received, cost = EXCLUDED.cost, recv_raw = EXCLUDED.recv_raw, cost_raw = EXCLUDED.cost_raw,
-        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds, invoice = EXCLUDED.invoice, notes = EXCLUDED.notes, cost_currency = EXCLUDED.cost_currency
+        counted = EXCLUDED.counted, flag = '', payout = EXCLUDED.payout, tds = EXCLUDED.tds, invoice = EXCLUDED.invoice, notes = EXCLUDED.notes, cost_currency = EXCLUDED.cost_currency,
+        orig_amount = CASE WHEN ${fx.has}::boolean THEN EXCLUDED.orig_amount ELSE earn_projects.orig_amount END,
+        orig_currency = CASE WHEN ${fx.has}::boolean THEN EXCLUDED.orig_currency ELSE earn_projects.orig_currency END,
+        fx_rate = CASE WHEN ${fx.has}::boolean THEN EXCLUDED.fx_rate ELSE earn_projects.fx_rate END,
+        paid_on = CASE WHEN ${fx.has}::boolean THEN EXCLUDED.paid_on ELSE earn_projects.paid_on END
       RETURNING num, status, name, scope, client, country, source, start_label, start_year, end_label, mode, pay_status, currency,
-        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency`;
+        received::float8 AS received, cost::float8 AS cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency,
+        orig_amount::float8 AS orig_amount, orig_currency, fx_rate::float8 AS fx_rate, paid_on`;
     // keep the project's payments labelled with its current name, client and payout flag
     await sql`UPDATE earn_payments SET project = ${p.name}, client = ${p.client}, payout = ${p.payout}, matched = true WHERE project_num = ${p.num}`;
     return json({ ok: true, project: rows[0] });
@@ -130,22 +155,26 @@ async function editOne(sql, body) {
     const x = body.payment || {};
     const id = int(x.id), pn = int(x.project_num), year = int(x.year), amount = num(x.amount);
     const cur = CURRENCIES.indexOf(x.currency) > -1 ? x.currency : 'INR';
-    const tds = num(x.tds);
+    const tds = num(x.tds), fx = cleanFx(x);
     if (pn == null || year == null || year < 1990 || year > 2100 || amount == null) return json({ error: 'A payment needs a project, a year and an amount.' }, 400);
     const pr = await sql`SELECT name, client, payout FROM earn_projects WHERE num = ${pn}`;
     if (!pr.length) return json({ error: 'That project no longer exists.' }, 404);
     const sel = (rows) => json({ ok: true, payment: rows[0] });
     if (id == null) {
       return sel(await sql`
-        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, tds, src)
-        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn}, ${tds}, 'manual')
-        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src`);
+        INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, tds, src, orig_amount, orig_currency, fx_rate, paid_on)
+        VALUES (${year}, ${pr[0].name}, ${pr[0].client}, ${amount}, ${cur}, ${str(x.date_label, 40)}, true, ${pr[0].payout}, ${pn}, ${tds}, 'manual', ${fx.amount}, ${fx.currency}, ${fx.rate}, ${fx.on})
+        RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src, orig_amount::float8 AS orig_amount, orig_currency, fx_rate::float8 AS fx_rate, paid_on`);
     }
     const rows = await sql`
       UPDATE earn_payments SET year = ${year}, amount_inr = ${amount}, currency = ${cur}, date_label = ${str(x.date_label, 40)},
-        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true, tds = ${tds}, src = COALESCE(${x.src === 'manual' ? 'manual' : null}, src)
+        project = ${pr[0].name}, client = ${pr[0].client}, payout = ${pr[0].payout}, project_num = ${pn}, matched = true, tds = ${tds}, src = COALESCE(${x.src === 'manual' ? 'manual' : null}, src),
+        orig_amount = CASE WHEN ${fx.has}::boolean THEN ${fx.amount}::numeric ELSE orig_amount END,
+        orig_currency = CASE WHEN ${fx.has}::boolean THEN ${fx.currency}::text ELSE orig_currency END,
+        fx_rate = CASE WHEN ${fx.has}::boolean THEN ${fx.rate}::numeric ELSE fx_rate END,
+        paid_on = CASE WHEN ${fx.has}::boolean THEN ${fx.on}::text ELSE paid_on END
       WHERE id = ${id}
-      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src`;
+      RETURNING id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src, orig_amount::float8 AS orig_amount, orig_currency, fx_rate::float8 AS fx_rate, paid_on`;
     if (!rows.length) return json({ error: 'That payment no longer exists.' }, 404);
     return sel(rows);
   }
@@ -184,9 +213,10 @@ export async function onRequest(context) {
         await ensureTables(sql);
         projects = await sql`SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
                                     mode, pay_status, currency, received::float8 AS received, cost::float8 AS cost,
-                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency
+                                    recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, tds::float8 AS tds, invoice, notes, cost_currency,
+                                    orig_amount::float8 AS orig_amount, orig_currency, fx_rate::float8 AS fx_rate, paid_on
                              FROM earn_projects ORDER BY num DESC`;
-        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src
+        payments = await sql`SELECT id, year, project, client, amount_inr::float8 AS amount_inr, currency, date_label, matched, payout, project_num, tds::float8 AS tds, src, orig_amount::float8 AS orig_amount, orig_currency, fx_rate::float8 AS fx_rate, paid_on
                              FROM earn_payments ORDER BY year DESC, id`;
         const m = await sql`SELECT value FROM earn_meta WHERE key = 'import'`;
         meta = m.length ? m[0].value : null;
