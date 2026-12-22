@@ -669,8 +669,9 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       /* "Rupee Conversion": the rupees that really arrived for a dollar payment. Used when the rate it implies is believable;
          the dollars are kept as the original amount. "Rupee Note" says when a value is only an estimate */
       var rup = money(g('Rupee Conversion')), fx = null;
-      if (rup.n > 0 && rec.n > 0 && rec.cur !== 'INR' && (rec === recv || cur === 'USD') && rup.n !== rec.n) {
-        fx = { usd: rec.n, inr: rup.n, rate: Math.round(rup.n / rec.n * 10000) / 10000, est: /estimat/i.test(txt(g('Rupee Note'))) };
+      var est = /estimat/i.test(txt(g('Rupee Note')));
+      if (rup.n > 0 && rec.n > 0 && rec.cur !== 'INR' && (rec === recv || cur === 'USD' || est) && rup.n !== rec.n) {
+        fx = { usd: rec.n, inr: rup.n, rate: Math.round(rup.n / rec.n * 10000) / 10000, est: est };
         fx.ok = fx.rate >= 30 && fx.rate <= 110;
       }
       var status = txt(g('Status')), pay = txt(g('Payment Status')), year = yearOf(g('Start Date'));
