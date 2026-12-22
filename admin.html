@@ -642,7 +642,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   function projects(rows) {
     var h = rows[0] || [], C = {};
     ['#', 'Status', 'Project Name', 'Scope of Work', 'Client Name', 'Client Country', 'Payment Received', 'Project Cost',
-      'TDS Deduction', 'Payment Pending', 'Rupee Conversion', 'Start Date', 'End Date', 'Mode of Payment', 'Payment Status', 'Project Source', 'Client Location']
+      'TDS Deduction', 'Payment Pending', 'Rupee Conversion', 'Rupee Note', 'Start Date', 'End Date', 'Mode of Payment', 'Payment Status', 'Project Source', 'Client Location']
       .forEach(function (k) { C[k] = idx(h, k); });
     var out = [];
     for (var r = 1; r < rows.length; r++) {
@@ -667,10 +667,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       }
       var costCur = cost.cur || cur;
       /* "Rupee Conversion": the rupees that really arrived for a dollar payment. Used when the rate it implies is believable;
-         the dollars are kept as the original amount */
+         the dollars are kept as the original amount. "Rupee Note" says when a value is only an estimate */
       var rup = money(g('Rupee Conversion')), fx = null;
-      if (rup.n > 0 && recv.n > 0 && recv.cur !== 'INR' && rup.n !== recv.n) {
-        fx = { usd: recv.n, inr: rup.n, rate: Math.round(rup.n / recv.n * 10000) / 10000 };
+      if (rup.n > 0 && rec.n > 0 && rec.cur !== 'INR' && (rec === recv || cur === 'USD') && rup.n !== rec.n) {
+        fx = { usd: rec.n, inr: rup.n, rate: Math.round(rup.n / rec.n * 10000) / 10000, est: /estimat/i.test(txt(g('Rupee Note'))) };
         fx.ok = fx.rate >= 30 && fx.rate <= 110;
       }
       var status = txt(g('Status')), pay = txt(g('Payment Status')), year = yearOf(g('Start Date'));
@@ -1767,17 +1767,18 @@ function eRupPlan(sheet){var L=eLinks(E.d),by={},out=[],nm=function(v){return St
   return out}
 function eRupeesFile(file){
   eReadXlsx(file).then(function(sheet){
-    var all=eRupPlan(sheet),ok=all.filter(function(x){return !x.why&&!x.pay}),fr=all.filter(function(x){return !x.why&&x.pay}),odd=all.filter(function(x){return x.why}).sort(function(a,b){return b.p.num-a.p.num});
+    var all=eRupPlan(sheet),ok=all.filter(function(x){return !x.why&&!x.pay&&!x.f.est}),es=all.filter(function(x){return !x.why&&!x.pay&&x.f.est}),fr=all.filter(function(x){return !x.why&&x.pay}),odd=all.filter(function(x){return x.why}).sort(function(a,b){return b.p.num-a.p.num});
     if(!all.length){toast('Nothing to update: every rupee amount in that file is already here');return}
     var sum=function(a,k){return a.reduce(function(t,x){return t+x.f[k]},0)};
     var row=function(x,tick){return '<tr>'+(tick?'<td><input type="checkbox" data-rup="'+x.p.num+'" aria-label="Include '+esc(x.p.name)+'"/></td>':'')+'<td class="pnum">'+x.p.num+'</td><td>'+esc(x.p.name)+(tick?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(x.why)+'</div>':'')+'</td><td class="muted">'+esc(String(x.p.start_year||''))+'</td><td class="r">'+esc(em(x.f.usd,'USD'))+'</td><td class="r strong">'+esc(em(x.f.inr,'INR'))+'</td><td class="r muted">'+x.f.rate+'</td></tr>'};
     var tb=function(a,tick){return '<div class="table-wrap" data-tk="off" style="max-height:260px"><table><thead><tr>'+(tick?'<th></th>':'')+'<th>#</th><th>Project</th><th>Year</th><th class="r">Dollars</th><th class="r">Rupees received</th><th class="r">Rate</th></tr></thead><tbody>'+a.map(function(x){return row(x,tick)}).join('')+'</tbody></table></div>'};
     var body='<p>The rupees in your sheet replace the dollar amounts as what you received. The dollars and the rate are kept with each project. Names, numbers, dates, status and notes do not change.</p>'
       +(ok.length?'<p style="margin:14px 0 8px"><b>'+ok.length+' client projects</b>: '+esc(em(sum(ok,'usd'),'USD'))+' becomes <b>'+esc(em(sum(ok,'inr'),'INR'))+'</b></p>'+tb(ok):'')
-      +(fr.length?'<label style="display:flex;gap:8px;align-items:center;margin:16px 0 0"><input type="checkbox" id="rupFr"/> <span>Also update <b>'+fr.length+' freelancer payouts</b>: '+esc(em(sum(fr,'usd'),'USD'))+' becomes '+esc(em(sum(fr,'inr'),'INR'))+'</span></label>':'')
+      +(es.length?'<label style="display:flex;gap:8px;align-items:center;margin:16px 0 8px"><input type="checkbox" id="rupEs" checked/> <span><b>'+es.length+' client projects with estimated rupees</b>: '+esc(em(sum(es,'usd'),'USD'))+' becomes \u2248 '+esc(em(sum(es,'inr'),'INR'))+'. These use the market rate of the day, not what your bank credited.</span></label>'+tb(es):'')
+      +(fr.length?'<label style="display:flex;gap:8px;align-items:center;margin:16px 0 0"><input type="checkbox" id="rupFr"/> <span>Also update <b>'+fr.length+' freelancer payouts</b>: '+esc(em(sum(fr,'usd'),'USD'))+' becomes '+esc(em(sum(fr,'inr'),'INR'))+(fr.some(function(x){return x.f.est})?' ('+fr.filter(function(x){return x.f.est}).length+' of them estimated)':'')+'</span></label>':'')
       +(odd.length?'<p style="margin:16px 0 8px"><b>'+odd.length+' look wrong</b> and are left out. Tick one only if you are sure its rupee amount is right.</p>'+tb(odd,true):'');
     modal({title:'Rupee amounts from '+file.name,body:body,wide:true,foot:[{label:'Cancel',cls:'btn--ghost',fn:function(c){c()}},{label:'Update amounts',cls:'btn--primary',fn:function(c,bg){
-      var pick=ok.concat($('#rupFr',bg)&&$('#rupFr',bg).checked?fr:[]).concat(odd.filter(function(x){var i=$('[data-rup="'+x.p.num+'"]',bg);return i&&i.checked}));
+      var pick=ok.concat($('#rupEs',bg)&&$('#rupEs',bg).checked?es:[]).concat($('#rupFr',bg)&&$('#rupFr',bg).checked?fr:[]).concat(odd.filter(function(x){var i=$('[data-rup="'+x.p.num+'"]',bg);return i&&i.checked}));
       if(!pick.length){toast('Nothing selected');return}
       var bt=$('.btn--primary',bg);bt.disabled=true;
       eApi({op:'set-rupees',items:pick.map(function(x){return{num:x.p.num,usd:x.f.usd,inr:x.f.inr}})}).then(function(j){
