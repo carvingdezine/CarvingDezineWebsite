@@ -1992,26 +1992,32 @@ function fxFields(cur){return [
   {k:'orig_amount',l:'Client paid',t:'number',ph:'e.g. 50',hint:'In the client\'s currency. The rate and rupees fill in by themselves.'},
   {k:'orig_currency',l:'Client\'s currency',t:'select',opts:E_CUR,d:cur},
   {k:'paid_on',l:'Date received',t:'date'},
-  {k:'fx_rate',l:'Conversion rate (\u20b9)',t:'number',hint:'Market rate on that date. Type your own if your bank gave a different one.'}]}
+  {k:'fx_rate',l:'Conversion rate (\u20b9)',t:'number',hint:'The rate on the date received, or the average for the project\'s year when there is no date. Type your own if your bank gave a different one.'}]}
 /* amt: the field that holds what reached you; cur: the field with its currency */
 function fxWire(m,amt,cur){
   var el=$('form',m.el).elements,O=el.orig_amount,C=el.orig_currency,D=el.paid_on,R=el.fx_rate,A=el[amt],K=el[cur],hint=$('.hint',R.closest('.field')),base=hint.textContent,seq=0,st={busy:false};
   var own=Number(R.value)>0;   // a saved or typed rate is kept until the date or currency changes
   function say(t){hint.textContent=t||base}
+  /* no date received: an older project uses its own year's rate, never today's */
+  var YF=el.start_year||el.year;
+  function oldYear(){var y=YF?Number(YF.value):0;return !D.value&&y>=1990&&y<new Date().getFullYear()?y:0}
   function calc(){var o=Number(O.value),r=Number(R.value);if(!(o>0))return;
     if(C.value==='INR'){A.value=o;K.value='INR';return}
     if(r>0){A.value=Math.round(o*r*100)/100;K.value='INR'}}
   function load(){var id=++seq,c=C.value,o=Number(O.value);own=false;st.busy=false;
     if(!(o>0))return;
     if(c==='INR'){R.value='';say('No conversion needed.');calc();return}
+    var oy=oldYear();
+    if(oy&&c==='USD'){R.value=usdRate(oy);say('Average rate for '+oy+'. Add the date received to use that day\'s rate, or type the rupees that reached you.');calc();return}
     st.busy=true;R.value='';A.value='';say('Getting the rate ...');
-    fxFetch(c,D.value).then(function(j){if(id!==seq)return;R.value=j.rate;say('Market rate for '+j.date+'. Type the rupees that reached you and the rate adjusts.')},
-      function(){if(id!==seq)return;var y=Number((D.value||today()).slice(0,4));
+    fxFetch(c,D.value||(oy?oy+'-07-01':'')).then(function(j){if(id!==seq)return;R.value=j.rate;say('Market rate for '+j.date+'. Type the rupees that reached you and the rate adjusts.')},
+      function(){if(id!==seq)return;var y=oy||Number((D.value||today()).slice(0,4));
         if(c==='USD'){R.value=usdRate(y);say('Could not get that day\'s rate, so this is the '+y+' average. Correct it if you know the real one.')}else say('Could not get the rate. Type it here.')})
       .then(function(){if(id!==seq)return;st.busy=false;calc()})}
   O.addEventListener('input',function(){if(st.busy)return;if(C.value==='INR'||Number(R.value)>0)calc();else if(Number(O.value)>0)load()});
   C.addEventListener('change',load);
   D.addEventListener('change',function(){if(el.year&&/^\d{4}-/.test(D.value))el.year.value=D.value.slice(0,4);if(!own)load();else say('Kept your rate. Clear it to use the market rate for the new date.')});
+  if(YF)YF.addEventListener('change',function(){if(!D.value&&!own)load()});
   R.addEventListener('input',function(){seq++;st.busy=false;own=Number(R.value)>0;say();calc()});
   R.addEventListener('change',function(){if(!R.value)load()});
   /* typed what the bank really credited: work the rate out from it */
