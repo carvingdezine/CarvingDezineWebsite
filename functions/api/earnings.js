@@ -6,6 +6,7 @@
 //   GET   /api/earnings   -> { projects, payments, meta }   (rows with payout=true are money paid to freelancers)
 //   POST  { projects, payments, meta }  -> replaces everything with the new import
 //   PATCH { op: 'save-project',   project: {...} }   -> add (no num) or update one project, returns it
+//   PATCH { op: 'set-rupees', items: [{num, usd, inr}] } -> real rupees for dollar projects, from the sheet
 //   PATCH { op: 'delete-project', num }               -> deletes the project and its payments
 //   PATCH { op: 'save-payment',   payment: {...} }   -> add (no id) or update one dated payment, returns it
 //   PATCH { op: 'delete-payment', id }                -> deletes one payment
@@ -142,6 +143,22 @@ async function editOne(sql, body) {
     await sql`UPDATE earn_payments SET project = ${p.name}, client = ${p.client}, payout = ${p.payout}, matched = true WHERE project_num = ${p.num}`;
     return json({ ok: true, project: rows[0] });
   }
+  if (op === 'set-rupees') {
+    // dollar projects get the real rupees from the owner's sheet; the dollars stay as the original amount.
+    // Only rows whose stored amount is still that same dollar figure, not converted yet, with no payments of their own.
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 2000)
+      .map((x) => ({ num: int(x.num), usd: num(x.usd), inr: num(x.inr) }))
+      .filter((x) => x.num != null && x.usd > 0 && x.inr > 0);
+    if (!items.length) return json({ error: 'Nothing to update.' }, 400);
+    const rows = await sql`
+      UPDATE earn_projects p SET received = x.inr, recv_raw = x.inr::text, currency = 'INR', cost_currency = 'USD',
+        orig_amount = x.usd, orig_currency = 'USD', fx_rate = round(x.inr / x.usd, 4)
+      FROM json_to_recordset(${JSON.stringify(items)}::json) AS x(num integer, usd numeric, inr numeric)
+      WHERE p.num = x.num AND p.orig_amount IS NULL AND abs(p.received - x.usd) < 0.01
+        AND NOT EXISTS (SELECT 1 FROM earn_payments y WHERE y.project_num = p.num AND y.src = 'manual')
+      RETURNING p.num`;
+    return json({ ok: true, updated: rows.map((r) => r.num) });
+  }
   if (op === 'delete-project') {
     const n = int(body.num);
     if (n == null) return json({ error: 'Which project?' }, 400);
@@ -241,13 +258,15 @@ export async function onRequest(context) {
         sql`DELETE FROM earn_projects`,
         sql`DELETE FROM earn_payments`,
         sql`INSERT INTO earn_projects (num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                                       mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, cost_currency)
+                                       mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, counted, flag, payout, cost_currency,
+                                       orig_amount, orig_currency, fx_rate)
             SELECT num, status, name, scope, client, country, source, start_label, start_year, end_label,
-                   mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, COALESCE(counted, false), flag, COALESCE(payout, false), cost_currency
+                   mode, pay_status, currency, received, cost, recv_raw, cost_raw, tds_raw, pend_raw, COALESCE(counted, false), flag, COALESCE(payout, false), cost_currency, orig_amount, orig_currency, fx_rate
             FROM json_to_recordset(${P}::json) AS x(
               num integer, status text, name text, scope text, client text, country text, source text,
               start_label text, start_year integer, end_label text, mode text, pay_status text, currency text,
-              received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean, cost_currency text)`,
+              received numeric, cost numeric, recv_raw text, cost_raw text, tds_raw text, pend_raw text, counted boolean, flag text, payout boolean, cost_currency text,
+              orig_amount numeric, orig_currency text, fx_rate numeric)`,
         sql`INSERT INTO earn_payments (year, project, client, amount_inr, currency, date_label, matched, payout, project_num, src)
             SELECT year, project, client, amount_inr, COALESCE(currency, 'INR'), date_label, COALESCE(matched, false), COALESCE(payout, false), project_num, 'sheet'
             FROM json_to_recordset(${Y}::json) AS x(
