@@ -641,7 +641,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   /* rows: array of arrays (first row = header) from the "Projects" sheet */
   function projects(rows) {
     var h = rows[0] || [], C = {};
-    ['#', 'Status', 'Project Name', 'Scope of Work', 'Client Name', 'Client Country', 'Payment Received', 'Project Cost',
+    ['#', 'Status', 'Project Name', 'Scope of Work', 'Client Name', 'Client Country', 'Payment Received', 'Payment Made', 'Project Cost',
       'TDS Deduction', 'Payment Pending', 'Rupee Conversion', 'Rupee Note', 'Start Date', 'End Date', 'Mode of Payment', 'Payment Status', 'Project Source', 'Client Location']
       .forEach(function (k) { C[k] = idx(h, k); });
     var out = [];
@@ -653,7 +653,8 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       var recv = money(g('Payment Received')), cost = money(g('Project Cost')), tds = money(g('TDS Deduction')), pend = money(g('Payment Pending'));
       /* amount received: the Payment Received column when it holds an amount, else the older-sheet figure in the
          TDS Deduction column (older rows often have 0 typed in Payment Received and the real amount in TDS Deduction) */
-      var rec = (recv.n != null && recv.n > 0) ? recv : ((tds.n != null && tds.n > 0) ? tds : (recv.n != null ? recv : tds));
+      var made = money(g('Payment Made')); /* newer layout: what was paid out to a freelancer has its own column */
+      var rec = (recv.n != null && recv.n > 0) ? recv : (made.n != null && made.n > 0) ? made : ((tds.n != null && tds.n > 0) ? tds : (recv.n != null ? recv : tds));
       /* the quote and the money received can be in different currencies (quoted in USD, received in INR after
          conversion), so each keeps its own. When the received amount has no currency written:
          far larger than a dollar quote -> rupees; Indian bank/UPI/cheque/Wise payments -> rupees; PayPal-type -> dollars */
@@ -670,7 +671,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
          the dollars are kept as the original amount. "Rupee Note" says when a value is only an estimate */
       var rup = money(g('Rupee Conversion')), fx = null;
       var est = /estimat/i.test(txt(g('Rupee Note')));
-      if (rup.n > 0 && rec.n > 0 && rec.cur !== 'INR' && (rec === recv || cur === 'USD' || est) && rup.n !== rec.n) {
+      if (rup.n > 0 && rec.n > 0 && rec.cur !== 'INR' && (rec === recv || rec === made || cur === 'USD' || est) && rup.n !== rec.n) {
         fx = { usd: rec.n, inr: rup.n, rate: Math.round(rup.n / rec.n * 10000) / 10000, est: est };
         fx.ok = fx.rate >= 30 && fx.rate <= 110;
       }
@@ -680,7 +681,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       var flag = '';
       if (legacy && pend.n != null && pend.n !== tds.n) flag = 'older sheet: TDS Deduction and Payment Pending columns differ';
       else if (recv.complex || cost.complex) flag = 'amount written as text; see raw columns';
-      var payout = isPayout(g('Project Source'));
+      var payout = isPayout(g('Project Source')) || rec === made;
       var counted = !payout && status !== 'Cancelled' && paid && rec.n != null && rec.n > 0 && (year == null || year < CUT);
       var use = fx && fx.ok;
       if (use) { cur = 'INR'; costCur = 'USD'; }
@@ -689,7 +690,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         num: Number(id), status: status, name: safe(g('Project Name')), scope: safe(g('Scope of Work')), client: safe(g('Client Name')), country: safe(country),
         source: safe(g('Project Source')), start_label: label(g('Start Date')), start_year: year, end_label: label(g('End Date')),
         mode: safe(g('Mode of Payment')), pay_status: pay, currency: cur, cost_currency: costCur, received: use ? fx.inr : rec.n, cost: cost.n,
-        recv_raw: recv.raw, cost_raw: cost.raw, tds_raw: tds.raw, pend_raw: pend.raw, counted: counted, flag: flag,
+        recv_raw: rec === made ? made.raw : recv.raw, cost_raw: cost.raw, tds_raw: tds.raw, pend_raw: pend.raw, counted: counted, flag: flag,
         payout: payout, location: safe(g('Client Location'))
       });
     }
@@ -1758,14 +1759,14 @@ function eImportFile(file){
   }).catch(function(e){toast('Could not read that file: '+(e&&e.message||e))});
 }
 /* ---- real rupee amounts from the sheet, matched by project number; nothing else on a project is touched ---- */
-function eRupPlan(sheet){var L=eLinks(E.d),by={},out=[],nm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'')};
+function eRupPlan(sheet){var L=eLinks(E.d),by={},out=[],diff=[],nm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'')};
   E.d.projects.forEach(function(p){by[p.num]=p});
-  sheet.projects.forEach(function(q){var f=q.sheet_fx,p=by[q.num];if(!f||!p||p.orig_amount||eHasPay(p,L)||Math.abs(Number(p.received)-f.usd)>=0.01)return;
+  sheet.projects.forEach(function(q){var f=q.sheet_fx,p=by[q.num];if(!f||!p||p.orig_amount||eHasPay(p,L))return;if(Math.abs(Number(p.received)-f.usd)>=0.01){if(p.currency!=='INR')diff.push({p:p,f:f});return}
     var y=p.start_year||q.start_year,avg=y?usdRate(y):0,why='';
     if(nm(p.name)!==nm(q.name))why='The project name in the sheet is different: '+q.name;
     else if(avg?(f.rate<avg*0.75||f.rate>avg*1.2):!f.ok)why='That is \u20b9'+f.rate+' per dollar'+(avg?'; the usual rate then was about \u20b9'+avg:'');
     out.push({p:p,f:f,why:why,pay:ePay(p)})});
-  return out}
+  out.diff=diff;return out}
 function eRupeesFile(file){
   eReadXlsx(file).then(function(sheet){
     var all=eRupPlan(sheet),ok=all.filter(function(x){return !x.why&&!x.pay&&!x.f.est}),es=all.filter(function(x){return !x.why&&!x.pay&&x.f.est}),fr=all.filter(function(x){return !x.why&&x.pay}),odd=all.filter(function(x){return x.why}).sort(function(a,b){return b.p.num-a.p.num});
@@ -1777,7 +1778,8 @@ function eRupeesFile(file){
       +(ok.length?'<p style="margin:14px 0 8px"><b>'+ok.length+' client projects</b>: '+esc(em(sum(ok,'usd'),'USD'))+' becomes <b>'+esc(em(sum(ok,'inr'),'INR'))+'</b></p>'+tb(ok):'')
       +(es.length?'<label style="display:flex;gap:8px;align-items:center;margin:16px 0 8px"><input type="checkbox" id="rupEs" checked/> <span><b>'+es.length+' client projects with estimated rupees</b>: '+esc(em(sum(es,'usd'),'USD'))+' becomes \u2248 '+esc(em(sum(es,'inr'),'INR'))+'. These use the market rate of the day, not what your bank credited.</span></label>'+tb(es):'')
       +(fr.length?'<label style="display:flex;gap:8px;align-items:center;margin:16px 0 0"><input type="checkbox" id="rupFr"/> <span>Also update <b>'+fr.length+' freelancer payouts</b>: '+esc(em(sum(fr,'usd'),'USD'))+' becomes '+esc(em(sum(fr,'inr'),'INR'))+(fr.some(function(x){return x.f.est})?' ('+fr.filter(function(x){return x.f.est}).length+' of them estimated)':'')+'</span></label>':'')
-      +(odd.length?'<p style="margin:16px 0 8px"><b>'+odd.length+' look wrong</b> and are left out. Tick one only if you are sure its rupee amount is right.</p>'+tb(odd,true):'');
+      +(odd.length?'<p style="margin:16px 0 8px"><b>'+odd.length+' look wrong</b> and are left out. Tick one only if you are sure its rupee amount is right.</p>'+tb(odd,true):'')
+      +(all.diff.length?'<p style="margin:16px 0 0"><b>'+all.diff.length+' have a different dollar amount here</b> than in the sheet, so they stay as they are: '+all.diff.map(function(x){return x.p.num+' ('+esc(em(Number(x.p.received)||0,'USD'))+' here, '+esc(em(x.f.usd,'USD'))+' in the sheet)'}).join(', ')+'</p>':'');
     modal({title:'Rupee amounts from '+file.name,body:body,wide:true,foot:[{label:'Cancel',cls:'btn--ghost',fn:function(c){c()}},{label:'Update amounts',cls:'btn--primary',fn:function(c,bg){
       var pick=ok.concat($('#rupEs',bg)&&$('#rupEs',bg).checked?es:[]).concat($('#rupFr',bg)&&$('#rupFr',bg).checked?fr:[]).concat(odd.filter(function(x){var i=$('[data-rup="'+x.p.num+'"]',bg);return i&&i.checked}));
       if(!pick.length){toast('Nothing selected');return}
