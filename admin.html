@@ -2024,8 +2024,37 @@ function dIso(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[.\/ ,-](\d{1,2
   if(m){if(+m[2]<1||+m[2]>12||+m[1]<1||+m[1]>31)return '';return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2)}
   if(/^\d{1,2} [a-z]{3,9} \d{4}$/i.test(t)){d=new Date(t+' 12:00');if(!isNaN(d))return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}return ''}
 function dLab(iso){return iso?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
-function eYearNear(num){var lo=null,hi=null;((E.d&&E.d.projects)||[]).forEach(function(x){if(!dIso(x.start_label)||!x.start_year)return;if(x.num<num&&(!lo||x.num>lo.num))lo=x;if(x.num>num&&(!hi||x.num<hi.num))hi=x});
-  if(!lo||!hi)return lo&&num-lo.num<15?lo.start_year:0;return Math.abs(hi.start_year-lo.start_year)>1?0:(num-lo.num<=hi.num-num?lo:hi).start_year}
+/* Projects are numbered in the order they came in, so a missing year can be read from the dated ones around it
+   (3 before, 3 after). An end date decides it when there is one: projects are short. */
+function eYearGuess(p,ds){
+  ds=ds||eDated();var lo=[],hi=[],i;for(i=0;i<ds.length&&ds[i].num<p.num;i++);
+  lo=ds.slice(Math.max(0,i-3),i);while(i<ds.length&&ds[i].num===p.num)i++;hi=ds.slice(i,i+3);
+  var all=lo.concat(hi);if(!all.length)return null;
+  var L1=lo[lo.length-1],H1=hi[0],near=!H1||L1&&p.num-L1.num<=H1.num-p.num?L1:H1,c={};all.forEach(function(x){c[x.start_year]=(c[x.start_year]||0)+1});
+  var best=Math.max.apply(null,Object.keys(c).map(function(k){return c[k]})),top=Object.keys(c).filter(function(k){return c[k]===best}).map(Number),y=top.indexOf(near.start_year)>-1?near.start_year:top[0];
+  var ys=all.map(function(x){return x.start_year}),min=Math.min.apply(null,ys),max=Math.max.apply(null,ys),r={y:y,sure:max-min<=1&&y<2017,why:'Nearby projects are from '+(min===max?min:min+(max-min===1?' and ':' to ')+max)};
+  /* a date Excel stored as a plain number of days */
+  if(/^4\d{4}$/.test(String(p.start_label||'').trim())){var d=new Date(Date.UTC(1899,11,30)+Number(p.start_label)*864e5).toISOString().slice(0,10);if(Math.abs(+d.slice(0,4)-y)<=1)return {y:+d.slice(0,4),date:d,sure:true,why:'Your sheet stored the date as a number'}}
+  var e=dIso(p.end_label);if(e){var ey=+e.slice(0,4),em1=+e.slice(5,7);if(ey===y||ey===y+1&&em1>2&&ys.indexOf(ey)>-1)r={y:ey,sure:true,why:'Finished '+dLab(e)};else if(ey===y+1)r.why+=', finished '+dLab(e)}
+  return r}
+function eDated(){return ((E.d&&E.d.projects)||[]).filter(function(x){var l=String(x.start_label||'');return x.start_year&&l.indexOf(String(x.start_year))>-1&&!/approx/.test(l)}).sort(function(a,b){return a.num-b.num})}
+function eYearNear(num){var p=((E.d&&E.d.projects)||[]).find(function(x){return x.num===num})||{num:num},g=eYearGuess(p);return g&&g.sure?g.y:0}
+function eNoYear(p){return !p.start_year}
+function eNoYrList(d){var ds=null,yr=new Date().getFullYear();return d.projects.filter(function(p){return eNoYear(p)||p.start_year===yr&&!/\d/.test(String(p.start_label||'').replace(String(yr),''))&&eYearNear(p.num)&&eYearNear(p.num)<=yr-5}).map(function(p){ds=ds||eDated();var g=eYearGuess(p,ds);return g&&{p:p,g:g}}).filter(Boolean).sort(function(a,b){return a.p.num-b.p.num})}
+function eYearHTML(list){if(!list.length)return '';var un=list.filter(function(x){return !x.g.sure}).length;
+  return '<details class="block prj-chk" id="eYears" open><summary><b>Missing start years</b> <span class="faint">('+list.length+')</span></summary><div style="margin-top:var(--sp-4)">'
+    +'<p class="muted" style="margin-bottom:10px">Your projects are numbered in order, so the dated projects around each one show its year. You can correct any year before saving. Estimated years are saved as "approx.", and nothing else on the project changes.'+(un?' <b class="strong">'+un+(un===1?' is':' are')+' only a best guess</b>, listed first.':'')+'</p>'
+    +'<div class="row" style="margin-bottom:12px"><button class="btn btn--primary" type="button" id="yrGo">Fill '+list.length+' year'+(list.length===1?'':'s')+'</button></div>'
+    +'<div class="table-wrap yr-tbl" data-tk="off"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Status</th><th>Year</th><th>How I know</th></tr></thead><tbody>'
+    +list.slice().sort(function(a,b){return (a.g.sure?1:0)-(b.g.sure?1:0)||a.p.num-b.p.num}).map(function(x){var p=x.p;return '<tr><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.client)+'</td><td class="muted">'+esc(sLab(p.status))+'</td><td><input class="input" type="number" min="1991" max="2099" style="width:92px" data-yr="'+p.num+'" value="'+x.g.y+'" aria-label="Year for project '+p.num+'"/></td><td class="muted">'+(x.g.sure?'':'<span class="badge badge--warn">Best guess</span> ')+esc(x.g.why)+'</td></tr>'}).join('')
+    +'</tbody></table></div></div></details>'}
+function eYearBind(list){var go=$('#yrGo');if(!go)return;go.addEventListener('click',function(){var items=[],bad=0;
+    list.forEach(function(x){var v=$('[data-yr="'+x.p.num+'"]').value.trim();if(!v)return;var y=Number(v);if(!(y>1990&&y<2100&&y%1===0)){bad++;return}
+      items.push({num:x.p.num,set:{start_year:y,start_label:x.g.date&&y===x.g.y?dLab(x.g.date):y+' (approx.)'}})});
+    if(bad){toast('Check the years: '+bad+' '+(bad===1?'is':'are')+' not valid');return}if(!items.length){toast('No years to fill');return}
+    go.disabled=true;eApi({op:'sync-projects',items:items}).then(function(j){var done={};(j.updated||[]).forEach(function(n){done[n]=1});var n=0;
+      items.forEach(function(it){var p=E.d.projects.find(function(q){return q.num===it.num});if(p&&done[it.num]){p.start_year=it.set.start_year;p.start_label=it.set.start_label;n++}});
+      toast(n+' year'+(n===1?'':'s')+' filled in');log('Filled the start year on '+n+' projects');eAfterEdit()}).catch(function(e){go.disabled=false;toast(e.message)})})}
 function pfLayout(m,p,isNew){
   var form=$('form',m.el),el=form.elements,projs=(E.d&&E.d.projects)||[];
   function F(k){return el[k].closest('.field')}
@@ -2060,10 +2089,11 @@ function pfLayout(m,p,isNew){
   var s2=sec('Where it stands');row(s2,['status'],'one');segs('status');
   var dr=row(s2,['start_label','end_label','start_year'],'three'),ds={};
   [['start_label','Started'],['end_label','Finished']].forEach(function(w){var i=el[w[0]],d=document.createElement('input'),n=document.createElement('span');d.type='date';d.className='input';d.id='pfd_'+w[0];d.setAttribute('aria-label',w[1]);n.className='hint';
-    lab(w[0],w[1]);$('label',F(w[0])).htmlFor=d.id;i.type='hidden';d.value=dIso(i.value);if(/\d/.test(i.value)&&!d.value)n.textContent='In your sheet: '+i.value;F(w[0]).appendChild(d);F(w[0]).appendChild(n);ds[w[0]]=d;
+    lab(w[0],w[1]);$('label',F(w[0])).htmlFor=d.id;i.type='hidden';d.value=dIso(i.value);if(/\d/.test(i.value)&&!d.value)n.textContent='Saved as: '+i.value;F(w[0]).appendChild(d);F(w[0]).appendChild(n);ds[w[0]]=d;
     d.addEventListener('change',function(){i.value=dLab(d.value);n.textContent='';if(w[0]==='start_label'){if(d.value){el.start_year.value=d.value.slice(0,4);fire(el.start_year)}vis()}})});
   if(isNew&&!el.start_label.value){ds.start_label.value=today();el.start_label.value=dLab(today());el.start_year.value=today().slice(0,4)}
   lab('start_year','Year started');
+  el.start_year.addEventListener('change',function(){if(ds.start_label.value||String(el.start_label.value).indexOf(el.start_year.value||'-')===0)return;el.start_label.value=el.start_year.value;$('.hint',F('start_label')).textContent=''});
   /* no date in the sheet: projects are numbered in order, so the ones around it give the year */
   var gy=isNew?0:eYearNear(p.num),yh=document.createElement('button');yh.type='button';yh.className='pf-link';yh.textContent='Use '+gy+' (from nearby projects)';F('start_year').appendChild(yh);
   yh.addEventListener('click',function(){el.start_year.value=gy;fire(el.start_year);vis()});
@@ -2077,7 +2107,7 @@ function pfLayout(m,p,isNew){
   var kq=document.createElement('div');kq.className='field';kq.innerHTML='<span class="label"></span><div class="pf-seg" role="group" aria-label="Count it in"><button type="button" data-k="inr">Rupees</button><button type="button" data-k="own"></button></div>';pb.appendChild(kq);
   var fr=row(pb,['fx_rate','received']),tr=row(pb,['tds']);
   $('[data-k="own"]',kq).addEventListener('click',function(){var C=el.orig_currency.value;if(el.currency.value===C)return;el.currency.value=C;if(Number(el.orig_amount.value)>0)fire(el.currency);else el.received.value='';vis()});
-  $('[data-k="inr"]',kq).addEventListener('click',function(){if(el.currency.value==='INR')return;var r=Number(el.received.value)||0;if(gy&&!Number(el.start_year.value)&&!el.paid_on.value){el.start_year.value=gy}
+  $('[data-k="inr"]',kq).addEventListener('click',function(){if(el.currency.value==='INR')return;var r=Number(el.received.value)||0;if(gy&&!Number(el.start_year.value)&&!el.paid_on.value){el.start_year.value=gy;el.start_label.value=gy+' (approx.)'}
     el.orig_amount.value=r||'';el.currency.value='INR';el.fx_rate.value='';fire(el.currency);vis()});
   F('currency').hidden=true;s3.appendChild(F('currency'));
   var pays=document.createElement('div');
@@ -2295,7 +2325,7 @@ function eChecks(p,L){
   if(!has&&!(rec>0)&&adv)add('advnoamt',pLab(p.pay_status)+', but no amount');
   if(st==='cancelled'&&(rec>0||has)&&!adv)add('cancmoney',ePay(p)?'Cancelled with money paid: an advance you paid?':'Cancelled with money received: an advance you kept?');
   if(/progress|progess|^new$/.test(st)&&p.start_year&&p.start_year<yr-1)add('stale','Still In progress since '+p.start_year);
-  if(p.start_year===yr&&!/\d/.test(String(p.start_label||'').replace(String(yr),''))){var ny=eYearNear(p.num);if(ny&&ny<yr-1)add('yearodd','Year says '+yr+', but nearby projects are from '+ny)}
+  if(p.start_year===yr&&!/\d/.test(String(p.start_label||'').replace(String(yr),''))){var ny=eYearNear(p.num);if(ny&&ny<=yr-5)add('yearodd','Year says '+yr+', but nearby projects are from '+ny)}
   if(p.flag)add('sheet','Sheet amounts disagree: '+p.flag);
   return r;
 }
@@ -2557,13 +2587,13 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
   var adv={n:0,t:{}},advF={n:0,t:{}};d.projects.forEach(function(p){if(eAdvance(p)){var o=ePay(p)?advF:adv;o.n++;var m=eMoneyOf(p,L);Object.keys(m).forEach(function(k){o.t[k]=(o.t[k]||0)+m[k]})}});
   function advT(o){return esc(Object.keys(o.t).map(function(k){return em(Math.round(o.t[k]*100)/100,k)}).join(' + '))}
   function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
-  var CF=eCurFixes(d);var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&eManual(x)}).length;
+  var CF=eCurFixes(d),YL=eNoYrList(d);var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&eManual(x)}).length;
   box.innerHTML='<div class="grid g4 block">'+kp('Projects',d.projects.length,esc(d.payments.length+' dated payments'))+kp('In progress or on hold',act,'Not done or cancelled yet')
     +kp('Advances kept',adv.n,(adv.n?advT(adv)+' kept from projects that did not go ahead':'Projects that stopped after an advance')+(advF.n?'<br/>Paid to freelancers: '+advT(advF)+' on '+advF.n+' project'+(advF.n===1?'':'s'):''))+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
     +(nck||nunl?'<details class="block prj-chk"'+(EA.openChk?' open':'')+'><summary><b>Needs checking</b> <span class="faint">('+(nck+nunl)+')</span> <span class="muted">\u00b7 status and money that do not fit, and payments not linked to a project</span></summary><div style="margin-top:var(--sp-4)">'+eChecksHTML(d,A)+'</div></details>':'')
-    +eCurFixHTML(CF)
+    +eYearHTML(YL)+eCurFixHTML(CF)
     +'<div class="block" id="eProjects"></div>'+fxHTML();
-  eBindChecks();eCurFixBind(CF);fxBind();
+  eBindChecks();eYearBind(YL);eCurFixBind(CF);fxBind();
   var sc=$('#prjBody [data-showchk]');if(sc)sc.addEventListener('click',function(e){e.preventDefault();EA.openChk=true;var dt=$('#prjBody .prj-chk');if(dt){dt.open=true;dt.scrollIntoView({behavior:'smooth'})}});
   var dt=$('#prjBody .prj-chk');if(dt)dt.addEventListener('toggle',function(){EA.openChk=dt.open});
   $('#prjAdd').innerHTML=ic('plus')+'Add project';$('#prjCsv').innerHTML=ic('download')+'Download for Excel';$('#prjRup').innerHTML=ic('upload')+'Rupee amounts from Excel';$('#prjSync').innerHTML=ic('upload')+'Update from Excel';
