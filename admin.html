@@ -223,6 +223,19 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .anmap{width:100%;height:auto;display:block}.anmap .sea{fill:var(--surface-2)}.anmap .land{fill:var(--surface-3);stroke:var(--border-strong,var(--border));stroke-width:.25}.anmap .dots circle{fill:var(--accent);fill-opacity:.75;stroke:var(--surface);stroke-width:.4}
 .ck-filter{gap:6px}.ckf{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:var(--r-pill);font:inherit;font-size:var(--fs-xs);font-weight:500;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);background:none;cursor:pointer}.ckf:hover{background:var(--danger-soft)}.ckf.on{background:var(--danger);border-color:var(--danger);color:#fff}
 .select:disabled,.input:disabled{opacity:.5;cursor:not-allowed;background-color:var(--surface-2)}
+.pfm [hidden]{display:none!important}.modal.pfm{width:min(720px,100%)}.pfm form,.pf-s,.pf-in{grid-template-columns:minmax(0,1fr)}.pfm form{display:grid;gap:var(--sp-6)}
+.pf-s{display:grid;gap:var(--sp-4);min-width:0}.pf-s+.pf-s{border-top:1px solid var(--border);padding-top:var(--sp-6)}
+.pf-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start}.pf-r.one{grid-template-columns:minmax(0,1fr)}.pf-r.cur{grid-template-columns:120px minmax(0,1fr)}
+.pfm .input,.pfm .select{height:44px;font-size:.9375rem}
+.pf-seg,.pf-chips{display:flex;flex-wrap:wrap;gap:8px}.pf-seg button,.pf-chips button{min-height:40px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
+.pf-chips button{min-height:34px;padding:0 12px;font-size:.8125rem}.pf-seg button:hover,.pf-chips button:hover{border-color:var(--text-faint)}.pf-seg button:focus-visible,.pf-chips button:focus-visible,.pf-link:focus-visible{outline:none;box-shadow:var(--focus)}
+.pf-seg button.on,.pf-chips button.on{background:var(--text-strong);border-color:var(--text-strong);color:var(--bg);font-weight:600}
+.pf-seg button.on[data-t="Done"],.pf-seg button.on[data-t="Paid"]{background:var(--green-soft);border-color:var(--green);color:var(--green)}.pf-seg button.on[data-t="In progress"]{background:var(--info-soft);border-color:var(--info);color:var(--info)}.pf-seg button.on[data-t="Unpaid"]{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+.pf-seg.big button{flex:1 1 140px;border-radius:var(--r-md);min-height:44px}
+.pf-note{margin:0;font-size:var(--fs-sm);color:var(--text-muted)}.pf-acts{display:flex;flex-wrap:wrap;gap:8px 16px}.pf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pf-more{border:1px solid var(--border);border-radius:var(--r-md)}.pf-more>summary{padding:12px 16px;cursor:pointer;font-size:var(--fs-sm)}.pf-more>summary b{font-weight:600;color:var(--text-strong)}.pf-in{padding:4px 16px 16px;display:grid;gap:var(--sp-4)}.pfm .mb>.pf-more{margin-top:var(--sp-4)}
+.pf-del{margin-right:auto}
+@media(max-width:560px){.pf-r{grid-template-columns:minmax(0,1fr)}.pf-r.cur{grid-template-columns:96px minmax(0,1fr)}.pfm .input,.pfm .select{font-size:16px}}
 .pnum{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);white-space:nowrap}
 .fxh{font-size:var(--fs-xs);white-space:nowrap}
 .fx-box summary{cursor:pointer}.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.fx-y{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-xs);color:var(--text-muted)}.fx-y .input{padding:6px 8px}
@@ -927,7 +940,7 @@ function formModal(o){
     if(!ok){toast('Please fill the required fields');return}
     Promise.resolve(o.onSave(vals)).then(function(){c()}).catch(function(){})
   }});
-  var m=modal({title:o.title,body:h,foot:foot,wide:o.wide});
+  var m=modal({title:o.title,body:h,foot:foot,wide:o.wide,cls:o.cls,noFocus:o.noFocus});
   $('form',m.el).addEventListener('submit',function(e){e.preventDefault();$('.btn--primary',m.el).click()});
   return m;
 }
@@ -2001,11 +2014,116 @@ function eApi(body){
 }
 function eUpsert(list,key,o){var i=list.findIndex(function(x){return x[key]===o[key]});if(i<0)list.push(o);else list[i]=o}
 function eAfterEdit(){E.ver=(E.ver||0)+1;if(E.d&&(E.d.projects.length||E.d.payments.length))E.state='ready';if(cur.p==='projects')rProjects();else rEarn();if(cur.p==='clients')rClients()}
+/* ---- project form layout: short sections, buttons instead of typing, and only the money fields that apply.
+   The real inputs stay in the form (saving and the rate sums use them); this arranges and drives them ---- */
+var SCOPES=['Logo Design','Website Design','Branding','UX/UI','App UI','Landing Page','Business Card Design','Brochure Design','Pitch Deck','Banner Design','Flyer Design','Social Media','HTML Prototype'];
+function dIso(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[.\/ ,-](\d{1,2})[.\/ ,-](\d{4})$/),d;
+  if(m){if(+m[2]<1||+m[2]>12||+m[1]<1||+m[1]>31)return '';return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2)}
+  if(/^\d{1,2} [a-z]{3,9} \d{4}$/i.test(t)){d=new Date(t+' 12:00');if(!isNaN(d))return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}return ''}
+function dLab(iso){return iso?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
+function pfLayout(m,p,isNew){
+  var form=$('form',m.el),el=form.elements,projs=(E.d&&E.d.projects)||[];
+  function F(k){return el[k].closest('.field')}
+  function lab(k,t){$('label',F(k)).textContent=t}
+  function fire(x,t){x.dispatchEvent(new Event(t||'change',{bubbles:true}))}
+  form.classList.remove('form-grid');
+  Array.prototype.forEach.call(form.querySelectorAll('.field'),function(f){var i=$('[name]',f),h=$('.hint',f);if(i){i.id='pf_'+i.name;$('label',f).htmlFor=i.id;f.classList.remove('full')}if(h&&i.name!=='fx_rate')h.remove()});
+  function sec(t){var d=document.createElement('section');d.className='pf-s';if(t)d.innerHTML='<h5>'+t+'</h5>';form.appendChild(d);return d}
+  function row(par,ks,c){var r=document.createElement('div');r.className='pf-r '+(c||'');ks.forEach(function(k){r.appendChild(F(k))});par.appendChild(r);return r}
+  function more(t,par){var d=document.createElement('details');d.className='pf-more';d.innerHTML='<summary><b>'+t+'</b> <span class="faint"></span></summary><div class="pf-in"></div>';par.appendChild(d);return d}
+  /* a row of buttons that drives a (hidden) dropdown */
+  function segs(k,cls){var x=el[k],f=F(k),g=document.createElement('div');g.className='pf-seg '+(cls||'');g.setAttribute('role','group');g.setAttribute('aria-label',$('label',f).textContent);
+    Array.prototype.forEach.call(x.options,function(o){var b=document.createElement('button');b.type='button';b.textContent=o.text;b.dataset.v=o.value;b.dataset.t=o.text;b.addEventListener('click',function(){if(x.value===o.value)return;x.value=o.value;fire(x)});g.appendChild(b)});
+    function sync(){$$('button',g).forEach(function(b){var on=b.dataset.v===x.value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+    x.hidden=true;f.appendChild(g);x.addEventListener('change',sync);sync();return sync}
+
+  /* 1. project */
+  var s1=sec('');row(s1,['payout'],'one');$('label',F('payout')).hidden=true;var paySync=segs('payout','big');
+  $$('button',F('payout')).forEach(function(b){b.textContent=b.dataset.v==='yes'?'Freelancer I pay':'Client project'});
+  row(s1,['client','country']);row(s1,['name'],'one');row(s1,['scope'],'one');
+  var dl=document.createElement('datalist');dl.id='pfClients';s1.appendChild(dl);el.client.setAttribute('list','pfClients');el.client.setAttribute('autocomplete','off');el.client.placeholder='Start typing, then pick from the list';
+  function names(){var seen={},out=[],fr=el.payout.value==='yes';projs.forEach(function(x){var n=String(x.client||'').trim(),k=n.toLowerCase();if(n&&!seen[k]&&ePay(x)===fr){seen[k]=1;out.push(n)}});if(!fr)S.clients.forEach(function(c){var n=String(c.name||'').trim(),k=n.toLowerCase();if(c.kind!=='freelancer'&&n&&!seen[k]){seen[k]=1;out.push(n)}});dl.innerHTML=out.sort().map(function(n){return '<option value="'+esc(n)+'"></option>'}).join('')}
+  names();
+  /* scope: tap what it includes; typing still works */
+  var sc=document.createElement('div');sc.className='pf-chips';F('scope').insertBefore(sc,el.scope);lab('scope','What are you making?');el.scope.placeholder='Tap above, or type something else';
+  function toks(){return el.scope.value.split('+').map(function(x){return x.trim()}).filter(Boolean)}
+  function scSync(){var t=toks().map(function(x){return x.toLowerCase()});$$('button',sc).forEach(function(b){var on=t.indexOf(b.textContent.toLowerCase())>-1;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+  SCOPES.forEach(function(n){var b=document.createElement('button');b.type='button';b.textContent=n;b.addEventListener('click',function(){var t=toks(),i=t.map(function(x){return x.toLowerCase()}).indexOf(n.toLowerCase());if(i>-1)t.splice(i,1);else t.push(n);el.scope.value=t.join(' + ');scSync()});sc.appendChild(b)});
+  el.scope.addEventListener('input',scSync);scSync();
+
+  /* 2. where it stands */
+  var s2=sec('Where it stands');row(s2,['status'],'one');segs('status');
+  var dr=row(s2,['start_label','end_label','start_year']),ds={};
+  [['start_label','Started'],['end_label','Finished']].forEach(function(w){var i=el[w[0]],d=document.createElement('input'),n=document.createElement('span');d.type='date';d.className='input';d.id='pfd_'+w[0];d.setAttribute('aria-label',w[1]);n.className='hint';
+    lab(w[0],w[1]);$('label',F(w[0])).htmlFor=d.id;i.type='hidden';d.value=dIso(i.value);if(i.value&&!d.value)n.textContent='In your sheet: '+i.value;F(w[0]).appendChild(d);F(w[0]).appendChild(n);ds[w[0]]=d;
+    d.addEventListener('change',function(){i.value=dLab(d.value);n.textContent='';if(w[0]==='start_label'){if(d.value){el.start_year.value=d.value.slice(0,4);fire(el.start_year)}vis()}})});
+  if(isNew&&!el.start_label.value){ds.start_label.value=today();el.start_label.value=dLab(today());el.start_year.value=today().slice(0,4)}
+  lab('start_year','Year started');
+
+  /* 3. money */
+  var s3=sec('Money');row(s3,['cost_currency','cost'],'cur');var r2=row(s3,['pay_status'],'one');segs('pay_status');row(s3,['mode'],'one half');
+  var note=document.createElement('p');note.className='pf-note';s3.appendChild(note);
+  var mr=row(s3,['orig_currency','orig_amount'],'cur'),use=document.createElement('div');use.className='pf-acts';s3.appendChild(use);
+  var fr=row(s3,['paid_on','fx_rate']);row(s3,['received','tds']);
+  F('currency').hidden=true;s3.appendChild(F('currency'));
+  var pays=document.createElement('div');
+  var pm=more('Paid in parts?',s3);$('summary span',pm).textContent='Record each payment with its date';$('.pf-in',pm).appendChild(pays);if(isNew)pm.hidden=true;
+
+  /* 4. the rest, out of the way */
+  var md=more('Source, invoice no. and notes',form),mi=$('.pf-in',md);row(mi,['source','invoice']);row(mi,['notes'],'one');
+  function mdSum(){var a=[el.source.value==='__other'?'':el.source.value,el.invoice.value,el.notes.value?'has notes':''].filter(Boolean);$('summary span',md).textContent=a.join(' \u00b7 ')}
+  form.addEventListener('change',mdSum);mdSum();
+  var wp=more('Work plan',$('.mb',m.el));$('summary span',wp).textContent='Stages, due dates and reminders';
+  if(!isNew&&S.tasks.some(function(t){return t.flow&&String(t.flow.num)===String(p.num)&&!t.done}))wp.open=true;
+
+  function acts(list){use.innerHTML='';list.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='pf-link';b.textContent=x[0];b.addEventListener('click',x[1]);use.appendChild(b)});use.hidden=!list.length}
+  function split(){return !isNew&&((E.d&&E.d.payments)||[]).some(function(x){return x.project_num===p.num&&eManual(x)})}
+  function vis(){
+    var out=el.payout.value==='yes',pl=pLab(el.pay_status.value),on=/^(Paid|Part paid|Advance kept)$/.test(pl),C=el.orig_currency.value,K=el.currency.value,parts=split(),
+      home=C==='INR',kept=!home&&K!=='INR',fx=!home&&!kept,rec=Number(el.received.value)||0,cost=Number(el.cost.value)||0,show=on&&!parts;
+    lab('client',out?'Freelancer':'Client');lab('name','Project name *');lab('cost',out?'Agreed price':'Quoted price');lab('cost_currency','Currency');lab('mode',out?'How you paid':'How they paid');lab('pay_status','Payment');
+    lab('orig_currency',out?'Paid in':'Received in');lab('orig_amount',out?'You paid':'Client paid');lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Rate (\u20b9 for 1 '+C+')');
+    lab('received',fx?(out?'Rupees that left your bank':'Rupees that reached your bank'):kept?'Amount ('+K+')':(out?'You paid (\u20b9)':pl==='Advance kept'?'Advance you kept (\u20b9)':'Received (\u20b9)'));
+    mr.hidden=!show;F('orig_amount').hidden=!fx;fr.hidden=!show||kept;F('fx_rate').hidden=!fx;F('received').parentNode.hidden=!show;
+    F('tds').hidden=out||!(Number(el.tds.value)>0||home&&/^(india|mumbai|)$/i.test(el.country.value));
+    F('start_year').hidden=!!ds.start_label.value;F('end_label').hidden=/^(In progress|On hold)$/.test(sLab(el.status.value))&&!el.end_label.value;
+    note.textContent=!on&&rec>0?em(rec,K)+' is recorded, but it is not counted while Payment is '+pl+'.':on&&parts?'The amount comes from the payments listed below.':pl==='Advance kept'?'The project did not go ahead and you kept the advance. It counts as earnings, and nothing more is owed.':'';note.hidden=!note.textContent;
+    var a=[],q=el.cost_currency.value||'INR';
+    if(show&&!rec&&cost>0&&!(Number(el.orig_amount.value)>0)&&pl==='Paid')a.push(['Same as the '+(out?'agreed':'quoted')+' price: '+em(cost,q),function(){
+      el.orig_currency.value=q;el.currency.value='INR';if(q==='INR')el.received.value=cost;else{el.orig_amount.value=cost;fire(el.orig_amount,'input')}vis()}]);
+    if(show&&fx&&Number(el.orig_amount.value)>0)a.push(['I kept it in '+C+', don\'t convert',function(){el.currency.value=C;fire(el.currency);vis()}]);
+    if(show&&kept&&rec>0)a.push(['Convert to rupees',function(){el.orig_amount.value=rec;el.currency.value='INR';el.fx_rate.value='';fire(el.currency);vis()}]);
+    acts(a);
+    if(!pm.dataset.t&&(parts||pl==='Part paid'))pm.open=true;
+  }
+  $('summary',pm).addEventListener('click',function(){pm.dataset.t=1});
+  /* changing the currency when nothing is converted yet just relabels the amount */
+  el.orig_currency.addEventListener('change',function(){if(!(Number(el.orig_amount.value)>0)){if(el.orig_currency.value==='INR')el.currency.value='INR';else if(el.currency.value!=='INR')el.currency.value=el.orig_currency.value}});
+  function empty(){return !(Number(el.received.value)>0||Number(el.orig_amount.value)>0)}
+  el.cost_currency.addEventListener('change',function(){if(empty())el.orig_currency.value=el.cost_currency.value||'INR'});
+  /* fill in what is already known; never overwrites something you entered */
+  var touched={};['cost_currency','source'].forEach(function(k){form.addEventListener('change',function(e){if(e.isTrusted&&e.target.name===k)touched[k]=1})});
+  function curFor(c){if(!isNew||touched.cost_currency||Number(el.cost.value)>0)return;el.cost_currency.value=c;fire(el.cost_currency)}
+  el.country.addEventListener('change',function(){if(el.country.tagName==='SELECT'&&el.country.value)curFor(/^(india|mumbai)$/i.test(el.country.value)||el.payout.value==='yes'?'INR':'USD')});
+  el.client.addEventListener('change',function(){var k=el.client.value.trim().toLowerCase(),out=el.payout.value==='yes',L=k&&projs.filter(function(x){return String(x.client||'').trim().toLowerCase()===k&&ePay(x)===out}).sort(function(a,b){return b.num-a.num})[0];if(!L)return;
+    if(!el.country.value&&L.country){el.country.value=eCtryName(L.country)}
+    if(!el.source.value&&L.source)el.source.value=eSrcName(L.source);
+    curFor(out?'INR':eQCur(L));vis();mdSum()});
+  /* freelancer <-> client keeps Source in step, because Source "Freelancer" always means money out */
+  el.payout.addEventListener('change',function(){if(el.payout.value==='yes'){el.source.value='Freelancer';curFor('INR')}else if(/^freelancers?$/i.test(el.source.value))el.source.value='';names();mdSum()});
+  form.addEventListener('change',function(e){if(e.target.name==='source'&&/^freelancers?$/i.test(e.target.value)&&el.payout.value!=='yes'){el.payout.value='yes';paySync();names()}});
+  form.addEventListener('change',vis);form.addEventListener('input',function(e){if(/^(cost|received|orig_amount|tds)$/.test(e.target.name))vis()});
+  var db=$$('.mf button',m.el).filter(function(b){return b.textContent==='Delete project'})[0];if(db){db.classList.add('pf-del');db.parentNode.insertBefore(db,db.parentNode.firstChild)}
+  vis();
+  return {plan:$('.pf-in',wp),pays:pays,refresh:vis,
+    /* the client-paid box is hidden when nothing is converted, so keep it equal to the amount you see */
+    fix:function(v){if((v.orig_currency==='INR'||v.currency!=='INR')&&v.orig_amount!==''&&Number(v.received||0)!==Number(p.received||0))v.orig_amount=v.received}};
+}
 function eProjectForm(p){
   p=p||{};var isNew=p.num==null;
   if(!E.d)E.d={projects:[],payments:[],meta:null};
-  var pfx,m=formModal({title:isNew?'Add project':'Edit project #'+p.num,wide:true,saveLabel:isNew?'Add project':'Save changes',
-    values:Object.assign({},p,{payout:ePay(p)?'yes':'no',cost_currency:p.num==null?(p.cost_currency||''):eQCur(p),orig_currency:p.orig_currency||(p.num!=null&&eQCur(p)!=='INR'?eQCur(p):'USD')}),
+  var pfx,ui,m=formModal({title:isNew?'Add project':'#'+p.num+' \u00b7 '+(p.name||'Project'),cls:'pfm',noFocus:!isNew,saveLabel:isNew?'Add project':'Save changes',
+    values:Object.assign({},p,{payout:ePay(p)?'yes':'no',cost_currency:p.num==null?(p.cost_currency||''):eQCur(p),orig_currency:p.orig_currency||(p.currency&&p.currency!=='INR'?p.currency:Number(p.received)>0?'INR':p.num==null&&!p.cost_currency?'INR':eQCur(p))}),
     fields:[{k:'name',l:'Project name',req:true,full:true},
       {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country',t:'select',opts:eCtryOpts(p.country),syn:eCtryName},
       {k:'status',l:'Status',t:'select',opts:eOpts(E_STATUS,p.status,sLab),syn:sLab,d:'Progress',hint:'Done counts as a successful project. On hold: agreed but not started yet.'},
@@ -2032,15 +2150,16 @@ function eProjectForm(p){
           close();toast('Project deleted');log('Deleted earnings project #'+p.num+' '+(p.name||''));eAfterEdit()}).catch(function(e){toast(e.message)})})}}],
     onSave:function(v){
       if(!pfx.ready())return Promise.reject(new Error('rate'));
+      ui.fix(v);
       if(v.currency!=='INR'||v.orig_currency==='INR')v.fx_rate='';
       var yr=v.start_year===''?null:Number(v.start_year);
-      var body=Object.assign({},v,{num:isNew?null:p.num,payout:v.payout==='yes',counted:isNew||!!m.countOn||!!p.counted,start_year:yr,start_label:String(v.start_label||'').trim()||((!isNew&&p.start_year===yr)?p.start_label:''),end_label:String(v.end_label||'').trim()});
+      var body=Object.assign({},v,{num:isNew?null:p.num,payout:v.payout==='yes',counted:isNew||!!m.countOn||!!p.counted,start_year:yr,start_label:String(v.start_label||'').trim(),end_label:String(v.end_label||'').trim()});
       return eApi({op:'save-project',project:body}).then(function(j){
         eUpsert(E.d.projects,'num',j.project);E.d.projects.sort(function(a,b){return b.num-a.num});
         E.d.payments.forEach(function(x){if(x.project_num===j.project.num){x.project=j.project.name;x.client=j.project.client;x.payout=j.project.payout}});
         toast(isNew?'Project #'+j.project.num+' added':'Saved');log((isNew?'Added':'Edited')+' earnings project #'+j.project.num+' '+j.project.name);eAfterEdit();
         if(isNew&&m.plan){var pl=m.plan.get();if(pl.length)flowStart(j.project,pl).then(function(){toast('Project #'+j.project.num+' added with '+pl.length+' stage'+(pl.length===1?'':'s'))})}
-        if(isNew)setTimeout(function(){eProjectForm(j.project)},60);   // reopen so payments can be added straight away
+        if(isNew&&pLab(j.project.pay_status)==='Part paid')setTimeout(function(){eProjectForm(j.project)},60);   // paid in parts: reopen so each payment can be added
       }).catch(function(e){toast(e.message);throw e});
     }});
   pfx=fxWire(m,'received','currency');
@@ -2049,15 +2168,9 @@ function eProjectForm(p){
   /* no money yet = no mode of payment: greyed out the moment Payment says so. What was saved before is kept */
   var pySel=$('[name="pay_status"]',m.el);function modeLock(){var on=/^(Paid|Part paid|Advance kept)$/.test(pLab(pySel.value)),el=$('[name="mode"]',m.el),h=$('.hint',el.closest('.field'));el.disabled=!on;if(h)h.hidden=on}
   pySel.addEventListener('change',modeLock);modeLock();
-  if(isNew){var wb=document.createElement('div');wb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(wb);
-    m.plan=wpEditor(wb,'Add what this project includes. Each stage becomes a task with a due date from its estimate; when you tick one, the next starts. After the last one, a payment task appears. Leave it empty for a project with no tasks.');
-    $('.mb',m.el).insertAdjacentHTML('beforeend','<p class="faint" style="margin-top:var(--sp-4);font-size:var(--fs-sm)">After adding, you can record dated payments for this project.</p>');return m}
-  if(false){
-    var cn=document.createElement('div');cn.className='banner banner--info';cn.style.marginTop='var(--sp-4)';
-    cn.innerHTML='<div><b>Not counted yet.</b> This project came from your yearly sheet, where its money is a separate payment. That payment is not linked to this project, so to avoid counting it twice, "Received so far" is not counted. Link the payment under <b>Needs checking</b>, or <button class="btn btn--sm" type="button" data-cnt style="margin-left:6px">count it here instead</button></div>';
-    $('.mb',m.el).appendChild(cn);$('[data-cnt]',cn).addEventListener('click',function(){m.countOn=true;cn.innerHTML='<div>"Received so far" will be counted when you save.</div>'});
-  }
-  var fb=document.createElement('div');fb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(fb);
+  ui=pfLayout(m,p,isNew);
+  if(isNew){m.plan=wpEditor(ui.plan,'Optional. Each stage becomes a task with a due date, then a payment reminder at the end.');return m}
+  var fb=ui.plan;
   (function paintFlow(){var fv=flowView(p.num);
     if(fv){fb.innerHTML='<h5 style="margin-bottom:6px">Work plan</h5><div class="fl-steps">'+fv.steps+'</div>'+(fv.cur?'<div class="fl-cur"><span class="muted" style="font-size:var(--fs-sm)">Now: <b class="strong">'+esc(fv.cur.flow.type)+'</b></span>'+fv.due+'</div>':fv.done?'<p class="faint" style="font-size:var(--fs-sm)">All stages done.</p>':'')+'<button class="btn btn--sm" type="button" data-wmore style="margin-top:10px">'+ic('plus')+'Add stages</button><div data-wbox style="margin-top:10px"></div>'}
     else fb.innerHTML='<button class="btn btn--sm" type="button" data-wmore>'+ic('plus')+'Add a work plan</button><div data-wbox style="margin-top:10px"></div>';
@@ -2065,14 +2178,15 @@ function eProjectForm(p){
       bx.insertAdjacentHTML('beforeend','<button class="btn btn--primary btn--sm" type="button" data-wsave>Save stages</button>');
       $('[data-wsave]',bx).addEventListener('click',function(){var pl=ed.get();if(!pl.length){toast('Add at least one stage');return}flowStart(p,pl).then(function(){toast('Work plan saved');paintFlow()})})});
   })();
-  var box=document.createElement('div');box.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(box);
+  var box=ui.pays;
   function paint(){
     var ps=E.d.payments.filter(function(x){return x.project_num===p.num}).sort(function(a,b){return b.year-a.year||b.id-a.id});
-    box.innerHTML='<div class="row-end" style="margin-bottom:8px"><h5>Payments</h5><button class="btn btn--sm" type="button" data-padd>'+ic('plus')+'Add payment</button></div>'
+    box.innerHTML='<div class="row-end" style="margin-bottom:8px"><h5>Payments received</h5><button class="btn btn--sm" type="button" data-padd>'+ic('plus')+'Add payment</button></div>'
       +(ps.length?'<div class="table-wrap"><table><thead><tr><th>Year</th><th>Date</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
         +ps.map(function(x){return '<tr><td>'+x.year+(eManual(x)?'':' <span class="badge" title="From your yearly sheet: shown for reference, not counted">yearly sheet</span>')+'</td><td class="muted">'+esc(x.date_label||'')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+fxNoteHTML(x)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-pedit="'+x.id+'">Edit</button><button class="btn btn--ghost btn--sm" type="button" data-pdel="'+x.id+'">Delete</button></td></tr>'}).join('')
-        +'</tbody></table></div><p class="faint" style="margin-top:6px;font-size:var(--fs-sm)">Payments you add here count instead of "Received so far", each in the year it came in. Rows marked yearly sheet come from your yearly summary and are shown for reference only.</p>'
-      :'<p class="faint" style="font-size:var(--fs-sm)">None. Add payments when money comes in parts or in different years; otherwise "Received so far" is enough.</p>');
+        +'</tbody></table></div><p class="faint" style="margin-top:6px;font-size:var(--fs-sm)">Each payment you add counts in the year it came in. Rows marked yearly sheet come from your yearly summary and are shown for reference only.</p>'
+      :'<p class="faint" style="font-size:var(--fs-sm)">None yet. Add one for each time money comes in. The total then comes from this list.</p>');
+    ui.refresh();
     $('[data-padd]',box).addEventListener('click',function(){ePaymentForm(p,null,paint)});
     $$('[data-pedit]',box).forEach(function(b){b.addEventListener('click',function(){var x=E.d.payments.find(function(y){return String(y.id)===b.getAttribute('data-pedit')});if(x)ePaymentForm(p,x,paint)})});
     $$('[data-pdel]',box).forEach(function(b){b.addEventListener('click',function(){var id=Number(b.getAttribute('data-pdel'));
@@ -2093,7 +2207,7 @@ function fxFields(cur){return [
   {k:'orig_amount',l:'Client paid',t:'number',ph:'e.g. 50',hint:'In the client\'s currency. The rate and rupees fill in by themselves.'},
   {k:'orig_currency',l:'Client\'s currency',t:'select',opts:E_CUR,d:cur},
   {k:'paid_on',l:'Date received',t:'date'},
-  {k:'fx_rate',l:'Conversion rate (\u20b9)',t:'number',hint:'The rate on the date received, or the average for the project\'s year when there is no date. Type your own if your bank gave a different one.'}]}
+  {k:'fx_rate',l:'Conversion rate (\u20b9)',t:'number',hint:'Fills in by itself. Change it if your bank gave a different one.'}]}
 /* amt: the field that holds what reached you; cur: the field with its currency */
 function fxWire(m,amt,cur){
   var el=$('form',m.el).elements,O=el.orig_amount,C=el.orig_currency,D=el.paid_on,R=el.fx_rate,A=el[amt],K=el[cur],hint=$('.hint',R.closest('.field')),base=hint.textContent,seq=0,st={busy:false};
