@@ -605,11 +605,12 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     if (!raw || /^(nil|cancelled|free|n\/a|-)$/i.test(raw)) return { n: null, cur: null, raw: raw };
     var cur = null;
     if (/₹|\brs\.?\s*\d|\binr\b/i.test(raw)) cur = 'INR';
+    else if (/\bA\$|\bAU\$/i.test(raw)) cur = 'AUD';
     else if (/\$|\busd\b/i.test(raw)) cur = 'USD';
     else if (/\baud\b/i.test(raw)) cur = 'AUD';
     else if (/€|\beur\b/i.test(raw)) cur = 'EUR';
     else if (/£|\bgbp\b/i.test(raw)) cur = 'GBP';
-    var cleaned = raw.replace(/₹|\$|€|£|\bUSD\b|\bINR\b|\bAUD\b|\bEUR\b|\bGBP\b|\bRs\.?/gi, '').trim();
+    var cleaned = raw.replace(/\bAU?\$|₹|\$|€|£|\bUSD\b|\bINR\b|\bAUD\b|\bEUR\b|\bGBP\b|\bRs\.?/gi, '').trim();
     if (/^[\d,]+(\.\d+)?(\s*\+\s*[\d,]+(\.\d+)?)*$/.test(cleaned)) {
       var sum = 0; cleaned.split('+').forEach(function (p) { sum += num(p.trim()); });
       return { n: sum, cur: cur, raw: raw };
@@ -1803,7 +1804,7 @@ function eSyncPlan(sheet){
     function add(k,from,to,set,why){ch.push({p:p,k:k,from:from,to:to,set:set,why:why||''})}
     /* project status: compared by meaning, so Closed and Finished are the same */
     var a=sLab(p.status),b=sLab(q.status);
-    if(q.status&&a!==b)add('status',a,b,{status:q.status},(a==='Done'||a==='Cancelled')&&b==='In progress'?'The website looks more up to date':'');
+    if(q.status&&a!==b)add('status',a,b,{status:q.status},(a==='Done'||a==='Cancelled')&&b==='In progress'?'The website looks more up to date':a==='Done'&&b==='Cancelled'&&Number(p.received)>0&&/^(paid|pad)$/i.test(p.pay_status||'')?'The website says this was done and paid':'');
     var pay=/^advanced?\s+(kept|paid)$/i.test(q.pay_status)?'Advance kept':/^(paid|pad)$/i.test(q.pay_status)?'Paid':q.pay_status;
     a=pLab(p.pay_status);b=pLab(pay);
     if(pay&&a!==b&&!(b==='Unpaid'&&a==='-'))add('pay',a,b,{pay_status:pay},b==='Unpaid'&&/paid|kept/i.test(a)?'The website looks more up to date':'');
