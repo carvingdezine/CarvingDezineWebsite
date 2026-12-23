@@ -1820,7 +1820,7 @@ function eSyncPlan(sheet){
           else if(q.orig_amount&&avg&&(q.fx_rate<avg*0.75||q.fx_rate>avg*1.2))w='\u20b9'+q.fx_rate+' per dollar; the usual rate then was about \u20b9'+avg;
           else if(p.orig_amount&&!q.orig_amount&&cur!=='INR')w='This would remove the rupee amount';
           add('money',show(p.received,was,p.orig_amount,p.orig_currency),show(q.received,cur,q.orig_amount,q.orig_currency),
-            {received:n2(q.received),currency:cur,orig_amount:q.orig_amount||null,orig_currency:q.orig_amount?q.orig_currency:null,fx_rate:q.orig_amount?q.fx_rate:null},w)}}}
+            Object.assign(!p.cost_currency&&Number(p.cost)>0?{cost:n2(p.cost),cost_currency:eQCur(p)}:{},{received:n2(q.received),currency:cur,orig_amount:q.orig_amount||null,orig_currency:q.orig_amount?q.orig_currency:null,fx_rate:q.orig_amount?q.fx_rate:null}),w)}}}
     if(q.cost>0){var qc=eQCur(p),cc=q.cost_known||!(Number(p.cost)>0)?(q.cost_currency||'INR'):qc;
       if(n2(p.cost)!==n2(q.cost)||cc!==qc)add('cost',Number(p.cost)>0?em(p.cost,qc):'blank',em(q.cost,cc),{cost:n2(q.cost),cost_currency:cc})}
     if(q.sheet_tds&&!eHasPay(p,L)&&n2(q.sheet_tds)!==n2(p.tds))add('tds',Number(p.tds)>0?em(p.tds,'INR'):'blank',em(q.sheet_tds,'INR'),{tds:n2(q.sheet_tds)},q.currency!=='INR'||q.orig_amount||!(q.received>0)||q.sheet_tds>q.received*0.3?'Does not look like TDS':'');
@@ -2353,7 +2353,8 @@ var INR_MODE=/neft|rtgs|imps|upi|gpay|google ?pay|phone ?pe|paytm|cheque|check|c
 /* Rows whose received money is rupees but is stored as dollars (quoted in USD, received in INR after conversion) */
 function eCurFixes(d){var ok={};try{ok=JSON.parse(localStorage.getItem('cd_cur_ok')||'{}')}catch(e){}var out=[];
   d.projects.forEach(function(p){if(ok[p.num]||ePay(p))return;var rc=p.currency||'INR',rec=Number(p.received)||0,cost=Number(p.cost)||0,qc=eQCur(p);
-    if(rc==='USD'&&rec>0&&cost>0&&rec>cost*20&&!/\$|usd/i.test(p.recv_raw||''))out.push({p:p,to:{currency:'INR',cost_currency:'USD'},sure:true,why:'Quoted '+em(cost,'USD')+', received '+rec.toLocaleString('en-IN')+': that is rupees'});
+    if(rc==='INR'&&qc==='INR'&&p.orig_currency==='USD'&&Number(p.orig_amount)>0&&cost>0&&cost<=Number(p.orig_amount)*5&&rec>cost*20)out.push({p:p,to:{currency:'INR',cost_currency:'USD'},sure:true,why:'The client paid '+em(p.orig_amount,'USD')+', so the quote of '+cost.toLocaleString('en-US')+' is dollars'});
+    else if(rc==='USD'&&rec>0&&cost>0&&rec>cost*20&&!/\$|usd/i.test(p.recv_raw||''))out.push({p:p,to:{currency:'INR',cost_currency:'USD'},sure:true,why:'Quoted '+em(cost,'USD')+', received '+rec.toLocaleString('en-IN')+': that is rupees'});
     else if(rc==='USD'&&rec>0&&!cost&&INR_MODE.test(p.mode||'')&&!/\$|usd/i.test(p.recv_raw||''))out.push({p:p,to:{currency:'INR',cost_currency:'USD'},sure:false,why:'Paid by '+p.mode+', so probably rupees (no quote to compare)'});
     else if(!p.cost_currency&&qc!==rc&&cost>0)out.push({p:p,to:{currency:rc,cost_currency:qc},sure:true,why:'Quote written in '+qc+', money received in '+rc});
   });return out}
