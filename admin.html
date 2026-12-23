@@ -58,7 +58,8 @@ var t,idle=60*60*1000;function reset(){clearTimeout(t);t=setTimeout(function(){l
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;font-family:var(--font);font-size:var(--fs-md);line-height:1.55;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;transition:background var(--dur-base),color var(--dur-base)}
 h1,h2,h3,h4,h5{margin:0;color:var(--text-strong);font-weight:600;line-height:1.15;letter-spacing:-.015em}
-h1{font-size:var(--fs-4xl);font-weight:700;letter-spacing:-.03em}h2{font-size:var(--fs-2xl)}h3{font-size:var(--fs-xl)}h4{font-size:var(--fs-lg)}h5{font-size:var(--fs-md)}
+/* one scale everywhere: page title 44, section 24, card title 17, text 15, notes 13 */
+h1{font-size:2.75rem;font-weight:800;letter-spacing:-.035em}h2,h3{font-size:1.5rem;font-weight:700;letter-spacing:-.02em}h4{font-size:1.25rem;font-weight:700}h5{font-size:1.0625rem}
 p{margin:0}a{color:var(--accent-text)}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 img,svg{max-width:100%}
@@ -69,7 +70,7 @@ kbd{font-family:var(--mono);font-size:.75rem;background:var(--surface-2);border:
 [hidden]{display:none!important}
 .muted{color:var(--text-muted)}.faint{color:var(--text-faint)}.strong{color:var(--text-strong)}
 .eyebrow{font-size:var(--fs-xs);font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-text)}
-.lead{font-size:var(--fs-lg);color:var(--text-muted);max-width:70ch;line-height:1.6}
+.lead{font-size:.9375rem;color:var(--text-muted);max-width:none;line-height:1.6}
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:8px;border:2px solid transparent;background-clip:content-box}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
@@ -99,14 +100,15 @@ kbd{font-family:var(--mono);font-size:.75rem;background:var(--surface-2);border:
 .crumb{font-size:var(--fs-sm);color:var(--text-muted);display:flex;gap:var(--sp-2);align-items:center;min-width:0;white-space:nowrap;overflow:hidden}
 .crumb b{color:var(--text-strong);font-weight:600}.spacer{flex:1}
 .menu-btn.btn{display:none}
-.page-wrap{padding:var(--sp-10) var(--sp-8) var(--sp-20);max-width:1360px;width:100%;margin:0 auto}
+.page-wrap{padding:var(--sp-10) var(--sp-8) var(--sp-20);max-width:none;width:100%;margin:0}
 .page{display:none}.page.active{display:block;animation:pageIn var(--dur-slow) var(--ease-enter)}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .page-head{margin-bottom:var(--sp-6);display:grid;gap:var(--sp-3)}
 .page-head .row-end{display:flex;gap:var(--sp-3);align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
 .block{margin-bottom:var(--sp-10)}
 .block>.bh{display:grid;gap:var(--sp-2);margin-bottom:var(--sp-5)}
-.block>.bh p{color:var(--text-muted);max-width:75ch}
+.block>.bh p{color:var(--text-muted);font-size:.875rem;max-width:none}
+.block>summary{font-size:.875rem;color:var(--text-muted);cursor:pointer}.block>summary>b,.block>summary label>b{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--text-strong);line-height:1.2}
 .grid{display:grid;gap:var(--sp-5)}
 .g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--sp-6);align-items:start}
@@ -169,8 +171,8 @@ kbd{font-family:var(--mono);font-size:.75rem;background:var(--surface-2);border:
 .panel>.ph{padding:var(--sp-4) var(--sp-5);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:var(--sp-3);justify-content:space-between;flex-wrap:wrap}
 .panel>.ph h5{font-size:var(--fs-sm)}.panel>.pb{padding:var(--sp-5)}
 .kpi{display:grid;gap:var(--sp-1)}
-.kpi .v{font-size:var(--fs-3xl);font-weight:700;letter-spacing:-.03em;color:var(--text-strong);line-height:1.1}
-.kpi .l{font-size:var(--fs-sm);color:var(--text-muted)}.kpi .s{font-size:var(--fs-xs);color:var(--text-faint)}
+.kpi .v{font-size:2rem;font-weight:700;letter-spacing:-.03em;color:var(--text-strong);line-height:1.1}
+.kpi .l{font-size:.8125rem;font-weight:500;color:var(--text-muted)}.kpi .s{font-size:var(--fs-xs);color:var(--text-faint)}
 .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:600;background:var(--surface-3);color:var(--text-muted);white-space:nowrap}
 .badge--accent{background:var(--accent-soft);color:var(--accent-text)}
 .badge--info{background:var(--info-soft);color:var(--info)}
@@ -213,7 +215,8 @@ tr.chk>td:first-child{box-shadow:inset 3px 0 0 var(--danger)}
 tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .chk-r{display:inline-block;margin:3px 6px 0 0;padding:0 7px;border-radius:var(--r-pill);font-size:10.5px;font-weight:500;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);white-space:nowrap}
 .ea-bar{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin-bottom:12px}
-.ea-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--text-muted)}.ea-f .select{min-width:120px}.ea-q .input{width:240px}
+.ea-f{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-xs);color:var(--text-muted)}.ea-f{flex:1 1 104px;min-width:0}.ea-f .select{min-width:0;width:100%}.ea-q{flex:2 1 200px}.ea-q .input{width:100%}
+.modal .block>summary>b,.modal .block>summary label>b{font-size:1rem;letter-spacing:0}
 .ea-chk{display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);padding-bottom:8px;cursor:pointer}
 .ea-pg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:var(--fs-sm)}
 @media(max-width:640px){.ea-q,.ea-q .input{width:100%}.ea-f{flex:1 1 140px}.ea-f .select{min-width:0;width:100%}}
@@ -1830,7 +1833,7 @@ function eSyncPlan(sheet){
       add('start',p.start_label||(p.start_year?String(p.start_year):'blank'),sl,{start_label:sl,start_year:q.start_year})}
     if(q.end_label&&!/unclear/.test(q.end_label)&&nm(q.end_label)!==nm(p.end_label))add('end',p.end_label||'blank',q.end_label,{end_label:q.end_label});
     if(q.mode&&nm(q.mode)!==nm(p.mode))add('mode',p.mode||'blank',q.mode,{mode:q.mode});
-    var src=function(v){return nm(v).replace(/s$/,'')};
+    var src=function(v){return nm(eSrcName(v))};
     if(q.source&&(src(q.source)!==src(p.source)||q.payout!==ePay(p)))add('source',(p.source||'blank')+(q.payout!==ePay(p)?ePay(p)?' (money out)':' (money in)':''),q.source+(q.payout!==ePay(p)?q.payout?' (money out)':' (money in)':''),{source:q.source,payout:q.payout});
   });
   return{ch:ch,skip:skip}}
@@ -1977,6 +1980,12 @@ function eModeOpts(cur){var a=E_MODE.slice(),has=function(v){return a.some(funct
   eModes((E.d&&E.d.projects)||[]).forEach(function(v){if(!has(v)&&!/^(cancelled|closed|pending|paid|unpaid|balance|advanced? kept|charity|domain)$/i.test(v))a.push(v)});
   cur=String(cur||'').trim();if(cur&&!has(cur))a.unshift(cur);
   return [['','Not set']].concat(a.map(function(x){return [x,x]}),[['__other','Other (type it)']])}
+/* Source: one spelling for each, plus any other you have used */
+var E_SRC=['Client','Referral','Website','Freelancer','Elance','GAF','RAC','Guru','Scriptlance','Freelancer.com','Upwork','LinkedIn','Instagram','Behance','Dribbble','Reddit','Friend','Relative'];
+function eSrcName(v){v=String(v||'').trim();var k=v.toLowerCase();if(k==='clients')return 'Client';if(k==='freelancers')return 'Freelancer';if(k==='sl'||k==='scriptlancer')return 'Scriptlance';return E_SRC.filter(function(x){return x.toLowerCase()===k})[0]||v}
+function eSrcOpts(cur){var a=E_SRC.slice(),has=function(v){return a.some(function(x){return x.toLowerCase()===v.toLowerCase()})};
+  ((E.d&&E.d.projects)||[]).forEach(function(p){var v=eSrcName(p.source);if(v&&!has(v))a.push(v)});cur=eSrcName(cur);if(cur&&!has(cur))a.unshift(cur);
+  return [['','Not set']].concat(a.map(function(x){return [x,x]}),[['__other','Other (type it)']])}
 function eApi(body){
   if(!ekey())return Promise.reject(new Error('Add your admin key first (Studio > Site connection)'));
   return fetch('/api/earnings',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ekey()},body:JSON.stringify(body)})
@@ -2005,7 +2014,7 @@ function eProjectForm(p){
       {k:'end_label',l:'Delivered / ended on',ph:'e.g. 30 Apr 2026 (optional)'},
       {k:'invoice',l:'Invoice / reference no.',ph:'e.g. CD-2026-014'},
       {k:'scope',l:'Scope of work',full:true},
-      {k:'source',l:'Source',ph:'Clients, Referral, Behance ...'},
+      {k:'source',l:'Source',t:'select',opts:eSrcOpts(p.source),syn:eSrcName,hint:'Where the work came from. Freelancer means you paid them.'},
       {k:'mode',l:'Mode of payment',t:'select',opts:eModeOpts(p.mode),syn:eModeName},
       {k:'payout',l:'This project is',t:'select',opts:[['no','Client work: money in'],['yes','A freelancer I paid: money out']],hint:'Source "Freelancer" is always money out.'},
       {k:'notes',l:'Notes',t:'textarea',full:true,ph:'Anything to remember: brief, contacts, what was agreed'}]),
@@ -2028,7 +2037,7 @@ function eProjectForm(p){
     }});
   pfx=fxWire(m,'received','currency');
   /* "Other" turns the dropdown into a box to type a new mode in; it is in the list from then on */
-  var ms=$('[name="mode"]',m.el);ms.addEventListener('change',function(){if(ms.value!=='__other')return;var i=document.createElement('input');i.className='input';i.name='mode';i.type='text';i.maxLength=80;i.placeholder='Type the mode of payment';i.setAttribute('aria-label','Mode of payment');ms.replaceWith(i);i.focus()});
+  [['mode','Type the mode of payment'],['source','Type where it came from']].forEach(function(w){var ms=$('[name="'+w[0]+'"]',m.el);ms.addEventListener('change',function(){if(ms.value!=='__other')return;var i=document.createElement('input');i.className='input';i.name=w[0];i.type='text';i.maxLength=80;i.placeholder=w[1];i.setAttribute('aria-label',w[1]);ms.replaceWith(i);i.focus()})});
   if(isNew){var wb=document.createElement('div');wb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(wb);
     m.plan=wpEditor(wb,'Add what this project includes. Each stage becomes a task with a due date from its estimate; when you tick one, the next starts. After the last one, a payment task appears. Leave it empty for a project with no tasks.');
     $('.mb',m.el).insertAdjacentHTML('beforeend','<p class="faint" style="margin-top:var(--sp-4);font-size:var(--fs-sm)">After adding, you can record dated payments for this project.</p>');return m}
@@ -2174,7 +2183,7 @@ function eRenderAll(){
   function uniq(a){return a.filter(function(v,i){return v!==''&&v!=null&&a.indexOf(v)===i})}
   var years=uniq(d.projects.map(function(p){return p.start_year||''})).sort(function(a,b){return b-a}),
       sts=uniq(d.projects.map(function(p){return sLab(p.status)})).sort(),pays=uniq(d.projects.map(function(p){return pLab(p.pay_status)})).sort(),
-      curs=uniq(d.projects.map(function(p){return p.currency||''})).sort(),srcs=uniq(d.projects.map(function(p){return String(p.source||'').trim()})).sort(),modes=uniq(d.projects.map(function(p){return String(p.mode||'').trim()})).sort();
+      curs=uniq(d.projects.map(function(p){return p.currency||''})).sort(),srcs=uniq(d.projects.map(function(p){return eSrcName(p.source)})).sort(),modes=uniq(d.projects.map(function(p){return eModeName(p.mode)})).sort();
   var q=EA.q.toLowerCase().trim();
   var pl=d.projects.filter(function(p){
     if(EA.yr&&String(p.start_year||'')!==EA.yr)return false;
@@ -2184,8 +2193,8 @@ function eRenderAll(){
     if(EA.type==='client'&&ePay(p))return false;
     if(EA.type==='freelancer'&&!ePay(p))return false;
     if(EA.chk&&!chk(p).length)return false;
-    if(EA.src&&String(p.source||'').trim()!==EA.src)return false;
-    if(EA.mode&&String(p.mode||'').trim()!==EA.mode)return false;
+    if(EA.src&&eSrcName(p.source)!==EA.src)return false;
+    if(EA.mode&&eModeName(p.mode)!==EA.mode)return false;
     return !q||(p.num+' '+p.name+' '+p.client+' '+p.country+' '+p.scope+' '+(p.mode||'')+' '+(p.invoice||'')+' '+(p.notes||'')).toLowerCase().indexOf(q)>-1});
   function amt(p){var m=eMoneyOf(p,L);return Object.keys(m).reduce(function(t,k){return t+toINR(m[k],k,p.start_year)},0)}
   var KEY={num:function(p){return p.num},name:function(p){return String(p.name||'').toLowerCase()},client:function(p){return String(p.client||'').toLowerCase()},
