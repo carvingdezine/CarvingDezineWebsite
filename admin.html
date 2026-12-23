@@ -222,6 +222,7 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 @media(max-width:640px){.ea-q,.ea-q .input{width:100%}.ea-f{flex:1 1 140px}.ea-f .select{min-width:0;width:100%}}
 .anmap{width:100%;height:auto;display:block}.anmap .sea{fill:var(--surface-2)}.anmap .land{fill:var(--surface-3);stroke:var(--border-strong,var(--border));stroke-width:.25}.anmap .dots circle{fill:var(--accent);fill-opacity:.75;stroke:var(--surface);stroke-width:.4}
 .ck-filter{gap:6px}.ckf{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:var(--r-pill);font:inherit;font-size:var(--fs-xs);font-weight:500;border:1px solid color-mix(in srgb,var(--danger) 45%,transparent);color:var(--danger);background:none;cursor:pointer}.ckf:hover{background:var(--danger-soft)}.ckf.on{background:var(--danger);border-color:var(--danger);color:#fff}
+.select:disabled,.input:disabled{opacity:.5;cursor:not-allowed;background-color:var(--surface-2)}
 .pnum{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);white-space:nowrap}
 .fxh{font-size:var(--fs-xs);white-space:nowrap}
 .fx-box summary{cursor:pointer}.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.fx-y{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-xs);color:var(--text-muted)}.fx-y .input{padding:6px 8px}
@@ -1980,6 +1981,13 @@ function eModeOpts(cur){var a=E_MODE.slice(),has=function(v){return a.some(funct
   eModes((E.d&&E.d.projects)||[]).forEach(function(v){if(!has(v)&&!/^(cancelled|closed|pending|paid|unpaid|balance|advanced? kept|charity|domain)$/i.test(v))a.push(v)});
   cur=String(cur||'').trim();if(cur&&!has(cur))a.unshift(cur);
   return [['','Not set']].concat(a.map(function(x){return [x,x]}),[['__other','Other (type it)']])}
+/* Country: every country, one spelling each */
+var E_CTRY='Afghanistan|Albania|Algeria|Andorra|Angola|Argentina|Armenia|Australia|Austria|Azerbaijan|Bahamas|Bahrain|Bangladesh|Barbados|Belarus|Belgium|Belize|Benin|Bhutan|Bolivia|Bosnia and Herzegovina|Botswana|Brazil|Brunei|Bulgaria|Burkina Faso|Burundi|Cambodia|Cameroon|Canada|Cape Verde|Central African Republic|Chad|Chile|China|Colombia|Comoros|Congo|Costa Rica|Croatia|Cuba|Cyprus|Czech Republic|Denmark|Djibouti|Dominica|Dominican Republic|DR Congo|East Timor|Ecuador|Egypt|El Salvador|Equatorial Guinea|Eritrea|Estonia|Eswatini|Ethiopia|Fiji|Finland|France|Gabon|Gambia|Georgia|Germany|Ghana|Greece|Grenada|Guatemala|Guinea|Guinea-Bissau|Guyana|Haiti|Honduras|Hong Kong|Hungary|Iceland|India|Indonesia|Iran|Iraq|Ireland|Israel|Italy|Ivory Coast|Jamaica|Japan|Jordan|Kazakhstan|Kenya|Kiribati|Kosovo|Kuwait|Kyrgyzstan|Laos|Latvia|Lebanon|Lesotho|Liberia|Libya|Liechtenstein|Lithuania|Luxembourg|Madagascar|Malawi|Malaysia|Maldives|Mali|Malta|Marshall Islands|Mauritania|Mauritius|Mexico|Micronesia|Monaco|Mongolia|Montenegro|Morocco|Mozambique|Myanmar|Namibia|Nauru|Nepal|Netherlands|New Zealand|Nicaragua|Niger|Nigeria|North Korea|North Macedonia|Norway|Oman|Pakistan|Palau|Palestine|Panama|Papua New Guinea|Paraguay|Peru|Philippines|Poland|Portugal|Qatar|Republic of Moldova|Romania|Russia|Rwanda|Saint Kitts and Nevis|Saint Lucia|Saint Vincent and the Grenadines|Samoa|San Marino|Sao Tome and Principe|Saudi Arabia|Senegal|Serbia|Seychelles|Sierra Leone|Singapore|Slovakia|Slovenia|Solomon Islands|Somalia|South Africa|South Korea|South Sudan|Spain|Sri Lanka|Sudan|Suriname|Sweden|Switzerland|Syria|Taiwan|Tajikistan|Tanzania|Thailand|Togo|Tonga|Trinidad and Tobago|Tunisia|Turkey|Turkmenistan|Tuvalu|Uganda|Ukraine|United Arab Emirates|United Kingdom|United States|Uruguay|Uzbekistan|Vanuatu|Vatican City|Venezuela|Vietnam|Yemen|Zambia|Zimbabwe'.split('|');
+var E_CALT={usa:'United States',us:'United States','united state':'United States','united stated':'United States',uk:'United Kingdom',uae:'United Arab Emirates',hongkong:'Hong Kong',phillipines:'Philippines',moldova:'Republic of Moldova'};
+function eCtryName(v){v=String(v||'').trim();var k=v.toLowerCase();return E_CALT[k]||E_CTRY.filter(function(x){return x.toLowerCase()===k})[0]||v}
+function eCtryOpts(cur){var c={};((E.d&&E.d.projects)||[]).forEach(function(p){var v=eCtryName(p.country);if(v)c[v]=(c[v]||0)+1});cur=eCtryName(cur);
+  var top=Object.keys(c).sort(function(a,b){return c[b]-c[a]}).slice(0,6),rest=E_CTRY.concat(Object.keys(c),cur?[cur]:[]).filter(function(x,i,a){return top.indexOf(x)<0&&a.indexOf(x)===i}).sort();   // the ones you use most come first
+  return [['','Not set']].concat(top.concat(rest).map(function(x){return [x,x]}),[['__other','Other (type it)']])}
 /* Source: one spelling for each, plus any other you have used */
 var E_SRC=['Client','Referral','Website','Freelancer','Elance','GAF','RAC','Guru','Scriptlance','Freelancer.com','Upwork','LinkedIn','Instagram','Behance','Dribbble','Reddit','Friend','Relative'];
 function eSrcName(v){v=String(v||'').trim();var k=v.toLowerCase();if(k==='clients')return 'Client';if(k==='freelancers')return 'Freelancer';if(k==='sl'||k==='scriptlancer')return 'Scriptlance';return E_SRC.filter(function(x){return x.toLowerCase()===k})[0]||v}
@@ -1999,7 +2007,7 @@ function eProjectForm(p){
   var pfx,m=formModal({title:isNew?'Add project':'Edit project #'+p.num,wide:true,saveLabel:isNew?'Add project':'Save changes',
     values:Object.assign({},p,{payout:ePay(p)?'yes':'no',cost_currency:p.num==null?(p.cost_currency||''):eQCur(p),orig_currency:p.orig_currency||(p.num!=null&&eQCur(p)!=='INR'?eQCur(p):'USD')}),
     fields:[{k:'name',l:'Project name',req:true,full:true},
-      {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country'},
+      {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country',t:'select',opts:eCtryOpts(p.country),syn:eCtryName},
       {k:'status',l:'Status',t:'select',opts:eOpts(E_STATUS,p.status,sLab),syn:sLab,d:'Progress',hint:'Done counts as a successful project. On hold: agreed but not started yet.'},
       {k:'pay_status',l:'Payment',t:'select',opts:eOpts(E_PAY,p.pay_status,pLab),syn:pLab,d:'Pending',hint:'Part paid: some money has come in. Advance kept: you kept an advance and the project did not go ahead (it counts as earnings, nothing more is owed).'},
     ].concat(fxFields('USD'),[
@@ -2015,7 +2023,7 @@ function eProjectForm(p){
       {k:'invoice',l:'Invoice / reference no.',ph:'e.g. CD-2026-014'},
       {k:'scope',l:'Scope of work',full:true},
       {k:'source',l:'Source',t:'select',opts:eSrcOpts(p.source),syn:eSrcName,hint:'Where the work came from. Freelancer means you paid them.'},
-      {k:'mode',l:'Mode of payment',t:'select',opts:eModeOpts(p.mode),syn:eModeName},
+      {k:'mode',l:'Mode of payment',t:'select',opts:eModeOpts(p.mode),syn:eModeName,hint:'Available once Payment is Paid, Part paid or Advance kept.'},
       {k:'payout',l:'This project is',t:'select',opts:[['no','Client work: money in'],['yes','A freelancer I paid: money out']],hint:'Source "Freelancer" is always money out.'},
       {k:'notes',l:'Notes',t:'textarea',full:true,ph:'Anything to remember: brief, contacts, what was agreed'}]),
     extra:isNew?[]:[{label:'Delete project',cls:'btn--ghost',fn:function(close){
@@ -2037,7 +2045,10 @@ function eProjectForm(p){
     }});
   pfx=fxWire(m,'received','currency');
   /* "Other" turns the dropdown into a box to type a new mode in; it is in the list from then on */
-  [['mode','Type the mode of payment'],['source','Type where it came from']].forEach(function(w){var ms=$('[name="'+w[0]+'"]',m.el);ms.addEventListener('change',function(){if(ms.value!=='__other')return;var i=document.createElement('input');i.className='input';i.name=w[0];i.type='text';i.maxLength=80;i.placeholder=w[1];i.setAttribute('aria-label',w[1]);ms.replaceWith(i);i.focus()})});
+  [['mode','Type the mode of payment'],['source','Type where it came from'],['country','Type the country']].forEach(function(w){var ms=$('[name="'+w[0]+'"]',m.el);ms.addEventListener('change',function(){if(ms.value!=='__other')return;var i=document.createElement('input');i.className='input';i.name=w[0];i.type='text';i.maxLength=80;i.placeholder=w[1];i.setAttribute('aria-label',w[1]);ms.replaceWith(i);i.focus()})});
+  /* no money yet = no mode of payment: greyed out the moment Payment says so. What was saved before is kept */
+  var pySel=$('[name="pay_status"]',m.el);function modeLock(){var on=/^(Paid|Part paid|Advance kept)$/.test(pLab(pySel.value)),el=$('[name="mode"]',m.el),h=$('.hint',el.closest('.field'));el.disabled=!on;if(h)h.hidden=on}
+  pySel.addEventListener('change',modeLock);modeLock();
   if(isNew){var wb=document.createElement('div');wb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(wb);
     m.plan=wpEditor(wb,'Add what this project includes. Each stage becomes a task with a due date from its estimate; when you tick one, the next starts. After the last one, a payment task appears. Leave it empty for a project with no tasks.');
     $('.mb',m.el).insertAdjacentHTML('beforeend','<p class="faint" style="margin-top:var(--sp-4);font-size:var(--fs-sm)">After adding, you can record dated payments for this project.</p>');return m}
