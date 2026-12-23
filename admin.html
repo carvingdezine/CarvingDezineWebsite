@@ -225,7 +225,7 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .select:disabled,.input:disabled{opacity:.5;cursor:not-allowed;background-color:var(--surface-2)}
 .pfm [hidden]{display:none!important}.modal.pfm{width:min(720px,100%)}.pfm form,.pf-s,.pf-in{grid-template-columns:minmax(0,1fr)}.pfm form{display:grid;gap:var(--sp-6)}
 .pf-s{display:grid;gap:var(--sp-4);min-width:0}.pf-s+.pf-s{border-top:1px solid var(--border);padding-top:var(--sp-6)}
-.pf-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start}.pf-r.one{grid-template-columns:minmax(0,1fr)}.pf-r.cur{grid-template-columns:120px minmax(0,1fr)}
+.pf-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-4);align-items:start}.pf-r.one{grid-template-columns:minmax(0,1fr)}.pf-r.three{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-box{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4);padding:var(--sp-4);border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--border)}.field>.pf-link{justify-self:start;text-align:left}
 .pfm .input,.pfm .select{height:44px;font-size:.9375rem}
 .pf-seg,.pf-chips{display:flex;flex-wrap:wrap;gap:8px}.pf-seg button,.pf-chips button{min-height:40px;padding:0 14px;border-radius:var(--r-pill);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:var(--fs-sm);font-weight:500;cursor:pointer;transition:background var(--dur-fast),border-color var(--dur-fast)}
 .pf-chips button{min-height:34px;padding:0 12px;font-size:.8125rem}.pf-seg button:hover,.pf-chips button:hover{border-color:var(--text-faint)}.pf-seg button:focus-visible,.pf-chips button:focus-visible,.pf-link:focus-visible{outline:none;box-shadow:var(--focus)}
@@ -235,7 +235,7 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .pf-note{margin:0;font-size:var(--fs-sm);color:var(--text-muted)}.pf-acts{display:flex;flex-wrap:wrap;gap:8px 16px}.pf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .pf-more{border:1px solid var(--border);border-radius:var(--r-md)}.pf-more>summary{padding:12px 16px;cursor:pointer;font-size:var(--fs-sm)}.pf-more>summary b{font-weight:600;color:var(--text-strong)}.pf-in{padding:4px 16px 16px;display:grid;gap:var(--sp-4)}.pfm .mb>.pf-more{margin-top:var(--sp-4)}
 .pf-del{margin-right:auto}
-@media(max-width:560px){.pf-r{grid-template-columns:minmax(0,1fr)}.pf-r.cur{grid-template-columns:96px minmax(0,1fr)}.pfm .input,.pfm .select{font-size:16px}}
+@media(max-width:560px){.pf-r{grid-template-columns:minmax(0,1fr)}.pf-r.three{grid-template-columns:repeat(2,minmax(0,1fr))}.pfm .input,.pfm .select{font-size:16px}}
 .pnum{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);white-space:nowrap}
 .fxh{font-size:var(--fs-xs);white-space:nowrap}
 .fx-box summary{cursor:pointer}.fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.fx-y{display:flex;flex-direction:column;gap:2px;font-size:var(--fs-xs);color:var(--text-muted)}.fx-y .input{padding:6px 8px}
@@ -2024,6 +2024,8 @@ function dIso(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[.\/ ,-](\d{1,2
   if(m){if(+m[2]<1||+m[2]>12||+m[1]<1||+m[1]>31)return '';return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2)}
   if(/^\d{1,2} [a-z]{3,9} \d{4}$/i.test(t)){d=new Date(t+' 12:00');if(!isNaN(d))return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}return ''}
 function dLab(iso){return iso?iso.slice(8)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):''}
+function eYearNear(num){var lo=null,hi=null;((E.d&&E.d.projects)||[]).forEach(function(x){if(!dIso(x.start_label)||!x.start_year)return;if(x.num<num&&(!lo||x.num>lo.num))lo=x;if(x.num>num&&(!hi||x.num<hi.num))hi=x});
+  if(!lo||!hi)return lo&&num-lo.num<15?lo.start_year:0;return Math.abs(hi.start_year-lo.start_year)>1?0:(num-lo.num<=hi.num-num?lo:hi).start_year}
 function pfLayout(m,p,isNew){
   var form=$('form',m.el),el=form.elements,projs=(E.d&&E.d.projects)||[];
   function F(k){return el[k].closest('.field')}
@@ -2056,18 +2058,27 @@ function pfLayout(m,p,isNew){
 
   /* 2. where it stands */
   var s2=sec('Where it stands');row(s2,['status'],'one');segs('status');
-  var dr=row(s2,['start_label','end_label','start_year']),ds={};
+  var dr=row(s2,['start_label','end_label','start_year'],'three'),ds={};
   [['start_label','Started'],['end_label','Finished']].forEach(function(w){var i=el[w[0]],d=document.createElement('input'),n=document.createElement('span');d.type='date';d.className='input';d.id='pfd_'+w[0];d.setAttribute('aria-label',w[1]);n.className='hint';
-    lab(w[0],w[1]);$('label',F(w[0])).htmlFor=d.id;i.type='hidden';d.value=dIso(i.value);if(i.value&&!d.value)n.textContent='In your sheet: '+i.value;F(w[0]).appendChild(d);F(w[0]).appendChild(n);ds[w[0]]=d;
+    lab(w[0],w[1]);$('label',F(w[0])).htmlFor=d.id;i.type='hidden';d.value=dIso(i.value);if(/\d/.test(i.value)&&!d.value)n.textContent='In your sheet: '+i.value;F(w[0]).appendChild(d);F(w[0]).appendChild(n);ds[w[0]]=d;
     d.addEventListener('change',function(){i.value=dLab(d.value);n.textContent='';if(w[0]==='start_label'){if(d.value){el.start_year.value=d.value.slice(0,4);fire(el.start_year)}vis()}})});
   if(isNew&&!el.start_label.value){ds.start_label.value=today();el.start_label.value=dLab(today());el.start_year.value=today().slice(0,4)}
   lab('start_year','Year started');
+  /* no date in the sheet: projects are numbered in order, so the ones around it give the year */
+  var gy=isNew?0:eYearNear(p.num),yh=document.createElement('button');yh.type='button';yh.className='pf-link';yh.textContent='Use '+gy+' (from nearby projects)';F('start_year').appendChild(yh);
+  yh.addEventListener('click',function(){el.start_year.value=gy;fire(el.start_year);vis()});
 
   /* 3. money */
-  var s3=sec('Money');row(s3,['cost_currency','cost'],'cur');var r2=row(s3,['pay_status'],'one');segs('pay_status');row(s3,['mode'],'one half');
+  var s3=sec('Money');row(s3,['cost','cost_currency','mode'],'three');row(s3,['pay_status'],'one');segs('pay_status');
   var note=document.createElement('p');note.className='pf-note';s3.appendChild(note);
-  var mr=row(s3,['orig_currency','orig_amount'],'cur'),use=document.createElement('div');use.className='pf-acts';s3.appendChild(use);
-  var fr=row(s3,['paid_on','fx_rate']);row(s3,['received','tds']);
+  /* the money that moved: how much, which currency, when. Foreign money then asks one thing: rupees or not */
+  var pb=document.createElement('div');pb.className='pf-box';s3.appendChild(pb);
+  var mr=row(pb,['orig_amount','orig_currency','paid_on'],'three'),use=document.createElement('div');use.className='pf-acts';pb.appendChild(use);
+  var kq=document.createElement('div');kq.className='field';kq.innerHTML='<span class="label"></span><div class="pf-seg" role="group" aria-label="Count it in"><button type="button" data-k="inr">Rupees</button><button type="button" data-k="own"></button></div>';pb.appendChild(kq);
+  var fr=row(pb,['fx_rate','received']),tr=row(pb,['tds']);
+  $('[data-k="own"]',kq).addEventListener('click',function(){var C=el.orig_currency.value;if(el.currency.value===C)return;el.currency.value=C;if(Number(el.orig_amount.value)>0)fire(el.currency);else el.received.value='';vis()});
+  $('[data-k="inr"]',kq).addEventListener('click',function(){if(el.currency.value==='INR')return;var r=Number(el.received.value)||0;if(gy&&!Number(el.start_year.value)&&!el.paid_on.value){el.start_year.value=gy}
+    el.orig_amount.value=r||'';el.currency.value='INR';el.fx_rate.value='';fire(el.currency);vis()});
   F('currency').hidden=true;s3.appendChild(F('currency'));
   var pays=document.createElement('div');
   var pm=more('Paid in parts?',s3);$('summary span',pm).textContent='Record each payment with its date';$('.pf-in',pm).appendChild(pays);if(isNew)pm.hidden=true;
@@ -2083,22 +2094,25 @@ function pfLayout(m,p,isNew){
   function split(){return !isNew&&((E.d&&E.d.payments)||[]).some(function(x){return x.project_num===p.num&&eManual(x)})}
   /* advance to a freelancer: how much of the agreed price is left to pay */
   function advNote(){var c=el.cost_currency.value||'INR',got=el.orig_currency.value===c&&Number(el.orig_amount.value)>0?Number(el.orig_amount.value):el.currency.value===c?Number(el.received.value)||0:0,left=(Number(el.cost.value)||0)-got;
-    return 'Counts as money paid out.'+(got>0&&left>0&&sLab(el.status.value)!=='Cancelled'?' '+em(Math.round(left*100)/100,c)+' of the agreed '+em(Number(el.cost.value),c)+' is left to pay.':'')}
+    return (got>0&&left>0&&sLab(el.status.value)!=='Cancelled'?em(Math.round(left*100)/100,c)+' of the agreed '+em(Number(el.cost.value),c)+' is left to pay.':'')}
   function vis(){
     var out=el.payout.value==='yes',pl=pLab(el.pay_status.value),on=/^(Paid|Part paid|Advance (kept|paid))$/.test(pl),C=el.orig_currency.value,K=el.currency.value,parts=split(),
       home=C==='INR',kept=!home&&K!=='INR',fx=!home&&!kept,rec=Number(el.received.value)||0,cost=Number(el.cost.value)||0,show=on&&!parts;
     lab('client',out?'Freelancer':'Client');lab('name','Project name *');lab('cost',out?'Agreed price':'Quoted price');lab('cost_currency','Currency');lab('mode',out?'How you paid':'How they paid');lab('pay_status','Payment');
-    lab('orig_currency',out?'Paid in':'Received in');lab('orig_amount',out?(pl==='Advance paid'?'Advance you paid':'You paid'):'Client paid');lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Rate (\u20b9 for 1 '+C+')');
-    lab('received',fx?(out?'Rupees that left your bank':'Rupees that reached your bank'):kept?'Amount ('+K+')':(out?(pl==='Advance paid'?'Advance you paid (\u20b9)':'You paid (\u20b9)'):pl==='Advance kept'?'Advance you kept (\u20b9)':'Received (\u20b9)'));
-    mr.hidden=!show;F('orig_amount').hidden=!fx;fr.hidden=!show||kept;F('fx_rate').hidden=!fx;F('received').parentNode.hidden=!show;
-    F('tds').hidden=out||!(Number(el.tds.value)>0||home&&/^(india|mumbai|)$/i.test(el.country.value));
-    F('start_year').hidden=!!ds.start_label.value;F('end_label').hidden=/^(In progress|On hold)$/.test(sLab(el.status.value))&&!el.end_label.value;
+    var amt=pl==='Advance paid'?'Advance you paid':out?'You paid':pl==='Advance kept'?'Advance you kept':'Client paid';
+    lab('orig_currency','Currency');lab('orig_amount',amt);lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Rupees for 1 '+C);
+    lab('received',fx?(out?'Rupees that left your bank':'Rupees you received'):amt);
+    /* the amount you type sits first; with a conversion, the rupees sit next to the rate */
+    var rf=F('received');if(fx&&rf.parentNode!==fr)fr.appendChild(rf);else if(!fx&&rf.parentNode!==mr)mr.insertBefore(rf,mr.firstChild);
+    pb.hidden=!show;F('orig_amount').hidden=!fx;fr.hidden=!fx;kq.hidden=home;
+    $('.label',kq).textContent=out?'Count it in your totals as':'Did you convert it to rupees?';$('[data-k="inr"]',kq).textContent=out?'Rupees':'Yes, to rupees';$('[data-k="own"]',kq).textContent=out?C:'No, kept in '+C;
+    $$('button',kq).forEach(function(b){var on=(b.dataset.k==='inr')===fx;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    tr.hidden=F('tds').hidden=out||!(Number(el.tds.value)>0||home&&/^(india|mumbai|)$/i.test(el.country.value));
+    F('start_year').hidden=!!ds.start_label.value;yh.hidden=!gy||Number(el.start_year.value)===gy;F('end_label').hidden=/^(In progress|On hold)$/.test(sLab(el.status.value))&&!el.end_label.value;
     note.textContent=!on&&rec>0?em(rec,K)+' is recorded, but it is not counted while Payment is '+pl+'.':on&&parts?'The amount comes from the payments listed below.':pl==='Advance kept'?'The project did not go ahead and you kept the advance. It counts as earnings, and nothing more is owed.':pl==='Advance paid'?advNote():'';note.hidden=!note.textContent;
     var a=[],q=el.cost_currency.value||'INR';
     if(show&&!rec&&cost>0&&!(Number(el.orig_amount.value)>0)&&pl==='Paid')a.push(['Same as the '+(out?'agreed':'quoted')+' price: '+em(cost,q),function(){
       el.orig_currency.value=q;el.currency.value='INR';if(q==='INR')el.received.value=cost;else{el.orig_amount.value=cost;fire(el.orig_amount,'input')}vis()}]);
-    if(show&&fx&&Number(el.orig_amount.value)>0)a.push(['I kept it in '+C+', don\'t convert',function(){el.currency.value=C;fire(el.currency);vis()}]);
-    if(show&&kept&&rec>0)a.push(['Convert to rupees',function(){el.orig_amount.value=rec;el.currency.value='INR';el.fx_rate.value='';fire(el.currency);vis()}]);
     acts(a);
     $$('.pf-seg button',F('pay_status')).forEach(function(b){b.hidden=b.dataset.t===(out?'Advance kept':'Advance paid')});
     if(!pm.dataset.t&&(parts||pl==='Part paid'))pm.open=true;
@@ -2120,7 +2134,7 @@ function pfLayout(m,p,isNew){
   function advSwap(){if(/^advance/i.test(el.pay_status.value)){el.pay_status.value=el.payout.value==='yes'?'Advance paid':'Advance kept';fire(el.pay_status)}}
   el.payout.addEventListener('change',function(){advSwap();if(el.payout.value==='yes'){el.source.value='Freelancer';curFor('INR')}else if(/^freelancers?$/i.test(el.source.value))el.source.value='';names();mdSum()});
   form.addEventListener('change',function(e){if(e.target.name==='source'&&/^freelancers?$/i.test(e.target.value)&&el.payout.value!=='yes'){el.payout.value='yes';paySync();advSwap();names()}});
-  form.addEventListener('change',vis);form.addEventListener('input',function(e){if(/^(cost|received|orig_amount|tds)$/.test(e.target.name))vis()});
+  form.addEventListener('change',vis);form.addEventListener('input',function(e){if(/^(cost|received|orig_amount|tds|start_year)$/.test(e.target.name))vis()});
   var db=$$('.mf button',m.el).filter(function(b){return b.textContent==='Delete project'})[0];if(db){db.classList.add('pf-del');db.parentNode.insertBefore(db,db.parentNode.firstChild)}
   vis();
   return {plan:$('.pf-in',wp),pays:pays,refresh:vis,
@@ -2143,7 +2157,7 @@ function eProjectForm(p){
       
       {k:'cost',l:'Quoted price',t:'number',hint:'What you quoted. Never counted as earnings.'},
       {k:'cost_currency',l:'Quoted in',t:'select',opts:eOpts(E_CUR,eQCur(p)),d:eQCur(p)||'INR',hint:'Can differ from Received in: quote in USD, receive INR.'},
-      {k:'start_year',l:'Start year',t:'number',d:new Date().getFullYear()},
+      {k:'start_year',l:'Start year',t:'number',d:isNew?new Date().getFullYear():''},
       {k:'start_label',l:'Started on',ph:'e.g. 12 Mar 2026 (optional)'},
       {k:'end_label',l:'Delivered / ended on',ph:'e.g. 30 Apr 2026 (optional)'},
       {k:'invoice',l:'Invoice / reference no.',ph:'e.g. CD-2026-014'},
@@ -2229,6 +2243,7 @@ function fxWire(m,amt,cur){
     if(r>0){A.value=Math.round(o*r*100)/100;K.value='INR'}}
   function load(){var id=++seq,c=C.value,o=Number(O.value);own=false;st.busy=false;
     if(!(o>0))return;
+    if(c!=='INR'&&K.value===c){R.value='';say('Kept in '+c+', not converted.');return}
     if(c==='INR'){R.value='';say('No conversion needed.');calc();return}
     var oy=oldYear();
     if(oy&&c==='USD'){R.value=usdRate(oy);say('Average rate for '+oy+'. Add the date received to use that day\'s rate, or type the rupees that reached you.');calc();return}
@@ -2237,7 +2252,7 @@ function fxWire(m,amt,cur){
       function(){if(id!==seq)return;var y=oy||Number((D.value||today()).slice(0,4));
         if(c==='USD'){R.value=usdRate(y);say('Could not get that day\'s rate, so this is the '+y+' average. Correct it if you know the real one.')}else say('Could not get the rate. Type it here.')})
       .then(function(){if(id!==seq)return;st.busy=false;calc()})}
-  O.addEventListener('input',function(){if(st.busy)return;if(C.value==='INR'||Number(R.value)>0)calc();else if(Number(O.value)>0)load()});
+  O.addEventListener('input',function(){if(st.busy)return;if(C.value!=='INR'&&K.value===C.value){A.value=O.value;return}if(C.value==='INR'||Number(R.value)>0)calc();else if(Number(O.value)>0)load()});
   C.addEventListener('change',load);
   D.addEventListener('change',function(){if(el.year&&/^\d{4}-/.test(D.value))el.year.value=D.value.slice(0,4);if(!own)load();else say('Kept your rate. Clear it to use the market rate for the new date.')});
   if(YF)YF.addEventListener('change',function(){if(!D.value&&!own)load()});
@@ -2280,6 +2295,7 @@ function eChecks(p,L){
   if(!has&&!(rec>0)&&adv)add('advnoamt',pLab(p.pay_status)+', but no amount');
   if(st==='cancelled'&&(rec>0||has)&&!adv)add('cancmoney',ePay(p)?'Cancelled with money paid: an advance you paid?':'Cancelled with money received: an advance you kept?');
   if(/progress|progess|^new$/.test(st)&&p.start_year&&p.start_year<yr-1)add('stale','Still In progress since '+p.start_year);
+  if(p.start_year===yr&&!/\d/.test(String(p.start_label||'').replace(String(yr),''))){var ny=eYearNear(p.num);if(ny&&ny<yr-1)add('yearodd','Year says '+yr+', but nearby projects are from '+ny)}
   if(p.flag)add('sheet','Sheet amounts disagree: '+p.flag);
   return r;
 }
@@ -2479,7 +2495,7 @@ function eChecksHTML(d,A){var b=[];
     E._ok=eOkSet();
     var CK=d.projects.map(function(p){return {p:p,r:eChecks(p,A.links)}}).filter(function(x){return x.r.length}),AUm=(A.links.auto||{}),nAuto=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&AUm[x.id]!=null}).length,unl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&eManual(x)&&AUm[x.id]==null});
     if(nAuto)b.push('<div class="banner banner--info" style="margin-bottom:var(--sp-4)"><div><b>'+nAuto+' yearly-sheet payment'+(nAuto===1?' was':'s were')+' matched to '+(nAuto===1?'its project':'their projects')+'</b> by name, year and amount, so nothing is counted twice. <button class="btn btn--sm" type="button" id="eAutoLink" style="margin-left:6px">Save these links</button></div></div>');
-    var ckBy={},ckL={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.k]=(ckBy[y.k]||0)+1;ckL[y.k]=ckL[y.k]||y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')})});
+    var ckBy={},ckL={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.k]=(ckBy[y.k]||0)+1;ckL[y.k]=ckL[y.k]||y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid').replace(/^Year says.*/,'Year looks wrong')})});
     b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
       +(CK.length?'<div class="etools ck-filter" role="group" aria-label="Show only one kind of problem"><button type="button" class="ckf on" data-ckf="">All \u00b7 '+CK.length+'</button>'+Object.keys(ckBy).sort(function(a,b){return ckBy[b]-ckBy[a]}).map(function(k){return '<button type="button" class="ckf" data-ckf="'+esc(k)+'">'+esc(ckL[k])+' \u00b7 '+ckBy[k]+'</button>'}).join('')+'</div><div class="table-wrap mcards" data-tk="sort"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
         +CK.map(function(x){var p=x.p;return '<tr class="click chk'+eRowCls(p)+'" data-enum="'+p.num+'" data-ck="'+esc(x.r.map(function(y){return y.k}).join(','))+'" title="Click to open"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,ePayList(p))+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
