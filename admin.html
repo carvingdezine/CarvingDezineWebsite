@@ -189,7 +189,7 @@ select.qsel[data-v="charity"]{background-color:var(--surface-3);color:var(--text
 select.qsel[data-v="done"]{background-color:var(--green-soft);color:var(--green)}
 select.qsel[data-v="paid"]{background-color:var(--success-soft);color:var(--text-strong)}
 select.qsel[data-v="cancelled"],select.qsel[data-v="unpaid"]{background-color:var(--danger-soft);color:var(--danger)}
-select.qsel[data-v="part paid"],select.qsel[data-v="advance kept"],select.qsel[data-v="on hold"]{background-color:var(--warning-soft);color:var(--warning)}
+select.qsel[data-v="part paid"],select.qsel[data-v="advance kept"],select.qsel[data-v="advance paid"],select.qsel[data-v="on hold"]{background-color:var(--warning-soft);color:var(--warning)}
 select.qsel:disabled{opacity:.6;cursor:wait}
 .ktag{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 7px;border-radius:var(--r-pill);font-size:10px;font-weight:600;letter-spacing:.04em;line-height:1.6;white-space:nowrap;background:var(--accent-soft);color:var(--accent-text)}.ktag--f{background:var(--warning-soft);color:var(--warning)}
 .wp-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 80px 100px auto;gap:8px;align-items:center;margin-bottom:8px}
@@ -1203,7 +1203,7 @@ function sheetMetrics(c,sh){
     +tile('In progress',n.active,pct(n.active))
     +tile('Cancelled',n.cancelled,pct(n.cancelled))
     +(sh.adv&&sh.adv.n?(function(){var ak=cMoneyKeys({amounts:sh.adv.amounts}),aa=sh.adv.amounts;
-      return tile(fr?'Advances paid':'Advances kept',ak.length?esc(em(aa[ak[0]],ak[0])):'-',(ak.length>1?'+ '+ak.slice(1).map(function(k){return em(aa[k],k)}).join(' + ')+' \u00b7 ':'')+sh.adv.n+' project'+(sh.adv.n===1?'':'s')+' that did not go ahead'+(fr?'':' \u00b7 included in Total earned'))})():'')
+      return tile(fr?'Advances paid':'Advances kept',ak.length?esc(em(aa[ak[0]],ak[0])):'-',(ak.length>1?'+ '+ak.slice(1).map(function(k){return em(aa[k],k)}).join(' + ')+' \u00b7 ':'')+sh.adv.n+' project'+(sh.adv.n===1?'':'s')+(fr?' \u00b7 included in Total paid':' that did not go ahead \u00b7 included in Total earned'))})():'')
     +'</div>'
     +(!exact&&(sh.list||[]).length<total?'<p class="faint" style="margin-bottom:var(--sp-5);font-size:var(--fs-sm)">Counts are from the last '+(sh.list||[]).length+' projects. Import your sheet again in Earnings for exact numbers.</p>':'<div style="margin-bottom:var(--sp-3)"></div>');
 }
@@ -1219,7 +1219,7 @@ function clientDrawer(id){
     h+='<div class="panel" style="margin-bottom:var(--sp-5)"><div class="ph"><h5>'+(sh.live?'Projects':'From your Projects sheet')+(fr?' \u00b7 freelancer you paid':'')+'</h5>'+(sh.live?'<span class="faint" style="font-size:var(--fs-xs)">Click a project to edit it</span>':'')+'</div><div class="pb">'
       +'<p class="muted">'+(fr?'Paid to them: ':'Received: ')+'<b class="strong">'+esc(amt)+'</b>'+(sh.modes&&sh.modes.length?' \u00b7 '+(fr?'paid via ':'pays by ')+esc(sh.modes.slice(0,3).join(', ')):'')+(sh.scopes&&sh.scopes.length?' \u00b7 '+esc(sh.scopes.join(', ')):'')+'</p>'
       +'<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>#</th><th>Project</th><th>Year</th><th>Status</th>'+(sh.live?'<th>Payment</th><th>Mode</th>':'')+'<th class="r">Amount</th></tr></thead><tbody>'
-      +(sh.list||[]).map(function(x){var pj=sh.live&&E.d&&E.d.projects.find(function(y){return y.num===x.num}),ck=pj?eChecks(pj,E._lk||eLinks(E.d)):[];return '<tr'+(sh.live?' class="click'+(ck.length?' chk':'')+'" data-cnum="'+x.num+'"':'')+'><td class="pnum">'+x.num+'</td><td>'+esc(x.name)+(x.adv?' <span class="badge badge--warn" title="Advance kept: the project did not go ahead. The advance counts as income.">advance kept</span>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(x.scope||'')+'</div></td><td class="muted">'+(x.year==null?'-':x.year)+'</td><td data-sort="'+esc(sLab(x.status))+'">'+(sh.live?qSel('pstatus',x.num,x.status,E_STATUS):'<span class="badge'+(/^(closed|finished)$/i.test(x.status||'')?' badge--ok':/^cancel/i.test(x.status||'')?' badge--danger':/progress|progess/i.test(x.status||'')?' badge--info':'')+'">'+esc(sLab(x.status))+'</span>')+'</td>'+(sh.live?'<td data-sort="'+esc(pLab(x.pay))+'">'+qSel('pay',x.num,x.pay,E_PAY)+'</td><td class="muted">'+esc(x.mode||'-')+'</td>':'')+'<td class="r"'+(x.adv?' title="Advance kept"':'')+'>'+(x.amount!=null?esc(em(x.amount,x.currency||'USD')):'-')+'</td></tr>'}).join('')
+      +(sh.list||[]).map(function(x){var pj=sh.live&&E.d&&E.d.projects.find(function(y){return y.num===x.num}),ck=pj?eChecks(pj,E._lk||eLinks(E.d)):[];return '<tr'+(sh.live?' class="click'+(ck.length?' chk':'')+'" data-cnum="'+x.num+'"':'')+'><td class="pnum">'+x.num+'</td><td>'+esc(x.name)+(x.adv?' <span class="badge badge--warn" title="'+(pj&&ePay(pj)?'You paid this freelancer an advance. It counts as money paid out.">advance paid':'Advance kept: the project did not go ahead. The advance counts as income.">advance kept')+'</span>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'<div class="faint" style="font-size:var(--fs-xs)">'+esc(x.scope||'')+'</div></td><td class="muted">'+(x.year==null?'-':x.year)+'</td><td data-sort="'+esc(sLab(x.status))+'">'+(sh.live?qSel('pstatus',x.num,x.status,E_STATUS):'<span class="badge'+(/^(closed|finished)$/i.test(x.status||'')?' badge--ok':/^cancel/i.test(x.status||'')?' badge--danger':/progress|progess/i.test(x.status||'')?' badge--info':'')+'">'+esc(sLab(x.status))+'</span>')+'</td>'+(sh.live?'<td data-sort="'+esc(pLab(x.pay))+'">'+qSel('pay',x.num,x.pay,pj?ePayList(pj):E_PAY)+'</td><td class="muted">'+esc(x.mode||'-')+'</td>':'')+'<td class="r"'+(x.adv?' title="Advance kept"':'')+'>'+(x.amount!=null?esc(em(x.amount,x.currency||'USD')):'-')+'</td></tr>'}).join('')
       +'</tbody></table></div></div></div>'}
   h+='<div class="grid g2"><div class="panel"><div class="ph"><h5>Quotes and invoices</h5></div><div class="pb">'+(docs.length?docs.map(function(d){return '<div class="list-item"><div class="grow"><div class="t">'+esc(d.number)+'</div><div class="m">'+(d.type==='quote'?'Quote':'Invoice')+' · '+esc(d.status)+' · '+money(calc(d).total,d.currency)+'</div></div><a class="btn btn--ghost btn--sm" href="#/doc/'+d.id+'" data-close>Open</a></div>'}).join(''):'<p class="faint">None yet</p>')+'</div></div><div class="panel"><div class="ph"><h5>Open tasks</h5></div><div class="pb">'+(tasks.length?tasks.map(function(t){return '<div class="list-item"><div class="grow"><div class="t">'+esc(t.title)+'</div><div class="m">'+(t.due?fmtDate(t.due):'No date')+'</div></div></div>'}).join(''):'<p class="faint">None open</p>')+'</div></div><div class="panel"><div class="ph"><h5>Files and links</h5></div><div class="pb">'+(files.length?files.map(function(f){return '<div class="list-item"><div class="grow"><div class="t">'+esc(f.name)+'</div><div class="m">'+(f.kind==='link'?'Link':bytes(f.size))+'</div></div></div>'}).join(''):'<p class="faint">None yet</p>')+'</div></div><div class="panel"><div class="ph"><h5>Enquiry history</h5></div><div class="pb">'+(leads.length?leads.map(function(l){return '<div class="list-item"><div class="grow"><div class="t">'+esc(l.interest||'Enquiry')+'</div><div class="m">'+esc(l.status)+' · '+fmtDate((new Date(l.created||Date.now())).toISOString().slice(0,10))+'</div></div></div>'}).join(''):'<p class="faint">None</p>')+'</div></div></div>';
   var m=modal({title:c.company?c.name+' · '+c.company:c.name,body:h,wide:true,noFocus:true,foot:[
@@ -1748,7 +1748,7 @@ function chDonut(items,center){var tot=items.reduce(function(a,i){return a+i.v},
   return '<div class="dn">'+s+'<div class="lg">'+items.map(function(i){return '<div><i style="background:'+i.c+'"></i>'+esc(i.n)+'<b>'+i.v+'</b></div>'}).join('')+'</div></div>'}
 /* quietly load the earnings numbers so the Dashboard can show them too */
 function eQuiet(){if(E.d||E.quiet||!ekey())return;E.quiet=1;
-  fetch('/api/earnings',{headers:{Authorization:'Bearer '+ekey()},cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&((j.projects&&j.projects.length)||(j.payments&&j.payments.length))){E.d=j;if(E.state==='idle')E.state='idle';if(cur.p==='home')rHome();if(cur.p==='clients')rClients()}}).catch(function(){})}
+  fetch('/api/earnings',{headers:{Authorization:'Bearer '+ekey()},cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&((j.projects&&j.projects.length)||(j.payments&&j.payments.length))){E.d=j;(j.projects||[]).forEach(eAdvFix);if(E.state==='idle')E.state='idle';if(cur.p==='home')rHome();if(cur.p==='clients')rClients()}}).catch(function(){})}
 /* ============ EARNINGS ============ */
 var E={d:null,state:'idle',q:'',f:'all',sort:'inr',all:false,old:false,prev:null};
 var CUR={INR:'\u20b9',USD:'$',AUD:'A$',EUR:'\u20ac',GBP:'\u00a3'};
@@ -1760,7 +1760,7 @@ function eLoad(){
   E.state='loading';eRedraw();
   fetch('/api/earnings',{headers:{Authorization:'Bearer '+ekey()},cache:'no-store'}).then(function(r){
     if(r.status===401){E.state='badkey';return}
-    return r.json().then(function(j){E.d=j;E.state=((j.projects&&j.projects.length)||(j.payments&&j.payments.length))?'ready':'empty'})
+    return r.json().then(function(j){E.d=j;(j.projects||[]).forEach(eAdvFix);E.state=((j.projects&&j.projects.length)||(j.payments&&j.payments.length))?'ready':'empty'})
   }).catch(function(){E.state='offline'}).then(function(){eRedraw()});
 }
 function loadScript(src,test){return new Promise(function(res,rej){if(test())return res();var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error('could not load '+src))};document.head.appendChild(s)})}
@@ -1822,7 +1822,7 @@ function eSyncPlan(sheet){
     /* project status: compared by meaning, so Closed and Finished are the same */
     var a=sLab(p.status),b=sLab(q.status);
     if(q.status&&a!==b)add('status',a,b,{status:q.status},(a==='Done'||a==='Cancelled')&&b==='In progress'?'The website looks more up to date':a==='Done'&&b==='Cancelled'&&Number(p.received)>0&&/^(paid|pad)$/i.test(p.pay_status||'')?'The website says this was done and paid':'');
-    var pay=/^advanced?\s+(kept|paid)$/i.test(q.pay_status)?'Advance kept':/^(paid|pad)$/i.test(q.pay_status)?'Paid':q.pay_status;
+    var pay=/^advanced?\s+(kept|paid)$/i.test(q.pay_status)?(ePay(p)?'Advance paid':'Advance kept'):/^(paid|pad)$/i.test(q.pay_status)?'Paid':q.pay_status;
     a=pLab(p.pay_status);b=pLab(pay);
     if(pay&&a!==b&&!(b==='Unpaid'&&a==='-'))add('pay',a,b,{pay_status:pay},b==='Unpaid'&&/paid|kept/i.test(a)?'The website looks more up to date':'');
     /* money received (or paid to a freelancer), with its conversion */
@@ -1980,7 +1980,10 @@ function ePersonStats(c){
 /* ---- editing: after the first import the database is the master copy ---- */
 /* Stored values stay as they are (so totals never change); these are the words you see.
    Overlapping values share a label: Closed and Finished are both "Done", Pending and Not Paid are both "Unpaid". */
-var E_STATUS=['Progress','On hold','Closed','Cancelled','Charity'],E_PAY=['Pending','Partially Paid','Paid','Advance kept'];
+var E_STATUS=['Progress','On hold','Closed','Cancelled','Charity'],E_PAY=['Pending','Partially Paid','Paid','Advance kept'],E_PAYF=['Pending','Advance paid','Partially Paid','Paid'];
+/* an advance is kept (from a client) or paid (to a freelancer): one wording for each, whatever the sheet said */
+function ePayList(p){return ePay(p)?E_PAYF:E_PAY}
+function eAdvFix(p){if(p&&eAdvance(p))p.pay_status=ePay(p)?'Advance paid':'Advance kept';return p}
 var S_LAB={closed:'Done',finished:'Done',progress:'In progress',progess:'In progress','new':'In progress','on hold':'On hold',cancelled:'Cancelled',charity:'Charity'};
 var P_LAB={paid:'Paid',pad:'Paid','partially paid':'Part paid',pending:'Unpaid','not paid':'Unpaid','advance kept':'Advance kept',cancelled:'Unpaid'};
 function sLab(v){var k=String(v||'').trim().toLowerCase();return S_LAB[k]||(/^\d+%|partial/.test(k)?'Part paid':String(v||'').trim()||'-')}
@@ -1991,7 +1994,7 @@ function eOpts(list,v,lab){lab=lab||function(x){return x};var a=list.map(functio
 var E_MODE=['Paypal','Escrow','Wise','Wire','Moneybookers','Revolut','UPI','Gpay','NEFT','RTGS','Net Banking','Bank Transfer','Cheque','Cash'];
 function eModeName(v){v=String(v||'').trim();var k=v.toLowerCase();return E_MODE.filter(function(x){return x.toLowerCase()===k})[0]||v}
 function eModeOpts(cur){var a=E_MODE.slice(),has=function(v){return a.some(function(x){return x.toLowerCase()===v.toLowerCase()})};
-  eModes((E.d&&E.d.projects)||[]).forEach(function(v){if(!has(v)&&!/^(cancelled|closed|pending|paid|unpaid|balance|advanced? kept|charity|domain)$/i.test(v))a.push(v)});
+  eModes((E.d&&E.d.projects)||[]).forEach(function(v){if(!has(v)&&!/^(cancelled|closed|pending|paid|unpaid|balance|advanced? (kept|paid)|charity|domain)$/i.test(v))a.push(v)});
   cur=String(cur||'').trim();if(cur&&!has(cur))a.unshift(cur);
   return [['','Not set']].concat(a.map(function(x){return [x,x]}),[['__other','Other (type it)']])}
 /* Country: every country, one spelling each */
@@ -2012,7 +2015,7 @@ function eApi(body){
   return fetch('/api/earnings',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ekey()},body:JSON.stringify(body)})
     .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Could not save. Check your connection.');return j})});
 }
-function eUpsert(list,key,o){var i=list.findIndex(function(x){return x[key]===o[key]});if(i<0)list.push(o);else list[i]=o}
+function eUpsert(list,key,o){if(key==='num')eAdvFix(o);var i=list.findIndex(function(x){return x[key]===o[key]});if(i<0)list.push(o);else list[i]=o}
 function eAfterEdit(){E.ver=(E.ver||0)+1;if(E.d&&(E.d.projects.length||E.d.payments.length))E.state='ready';if(cur.p==='projects')rProjects();else rEarn();if(cur.p==='clients')rClients()}
 /* ---- project form layout: short sections, buttons instead of typing, and only the money fields that apply.
    The real inputs stay in the form (saving and the rate sums use them); this arranges and drives them ---- */
@@ -2078,22 +2081,26 @@ function pfLayout(m,p,isNew){
 
   function acts(list){use.innerHTML='';list.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='pf-link';b.textContent=x[0];b.addEventListener('click',x[1]);use.appendChild(b)});use.hidden=!list.length}
   function split(){return !isNew&&((E.d&&E.d.payments)||[]).some(function(x){return x.project_num===p.num&&eManual(x)})}
+  /* advance to a freelancer: how much of the agreed price is left to pay */
+  function advNote(){var c=el.cost_currency.value||'INR',got=el.orig_currency.value===c&&Number(el.orig_amount.value)>0?Number(el.orig_amount.value):el.currency.value===c?Number(el.received.value)||0:0,left=(Number(el.cost.value)||0)-got;
+    return 'Counts as money paid out.'+(got>0&&left>0&&sLab(el.status.value)!=='Cancelled'?' '+em(Math.round(left*100)/100,c)+' of the agreed '+em(Number(el.cost.value),c)+' is left to pay.':'')}
   function vis(){
-    var out=el.payout.value==='yes',pl=pLab(el.pay_status.value),on=/^(Paid|Part paid|Advance kept)$/.test(pl),C=el.orig_currency.value,K=el.currency.value,parts=split(),
+    var out=el.payout.value==='yes',pl=pLab(el.pay_status.value),on=/^(Paid|Part paid|Advance (kept|paid))$/.test(pl),C=el.orig_currency.value,K=el.currency.value,parts=split(),
       home=C==='INR',kept=!home&&K!=='INR',fx=!home&&!kept,rec=Number(el.received.value)||0,cost=Number(el.cost.value)||0,show=on&&!parts;
     lab('client',out?'Freelancer':'Client');lab('name','Project name *');lab('cost',out?'Agreed price':'Quoted price');lab('cost_currency','Currency');lab('mode',out?'How you paid':'How they paid');lab('pay_status','Payment');
-    lab('orig_currency',out?'Paid in':'Received in');lab('orig_amount',out?'You paid':'Client paid');lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Rate (\u20b9 for 1 '+C+')');
-    lab('received',fx?(out?'Rupees that left your bank':'Rupees that reached your bank'):kept?'Amount ('+K+')':(out?'You paid (\u20b9)':pl==='Advance kept'?'Advance you kept (\u20b9)':'Received (\u20b9)'));
+    lab('orig_currency',out?'Paid in':'Received in');lab('orig_amount',out?(pl==='Advance paid'?'Advance you paid':'You paid'):'Client paid');lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Rate (\u20b9 for 1 '+C+')');
+    lab('received',fx?(out?'Rupees that left your bank':'Rupees that reached your bank'):kept?'Amount ('+K+')':(out?(pl==='Advance paid'?'Advance you paid (\u20b9)':'You paid (\u20b9)'):pl==='Advance kept'?'Advance you kept (\u20b9)':'Received (\u20b9)'));
     mr.hidden=!show;F('orig_amount').hidden=!fx;fr.hidden=!show||kept;F('fx_rate').hidden=!fx;F('received').parentNode.hidden=!show;
     F('tds').hidden=out||!(Number(el.tds.value)>0||home&&/^(india|mumbai|)$/i.test(el.country.value));
     F('start_year').hidden=!!ds.start_label.value;F('end_label').hidden=/^(In progress|On hold)$/.test(sLab(el.status.value))&&!el.end_label.value;
-    note.textContent=!on&&rec>0?em(rec,K)+' is recorded, but it is not counted while Payment is '+pl+'.':on&&parts?'The amount comes from the payments listed below.':pl==='Advance kept'?'The project did not go ahead and you kept the advance. It counts as earnings, and nothing more is owed.':'';note.hidden=!note.textContent;
+    note.textContent=!on&&rec>0?em(rec,K)+' is recorded, but it is not counted while Payment is '+pl+'.':on&&parts?'The amount comes from the payments listed below.':pl==='Advance kept'?'The project did not go ahead and you kept the advance. It counts as earnings, and nothing more is owed.':pl==='Advance paid'?advNote():'';note.hidden=!note.textContent;
     var a=[],q=el.cost_currency.value||'INR';
     if(show&&!rec&&cost>0&&!(Number(el.orig_amount.value)>0)&&pl==='Paid')a.push(['Same as the '+(out?'agreed':'quoted')+' price: '+em(cost,q),function(){
       el.orig_currency.value=q;el.currency.value='INR';if(q==='INR')el.received.value=cost;else{el.orig_amount.value=cost;fire(el.orig_amount,'input')}vis()}]);
     if(show&&fx&&Number(el.orig_amount.value)>0)a.push(['I kept it in '+C+', don\'t convert',function(){el.currency.value=C;fire(el.currency);vis()}]);
     if(show&&kept&&rec>0)a.push(['Convert to rupees',function(){el.orig_amount.value=rec;el.currency.value='INR';el.fx_rate.value='';fire(el.currency);vis()}]);
     acts(a);
+    $$('.pf-seg button',F('pay_status')).forEach(function(b){b.hidden=b.dataset.t===(out?'Advance kept':'Advance paid')});
     if(!pm.dataset.t&&(parts||pl==='Part paid'))pm.open=true;
   }
   $('summary',pm).addEventListener('click',function(){pm.dataset.t=1});
@@ -2110,8 +2117,9 @@ function pfLayout(m,p,isNew){
     if(!el.source.value&&L.source)el.source.value=eSrcName(L.source);
     curFor(out?'INR':eQCur(L));vis();mdSum()});
   /* freelancer <-> client keeps Source in step, because Source "Freelancer" always means money out */
-  el.payout.addEventListener('change',function(){if(el.payout.value==='yes'){el.source.value='Freelancer';curFor('INR')}else if(/^freelancers?$/i.test(el.source.value))el.source.value='';names();mdSum()});
-  form.addEventListener('change',function(e){if(e.target.name==='source'&&/^freelancers?$/i.test(e.target.value)&&el.payout.value!=='yes'){el.payout.value='yes';paySync();names()}});
+  function advSwap(){if(/^advance/i.test(el.pay_status.value)){el.pay_status.value=el.payout.value==='yes'?'Advance paid':'Advance kept';fire(el.pay_status)}}
+  el.payout.addEventListener('change',function(){advSwap();if(el.payout.value==='yes'){el.source.value='Freelancer';curFor('INR')}else if(/^freelancers?$/i.test(el.source.value))el.source.value='';names();mdSum()});
+  form.addEventListener('change',function(e){if(e.target.name==='source'&&/^freelancers?$/i.test(e.target.value)&&el.payout.value!=='yes'){el.payout.value='yes';paySync();advSwap();names()}});
   form.addEventListener('change',vis);form.addEventListener('input',function(e){if(/^(cost|received|orig_amount|tds)$/.test(e.target.name))vis()});
   var db=$$('.mf button',m.el).filter(function(b){return b.textContent==='Delete project'})[0];if(db){db.classList.add('pf-del');db.parentNode.insertBefore(db,db.parentNode.firstChild)}
   vis();
@@ -2127,7 +2135,7 @@ function eProjectForm(p){
     fields:[{k:'name',l:'Project name',req:true,full:true},
       {k:'client',l:'Client, or the freelancer you paid'},{k:'country',l:'Country',t:'select',opts:eCtryOpts(p.country),syn:eCtryName},
       {k:'status',l:'Status',t:'select',opts:eOpts(E_STATUS,p.status,sLab),syn:sLab,d:'Progress',hint:'Done counts as a successful project. On hold: agreed but not started yet.'},
-      {k:'pay_status',l:'Payment',t:'select',opts:eOpts(E_PAY,p.pay_status,pLab),syn:pLab,d:'Pending',hint:'Part paid: some money has come in. Advance kept: you kept an advance and the project did not go ahead (it counts as earnings, nothing more is owed).'},
+      {k:'pay_status',l:'Payment',t:'select',opts:eOpts(['Pending','Advance paid','Partially Paid','Paid','Advance kept'],p.pay_status,pLab),syn:pLab,d:'Pending',hint:'Part paid: some money has come in. Advance kept: you kept an advance and the project did not go ahead (it counts as earnings, nothing more is owed).'},
     ].concat(fxFields('USD'),[
       {k:'currency',l:'Received in',t:'select',opts:eOpts(E_CUR,p.currency),d:'INR',hint:'The currency the money arrived in (rupees after conversion, for example).'},
       {k:'received',l:'Received so far',t:'number',hint:'The money that reached you (after any TDS), including an advance you kept. Counts when Payment is Paid, Part paid or Advance kept. If you add Payments below, those are used instead, so add the advance there too.'},
@@ -2166,7 +2174,7 @@ function eProjectForm(p){
   /* "Other" turns the dropdown into a box to type a new mode in; it is in the list from then on */
   [['mode','Type the mode of payment'],['source','Type where it came from'],['country','Type the country']].forEach(function(w){var ms=$('[name="'+w[0]+'"]',m.el);ms.addEventListener('change',function(){if(ms.value!=='__other')return;var i=document.createElement('input');i.className='input';i.name=w[0];i.type='text';i.maxLength=80;i.placeholder=w[1];i.setAttribute('aria-label',w[1]);ms.replaceWith(i);i.focus()})});
   /* no money yet = no mode of payment: greyed out the moment Payment says so. What was saved before is kept */
-  var pySel=$('[name="pay_status"]',m.el);function modeLock(){var on=/^(Paid|Part paid|Advance kept)$/.test(pLab(pySel.value)),el=$('[name="mode"]',m.el),h=$('.hint',el.closest('.field'));el.disabled=!on;if(h)h.hidden=on}
+  var pySel=$('[name="pay_status"]',m.el);function modeLock(){var on=/^(Paid|Part paid|Advance (kept|paid))$/.test(pLab(pySel.value)),el=$('[name="mode"]',m.el),h=$('.hint',el.closest('.field'));el.disabled=!on;if(h)h.hidden=on}
   pySel.addEventListener('change',modeLock);modeLock();
   ui=pfLayout(m,p,isNew);
   if(isNew){m.plan=wpEditor(ui.plan,'Optional. Each stage becomes a task with a due date, then a payment reminder at the end.');return m}
@@ -2181,11 +2189,11 @@ function eProjectForm(p){
   var box=ui.pays;
   function paint(){
     var ps=E.d.payments.filter(function(x){return x.project_num===p.num}).sort(function(a,b){return b.year-a.year||b.id-a.id});
-    box.innerHTML='<div class="row-end" style="margin-bottom:8px"><h5>Payments received</h5><button class="btn btn--sm" type="button" data-padd>'+ic('plus')+'Add payment</button></div>'
+    box.innerHTML='<div class="row-end" style="margin-bottom:8px"><h5>'+(ePay(p)?'Payments you made':'Payments received')+'</h5><button class="btn btn--sm" type="button" data-padd>'+ic('plus')+'Add payment</button></div>'
       +(ps.length?'<div class="table-wrap"><table><thead><tr><th>Year</th><th>Date</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
         +ps.map(function(x){return '<tr><td>'+x.year+(eManual(x)?'':' <span class="badge" title="From your yearly sheet: shown for reference, not counted">yearly sheet</span>')+'</td><td class="muted">'+esc(x.date_label||'')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+fxNoteHTML(x)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-pedit="'+x.id+'">Edit</button><button class="btn btn--ghost btn--sm" type="button" data-pdel="'+x.id+'">Delete</button></td></tr>'}).join('')
         +'</tbody></table></div><p class="faint" style="margin-top:6px;font-size:var(--fs-sm)">Each payment you add counts in the year it came in. Rows marked yearly sheet come from your yearly summary and are shown for reference only.</p>'
-      :'<p class="faint" style="font-size:var(--fs-sm)">None yet. Add one for each time money comes in. The total then comes from this list.</p>');
+      :'<p class="faint" style="font-size:var(--fs-sm)">None yet. Add one for each time money is paid. The total then comes from this list.</p>');
     ui.refresh();
     $('[data-padd]',box).addEventListener('click',function(){ePaymentForm(p,null,paint)});
     $$('[data-pedit]',box).forEach(function(b){b.addEventListener('click',function(){var x=E.d.payments.find(function(y){return String(y.id)===b.getAttribute('data-pedit')});if(x)ePaymentForm(p,x,paint)})});
@@ -2253,6 +2261,7 @@ function ePaymentForm(p,x,done){
         eUpsert(E.d.payments,'id',j.payment);toast(isNew?'Payment added':'Payment saved');done();eAfterEdit();
       }).catch(function(e){toast(e.message);throw e});
     }});
+  if(ePay(p)){var pl=$('form',fm.el).elements;[['orig_amount','You paid'],['orig_currency','Currency'],['paid_on','Date paid'],['amount','What left your bank *'],['currency','Bank currency'],['year','Year paid *']].forEach(function(w){$('label',pl[w[0]].closest('.field')).textContent=w[1]});pl.tds.closest('.field').style.display='none'}
   fx=fxWire(fm,'amount','currency');
 }
 /* ===== Needs checking: projects whose status and money do not fit together =====
@@ -2268,7 +2277,8 @@ function eChecks(p,L){
   if(!has&&rec>0&&!adv&&st!=='cancelled'&&!/^(paid|pad)$|partial|%/.test(pay))add('notcounted','Money received, but marked '+pLab(p.pay_status));
   if(!has&&!(rec>0)&&/^(paid|pad)$/.test(pay))add('paidnoamt','Marked Paid, but no amount');
   if(!has&&!(rec>0)&&/partial|%/.test(pay))add('partnoamt','Part paid, but no amount');
-  if(st==='cancelled'&&(rec>0||has)&&!adv)add('cancmoney','Cancelled with money received: an advance you kept?');
+  if(!has&&!(rec>0)&&adv)add('advnoamt',pLab(p.pay_status)+', but no amount');
+  if(st==='cancelled'&&(rec>0||has)&&!adv)add('cancmoney',ePay(p)?'Cancelled with money paid: an advance you paid?':'Cancelled with money received: an advance you kept?');
   if(/progress|progess|^new$/.test(st)&&p.start_year&&p.start_year<yr-1)add('stale','Still In progress since '+p.start_year);
   if(p.flag)add('sheet','Sheet amounts disagree: '+p.flag);
   return r;
@@ -2344,7 +2354,7 @@ function eRenderAll(){
     +'<label class="ea-chk"><input type="checkbox" id="eaChk"'+(EA.chk?' checked':'')+'/> Needs checking <span class="faint">('+nck+')</span></label>'
     +(filt?'<button class="btn btn--ghost btn--sm" type="button" id="eaClear">Clear filters</button>':'')+'</div>'
     +'<div class="table-wrap mcards" data-tk="off"><table><thead><tr>'+th+'</tr></thead><tbody>'
-    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+eRowCls(p)+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
+    +(rows.length?rows.map(function(p){var ck=chk(p);return '<tr class="click'+(ck.length?' chk':'')+eRowCls(p)+'" data-enum="'+p.num+'" title="Click to edit"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+(ePay(p)?' <span class="badge" title="Source: Freelancer. Money you paid out.">paid out</span>':'')+(p.notes?' <span class="badge" title="'+esc(p.notes)+'">note</span>':'')+(p.scope?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.scope)+'</div>':'')+(ck.length?'<div>'+eCheckCell(ck)+'</div>':'')+'</td><td>'+esc(p.client)+kTag(ePay(p))+(p.country?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(p.country)+'</div>':'')+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td>'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td>'+qSel('pay',p.num,p.pay_status,ePayList(p))+'</td><td class="r muted">'+(Number(p.cost)>0?esc(em(p.cost,eQCur(p)))+inrHint(p.cost,eQCur(p),p.start_year):'-')+'</td><td class="r">'+eAmount(p,L)+(function(){var m=eMoneyOf(p,L);return Object.keys(m).filter(function(k){return k!=='INR'}).map(function(k){return inrHint(m[k],k,p.start_year)}).join('')})()+(p.tds?'<div class="faint" style="font-size:var(--fs-xs)">TDS '+esc(em(p.tds,'INR'))+'</div>':'')+'</td><td class="muted">'+esc(p.mode||'-')+'</td></tr>'}).join('')
       :'<tr><td colspan="9" class="muted" style="text-align:center;padding:28px">No projects match these filters.</td></tr>')
     +'</tbody></table></div>'+pager;
   function go(){EA.pg=1;eRenderAll()}
@@ -2432,7 +2442,7 @@ function eYearItems(y){var d=E.d,L=eLinks(d),out=[];var AU=L.auto||{};function i
   d.payments.forEach(function(x){if(x.payout||!eManual(x)||!inY(x.year))return;var pn=x.project_num!=null?x.project_num:AU[x.id],p=pn!=null&&d.projects.find(function(q){return q.num===pn});
     out.push({num:p?p.num:null,project:p?p.name:(x.project||''),client:p?p.client:(x.client||''),when:x.date_label||String(x.year||''),year:x.year,amount:x.amount_inr,cur:x.currency||'INR',mode:p?p.mode:'',tds:x.tds,fx:fxNoteHTML(x),kind:'Payment'})});
   d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!ePaidOk(p)||!inY(p.start_year))return;
-    out.push({num:p.num,project:p.name,client:p.client,when:p.start_label||String(p.start_year||'Undated'),year:p.start_year,amount:p.received,cur:p.currency||'USD',mode:p.mode,tds:p.tds,fx:fxNoteHTML(p),kind:eAdvance(p)?'Advance kept':'Project'})});
+    out.push({num:p.num,project:p.name,client:p.client,when:p.start_label||String(p.start_year||'Undated'),year:p.start_year,amount:p.received,cur:p.currency||'USD',mode:p.mode,tds:p.tds,fx:fxNoteHTML(p),kind:eAdvance(p)?pLab(p.pay_status):'Project'})});
   return out.sort(function(a,b){return (b.year||0)-(a.year||0)||(b.num||0)-(a.num||0)})}
 function eYearList(y){var it=eYearItems(y),tot={},tds=0;it.forEach(function(x){tot[x.cur]=(tot[x.cur]||0)+(Number(x.amount)||0);tds+=Number(x.tds)||0});
   var ks=Object.keys(tot).sort(function(a,b){return a==='INR'?-1:b==='INR'?1:0});
@@ -2472,7 +2482,7 @@ function eChecksHTML(d,A){var b=[];
     var ckBy={},ckL={};CK.forEach(function(x){x.r.forEach(function(y){ckBy[y.k]=(ckBy[y.k]||0)+1;ckL[y.k]=ckL[y.k]||y.t.replace(/: .*$/,'').replace(/since \d+/,'since years ago').replace(/marked .*/,'marked unpaid')})});
     b.push('<div class="block" id="eChecks"><div class="bh"><h3>Needs checking <span class="faint" style="font-weight:400">('+(CK.length+unl.length)+')</span></h3><p>'+(CK.length||unl.length?'Projects whose status and money do not fit together. Fix the status or payment right here, or click a row to open it. Each one disappears once it is fixed; use <b>Looks right</b> if it is correct as it is.':'Nothing to check. Every project\u2019s status and money fit together.')+'</p></div>'
       +(CK.length?'<div class="etools ck-filter" role="group" aria-label="Show only one kind of problem"><button type="button" class="ckf on" data-ckf="">All \u00b7 '+CK.length+'</button>'+Object.keys(ckBy).sort(function(a,b){return ckBy[b]-ckBy[a]}).map(function(k){return '<button type="button" class="ckf" data-ckf="'+esc(k)+'">'+esc(ckL[k])+' \u00b7 '+ckBy[k]+'</button>'}).join('')+'</div><div class="table-wrap mcards" data-tk="sort"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Started</th><th>Status</th><th>Payment</th><th class="r">Received</th><th></th></tr></thead><tbody>'
-        +CK.map(function(x){var p=x.p;return '<tr class="click chk'+eRowCls(p)+'" data-enum="'+p.num+'" data-ck="'+esc(x.r.map(function(y){return y.k}).join(','))+'" title="Click to open"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,E_PAY)+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
+        +CK.map(function(x){var p=x.p;return '<tr class="click chk'+eRowCls(p)+'" data-enum="'+p.num+'" data-ck="'+esc(x.r.map(function(y){return y.k}).join(','))+'" title="Click to open"><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'<div>'+eCheckCell(x.r)+'</div></td><td>'+esc(p.client)+kTag(ePay(p))+'</td><td class="muted">'+esc(p.start_label||p.start_year||'')+'</td><td data-sort="'+esc(sLab(p.status))+'">'+qSel('pstatus',p.num,p.status,E_STATUS)+'</td><td data-sort="'+esc(pLab(p.pay_status))+'">'+qSel('pay',p.num,p.pay_status,ePayList(p))+'</td><td class="r">'+eAmount(p,A.links)+'</td><td class="r"><button class="btn btn--ghost btn--sm" type="button" data-ckok="'+p.num+'" data-ckk="'+esc(x.r.map(function(y){return y.k}).join(','))+'">Looks right</button></td></tr>'}).join('')
         +'</tbody></table></div>':'')
       +(unl.length?'<div class="row-end" style="margin:var(--sp-5) 0 8px"><h5>Payments not linked to a project ('+unl.length+')</h5></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Name in your yearly sheet</th><th>Client</th><th class="r">Amount</th><th></th></tr></thead><tbody>'
         +unl.map(function(x){return '<tr><td>'+esc(x.year)+'</td><td>'+esc(x.project||'')+'<div><span class="chk-r">Counted in '+esc(x.year)+', but not part of any project</span></div></td><td>'+esc(x.client||'-')+'</td><td class="r">'+esc(em(x.amount_inr,x.currency||'INR'))+fxNoteHTML(x)+'</td><td class="r"><button class="btn btn--sm" type="button" data-plink="'+x.id+'">Link to a project</button></td></tr>'}).join('')
@@ -2528,11 +2538,12 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
   if(msg&&E.state!=='empty'){box.innerHTML='<div class="banner banner--info block"><div>'+msg+'</div></div>';return}
   if(!E.d)E.d={projects:[],payments:[],meta:null};
   var d=E.d,A=eAgg(d);E._A=A;var L=A.links,act=d.projects.filter(function(p){return !ePay(p)&&/progress|progess|^new$|on hold/i.test(p.status||'')}).length,due={};
-  var adv={n:0,t:{}};d.projects.forEach(function(p){if(eAdvance(p)&&!ePay(p)){adv.n++;var m=eMoneyOf(p,L);Object.keys(m).forEach(function(k){adv.t[k]=(adv.t[k]||0)+m[k]})}});
+  var adv={n:0,t:{}},advF={n:0,t:{}};d.projects.forEach(function(p){if(eAdvance(p)){var o=ePay(p)?advF:adv;o.n++;var m=eMoneyOf(p,L);Object.keys(m).forEach(function(k){o.t[k]=(o.t[k]||0)+m[k]})}});
+  function advT(o){return esc(Object.keys(o.t).map(function(k){return em(Math.round(o.t[k]*100)/100,k)}).join(' + '))}
   function kp(l,v,sub){return '<div class="card kpi"><span class="l">'+esc(l)+'</span><span class="v">'+esc(String(v))+'</span><span class="s">'+sub+'</span></div>'}
   var CF=eCurFixes(d);var nck=d.projects.filter(function(p){return eChecks(p,L).length}).length,nunl=d.payments.filter(function(x){return x.project_num==null&&!x.payout&&eManual(x)}).length;
   box.innerHTML='<div class="grid g4 block">'+kp('Projects',d.projects.length,esc(d.payments.length+' dated payments'))+kp('In progress or on hold',act,'Not done or cancelled yet')
-    +kp('Advances kept',adv.n,adv.n?esc(Object.keys(adv.t).map(function(k){return em(adv.t[k],k)}).join(' + ')+' kept from projects that did not go ahead'):'Projects that stopped after an advance')+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
+    +kp('Advances kept',adv.n,(adv.n?advT(adv)+' kept from projects that did not go ahead':'Projects that stopped after an advance')+(advF.n?'<br/>Paid to freelancers: '+advT(advF)+' on '+advF.n+' project'+(advF.n===1?'':'s'):''))+kp('Needs checking',nck+nunl,nck+nunl?'<a href="#" data-showchk>Show them</a>':'Everything adds up')+'</div>'
     +(nck||nunl?'<details class="block prj-chk"'+(EA.openChk?' open':'')+'><summary><b>Needs checking</b> <span class="faint">('+(nck+nunl)+')</span> <span class="muted">\u00b7 status and money that do not fit, and payments not linked to a project</span></summary><div style="margin-top:var(--sp-4)">'+eChecksHTML(d,A)+'</div></details>':'')
     +eCurFixHTML(CF)
     +'<div class="block" id="eProjects"></div>'+fxHTML();
@@ -2551,7 +2562,7 @@ function eExport(){if(!E.d)return;var d=E.d,L=eLinks(d),day=today();
   var Y=[['Payment id','Year','Date','Project #','Project','Client','Currency','Amount','TDS','Freelancer payout','Client paid','Client currency','Conversion rate','Date received']];
   d.payments.slice().sort(function(a,b){return (a.year||0)-(b.year||0)||a.id-b.id}).forEach(function(x){Y.push([x.id,x.year,x.date_label,x.project_num,x.project,x.client,x.currency||'INR',x.amount_inr,x.tds,x.payout?'Yes':'',x.orig_amount,x.orig_amount?x.orig_currency:'',x.fx_rate,x.paid_on])});
   eDownload('carvingdezine-projects-'+day+'.csv',eCsv(P));setTimeout(function(){eDownload('carvingdezine-payments-'+day+'.csv',eCsv(Y))},400);toast('Downloaded projects and payments');}
-function eBadge(s){var l=pLab(s).toLowerCase();return '<span class="badge '+(l==='paid'?'badge--ok':l==='unpaid'?'badge--danger':l==='part paid'||l==='advance kept'?'badge--warn':'')+'">'+esc(pLab(s))+'</span>'}
+function eBadge(s){var l=pLab(s).toLowerCase();return '<span class="badge '+(l==='paid'?'badge--ok':l==='unpaid'?'badge--danger':l==='part paid'||/^advance/.test(l)?'badge--warn':'')+'">'+esc(pLab(s))+'</span>'}
 /* Dollar to rupee: yearly average rates (RBI Handbook of Statistics, calendar-year averages; 2026 is the year so far).
    Before 2005 approximate. You can override any year on the Projects page; overrides stay in this browser. */
 var USDINR={2000:44.94,2001:47.19,2002:48.61,2003:46.58,2004:45.32,2005:44.10,2006:45.31,2007:41.35,2008:43.50,2009:48.40,2010:45.73,2011:46.67,2012:53.44,2013:58.60,2014:61.03,2015:64.15,2016:67.20,2017:65.12,2018:68.39,2019:70.42,2020:74.10,2021:73.92,2022:78.60,2023:82.60,2024:83.67,2025:87.17,2026:94.10};
@@ -2638,7 +2649,7 @@ function rEarn(){
     var mt=d.meta||{},df=[];Object.keys(mt.declared||{}).forEach(function(y){var sm=(mt.sums||{})[y];if(sm!=null&&Math.abs(sm-mt.declared[y])>=0.5)df.push('Your '+y+' sheet total says '+em(mt.declared[y],'INR')+' but its payments add up to '+em(sm,'INR')+'. The '+em(Math.abs(sm-mt.declared[y]),'INR')+' gap is a payment typed with a rupee sign (as text), which a spreadsheet SUM skips. This page counts it.')});
     b.push('<div class="card block"><h5>How these numbers are made</h5><ul class="enote" style="margin-top:8px"><li><b>Conversion.</b> When you enter what the client paid and the date, that day\'s rate turns it into rupees, and the rupees are what counts. Older dollar amounts from your sheet stay in dollars; their \u2248 rupee figures use the year\'s average rate.</li>'
       +'<li><b>Editing:</b> this page is the master copy. Click any project to change it, or add new ones; totals and the Clients page update at once. Importing the spreadsheet again replaces everything, including your edits.</li>'
-      +'<li><b>Words used here:</b> Status is <b>In progress</b>, <b>On hold</b>, <b>Done</b> or <b>Cancelled</b>. Payment is <b>Unpaid</b>, <b>Part paid</b>, <b>Paid</b> or <b>Advance kept</b>. Older values from your sheet (Closed, Finished, Pending, Not Paid) show under these names and count exactly as before.</li><li><b>Where each amount comes from:</b> your <b>Projects</b> are the record. Each project counts its <b>Received so far</b> in its start year, when Payment is Paid, Part paid or Advance kept. If you add <b>Payments</b> to a project here, those count instead, each in the year it came in. Your yearly sheets (2024, 2025, 2026...) are your own summary: they are shown on each year card as \u201cyour sheet says\u201d for comparison and are never added to the totals.</li><li><b>Advances:</b> took an advance and the project did not go ahead? Put the advance in <b>Received so far</b> and set Payment to <b>Advance kept</b>. It counts as earnings and is never shown as owed. Refunded it? Set Received so far to 0.</li></li>'
+      +'<li><b>Words used here:</b> Status is <b>In progress</b>, <b>On hold</b>, <b>Done</b> or <b>Cancelled</b>. Payment is <b>Unpaid</b>, <b>Part paid</b>, <b>Paid</b> or <b>Advance kept</b> (<b>Advance paid</b> for freelancers). Older values from your sheet (Closed, Finished, Pending, Not Paid) show under these names and count exactly as before.</li><li><b>Where each amount comes from:</b> your <b>Projects</b> are the record. Each project counts its <b>Received so far</b> in its start year, when Payment is Paid, Part paid or Advance kept. If you add <b>Payments</b> to a project here, those count instead, each in the year it came in. Your yearly sheets (2024, 2025, 2026...) are your own summary: they are shown on each year card as \u201cyour sheet says\u201d for comparison and are never added to the totals.</li><li><b>Advances:</b> took an advance and the project did not go ahead? Put the advance in <b>Received so far</b> and set Payment to <b>Advance kept</b>. It counts as earnings and is never shown as owed. Refunded it? Set Received so far to 0.</li></li>'
       +'<li><b>From the spreadsheet:</b> where no currency was written, online platforms (PayPal, Escrow) are treated as dollars and Indian clients paying by cheque, NEFT, cash or UPI as rupees. In the older layout the amount sits in the TDS Deduction column (also when Payment Received shows 0); rows where that differs from the Payment Pending column are marked <span class="badge badge--warn">check</span>.</li>'
       +'<li><b>Paid to freelancers:</b> projects whose Source is <b>Freelancer</b> are money you paid out. They are kept apart and never added to income.'+(d.projects.some(function(p){return ePay(p)&&p.counted})||d.projects.some(function(p){return ePay(p)})&&!d.projects.some(function(p){return p.payout})?' Import the sheet again so the database stores this too.':'')+'</li>'
       +'<li>Dates typed as real dates may have day and month swapped by Excel, so only their year is trusted.</li>'
