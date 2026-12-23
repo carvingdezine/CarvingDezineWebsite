@@ -61,6 +61,9 @@
     var L=(Array.isArray(d)?d:d.projects||[]).filter(function(p){return p&&p.title});if(!L.length)return;
     var want=words(location.pathname+' '+location.search),best=null,bs=0;
     L.forEach(function(p){var have=words(p.title+' '+(p.client||'')).join(' '),sc=0;want.forEach(function(w){if(have.indexOf(w)>-1)sc+=w.length>4?2:1});if(sc>bs){bs=sc;best=p}});
+    /* the address clearly names one project (every word of it is in that project's title): go straight there */
+    var seg=location.pathname.split('/').filter(Boolean),hit=seg.length<3&&want.length>1?L.filter(function(p){var t=' '+words(p.title+' '+(p.client||'')).join(' ')+' ';return want.every(function(w){return t.indexOf(' '+w+' ')>-1})}):[];
+    if(hit.length===1){location.replace(href(hit[0]));return}
     if(best&&bs>=2){var g=document.getElementById('nf-sug');g.hidden=false;g.innerHTML='<span>Were you looking for</span><a href="'+href(best)+'">'+esc(best.title)+' &rarr;</a>'}
     L.sort(function(a,b){var x=/^u(\d+)/.exec(a.id||''),y=/^u(\d+)/.exec(b.id||'');return (y?+y[1]:0)-(x?+x[1]:0)});
     document.getElementById('nf-grid').innerHTML=L.slice(0,6).map(function(p){var c=cover(p);return '<a class="nf-card" href="'+href(p)+'">'+(c?'<img src="'+esc(c.charAt(0)==='/'||/^https?:/.test(c)?c:'/'+c)+'" alt="" loading="lazy"/>':'<span class="nf-ph"></span>')+'<b>'+esc(p.title)+'</b><small>'+esc(p.client||'')+'</small></a>'}).join('');
