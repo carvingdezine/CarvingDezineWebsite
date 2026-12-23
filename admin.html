@@ -236,6 +236,7 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .pf-seg button.on,.pf-chips button.on{background:var(--text-strong);border-color:var(--text-strong);color:var(--bg);font-weight:600}
 .pf-seg button.on[data-t="Done"],.pf-seg button.on[data-t="Paid"]{background:var(--green-soft);border-color:var(--green);color:var(--green)}.pf-seg button.on[data-t="In progress"]{background:var(--info-soft);border-color:var(--info);color:var(--info)}.pf-seg button.on[data-t="Unpaid"]:not(.calm){background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
 .pf-seg.big button{flex:1 1 140px;border-radius:var(--r-md);min-height:44px}
+.yb{height:4px;border-radius:4px;background:var(--surface-2);margin-top:6px;overflow:hidden}.yb i{display:block;height:100%;margin-left:auto;background:var(--accent);border-radius:4px}#eByYear tfoot td{border-top:2px solid var(--border-strong);padding:12px 14px;background:var(--surface-2)}
 .pf-rh{margin:-6px 0 0;font-size:var(--fs-xs);color:var(--text-muted)}.pf-note{margin:0;font-size:var(--fs-sm);color:var(--text-muted)}.pf-acts{display:flex;flex-wrap:wrap;gap:8px 16px}.pf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .pf-more{border:1px solid var(--border);border-radius:var(--r-md)}.pf-more>summary{padding:12px 16px;cursor:pointer;font-size:var(--fs-sm)}.pf-more>summary b{font-weight:600;color:var(--text-strong)}.pf-in{padding:4px 16px 16px;display:grid;gap:var(--sp-4)}.pfm .mb>.pf-more{margin-top:var(--sp-4)}
 .pf-del{margin-right:auto}
@@ -557,7 +558,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
       <!-- EARNINGS -->
       <section class="page" id="page-earn">
-        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Earnings</h1><div class="row"><button class="btn btn--primary" id="earnAdd" type="button"></button><button class="btn" id="earnImport" type="button"></button><input type="file" id="earnFile" accept=".xlsx,.xlsm" hidden/></div></div><p class="lead">Income, clients and pending payments from your Projects sheet. Nothing is converted between currencies: rupees stay rupees, dollars stay dollars.</p></div>
+        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Earnings</h1><div class="row"><button class="btn btn--primary" id="earnAdd" type="button"></button><button class="btn" id="earnImport" type="button"></button><input type="file" id="earnFile" accept=".xlsx,.xlsm" hidden/></div></div><p class="lead">What you earned, by year and by client. Every figure comes from your Projects page.</p></div>
         <div id="earnBody"></div>
       </section>
 
@@ -2516,7 +2517,27 @@ function rAnalytics(){
   var sb=$('#anSelf');if(sb)sb.addEventListener('click',function(){try{localStorage.setItem('cd_notrack',notr?'0':'1')}catch(e){}rAnalytics()});
 }
 /* Everything counted as earnings in one year (or 'old' = before 2024), using the same rules as the totals */
-function eYearItems(y){var d=E.d,L=eLinks(d),out=[];var AU=L.auto||{};function inY(v){return y==='old'?(v==null||v<2024):String(v)===String(y)}
+/* every year in one table. Dollars and other currencies are turned into rupees at that year's average rate, so years can be compared */
+function eYearTable(A){
+  var d=E.d,L=A.links,T=eTds(d,L).byYear,Y={},now=new Date().getFullYear();
+  function g(k){return Y[k]||(Y[k]={y:k,n:0,inr:0,oth:{},conv:0,out:0})}
+  function rate(k){return k==='Undated'?0:Number(k)}
+  A.years.forEach(function(y){var o=g(String(y.y));o.n=y.n;o.inr=y.inr;if(y.usd)o.oth.USD=y.usd;Object.keys(y.oth).forEach(function(k){if(y.oth[k])o.oth[k]=y.oth[k]});Object.keys(o.oth).forEach(function(k){o.conv+=toINR(o.oth[k],k,rate(o.y))})});
+  function out(yr,cur,v){var o=g(yr==null?'Undated':String(yr));o.out+=toINR(v,cur,rate(o.y))}
+  d.projects.forEach(function(p){if(!ePay(p))return;var ps=L.by[p.num];if(ps&&ps.length){ps.forEach(function(x){out(x.year,x.currency||'INR',x.amount_inr)});return}var m=eMoneyOf(p,L);Object.keys(m).forEach(function(k){out(p.start_year,k,m[k])})});
+  var R=Object.keys(Y).map(function(k){var o=Y[k];o.all=o.inr+o.conv;o.tds=T[k]||0;return o}).sort(function(a,b){return a.y==='Undated'?1:b.y==='Undated'?-1:b.y-a.y});
+  if(!R.length)return '';
+  var S0={n:0,inr:0,conv:0,all:0,out:0,oth:{}},max=0;R.forEach(function(o){['n','inr','conv','all','out'].forEach(function(k){S0[k]+=o[k]});Object.keys(o.oth).forEach(function(k){S0.oth[k]=(S0.oth[k]||0)+o.oth[k]});max=Math.max(max,o.all)});
+  function R0(v){return em(Math.round(v),'INR')}
+  function cells(o,b){var ot=Object.keys(o.oth).map(function(k){return em(Math.round(o.oth[k]*100)/100,k)}).join(' + ');
+    return '<td class="num" data-sort="'+o.n+'">'+o.n+'</td><td class="r" data-sort="'+o.inr+'">'+(o.inr?esc(R0(o.inr)):'-')+'</td><td class="r" data-sort="'+o.conv+'">'+(ot?esc(ot):'-')+'</td><td class="r" data-sort="'+o.all+'"><b class="strong">'+esc((o.conv?'\u2248 ':'')+R0(o.all))+'</b>'+(b||'')+'</td>'}
+  return '<div class="block" id="eByYear"><div class="bh"><h3>Earnings by year</h3><p>Click a year to see every project and payment in it. Dollars are turned into rupees at that year\'s average rate, marked \u2248.</p></div><div class="table-wrap" data-tk="off"><table><thead><tr><th>Year</th><th class="num">Payments</th><th class="r">In rupees</th><th class="r">In dollars</th><th class="r">Total earned</th><th>Vs last year</th><th class="r">To freelancers</th></tr></thead><tbody>'
+    +R.map(function(o){var pv=o.y==='Undated'?null:Y[String(o.y-1)],w=max?Math.max(o.all>0?2:0,Math.round(o.all/max*100)):0;
+      return '<tr class="click" data-ey="'+o.y+'" tabindex="0" title="See everything counted in '+o.y+'"><td><b class="strong">'+(o.y==='Undated'?'No year':o.y)+'</b>'+(Number(o.y)===now?' <span class="faint">so far</span>':'')+'</td>'
+        +cells(o,'<div class="yb"><i style="width:'+w+'%"></i></div>'+(o.tds?'<div class="faint fxh">+ '+esc(R0(o.tds))+' TDS</div>':''))
+        +'<td>'+(pv&&pv.all?dchip(o.all,pv.all,''):'<span class="faint">-</span>')+'</td><td class="r muted">'+(o.out?'\u2212 '+esc(R0(o.out)):'-')+'</td></tr>'}).join('')
+    +'</tbody><tfoot><tr><td><b class="strong">All years</b></td>'+cells(S0)+'<td></td><td class="r muted">'+(S0.out?'\u2212 '+esc(R0(S0.out)):'-')+'</td></tr></tfoot></table></div></div>'}
+function eYearItems(y){var d=E.d,L=eLinks(d),out=[];var AU=L.auto||{};function inY(v){return y==='old'?(v==null||v<2024):y==='Undated'?v==null:String(v)===String(y)}
   d.payments.forEach(function(x){if(x.payout||!eManual(x)||!inY(x.year))return;var pn=x.project_num!=null?x.project_num:AU[x.id],p=pn!=null&&d.projects.find(function(q){return q.num===pn});
     out.push({num:p?p.num:null,project:p?p.name:(x.project||''),client:p?p.client:(x.client||''),when:x.date_label||String(x.year||''),year:x.year,amount:x.amount_inr,cur:x.currency||'INR',mode:p?p.mode:'',tds:x.tds,fx:fxNoteHTML(x),kind:'Payment'})});
   d.projects.forEach(function(p){if(ePay(p)||eHasPay(p,L)||!ePaidOk(p)||!inY(p.start_year))return;
@@ -2529,7 +2550,7 @@ function eYearList(y){var it=eYearItems(y),tot={},tds=0;it.forEach(function(x){t
   var body=it.length?head+'<div class="table-wrap"><table><thead><tr><th>When</th><th>#</th><th>Project</th><th>Client</th><th>Type</th><th>Mode</th><th class="r">Amount</th><th class="r">TDS</th></tr></thead><tbody>'
     +it.map(function(x){return '<tr'+(x.num!=null?' class="click" data-ynum="'+x.num+'"':'')+'><td class="muted">'+esc(x.when)+'</td><td class="pnum">'+(x.num!=null?x.num:'-')+'</td><td>'+esc(x.project||'-')+'</td><td>'+esc(x.client||'-')+'</td><td class="muted">'+esc(x.kind)+'</td><td class="muted">'+esc(x.mode||'-')+'</td><td class="r strong">'+esc(em(x.amount,x.cur))+(x.fx||'')+'</td><td class="r muted">'+(x.tds?esc(em(x.tds,'INR')):'-')+'</td></tr>'}).join('')+'</tbody></table></div>'
     :'<p class="muted">Nothing counted for this period.</p>';
-  var m=modal({title:y==='old'?'Earned before 2024':'Earned in '+y,body:body,wide:true,noFocus:true});
+  var m=modal({title:y==='old'?'Earned before 2024':y==='Undated'?'Earned, no year saved':'Earned in '+y,body:body,wide:true,noFocus:true});
   $$('[data-ynum]',m.el).forEach(function(r){r.addEventListener('click',function(){var n=+r.getAttribute('data-ynum'),pj=E.d.projects.find(function(q){return q.num===n});if(pj){m.close();eProjectForm(pj)}})});}
 /* ===== NEWSLETTER: email everyone or chosen people (/api/newsletter, sent through Mailjet) ===== */
 var NL={d:null,state:'idle',mode:'all',pick:{},q:'',busy:false};
@@ -2811,6 +2832,7 @@ function rEarn(){
     var oU=NY.filter(function(y){return y.y<2024}).reduce(function(t,y){return t+toINR(y.usd,'USD',y.y)},0),oR=A.older.inr>=oU;
     kp.push(kpiY('old','Earned before 2024',oR?em(A.older.inr,'INR'):em(A.older.usd,'USD'),esc((oR?(A.older.usd?'+ '+em(A.older.usd,'USD')+' not converted':'')+oth:'+ '+em(A.older.inr,'INR')+oth+' recorded in rupees')+'. '+A.older.n+' paid projects. All in rupees \u2248 '+em(Math.round(A.older.inr+oU),'INR')+'.')));
     b.push('<div class="grid g4 block">'+kp.join('')+'</div>');
+    b.push(eYearTable(A));
     var D=[];
     var inrY=NY.filter(function(y){return y.inr>0}).sort(function(a,b2){return a.y-b2.y}),usdY=NY.filter(function(y){return y.usd>0}).sort(function(a,b2){return a.y-b2.y});
     var lab=function(y,n){return n>12?"'"+String(y.y).slice(2):String(y.y)};
