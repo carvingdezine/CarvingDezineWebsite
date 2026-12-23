@@ -1970,6 +1970,13 @@ function sLab(v){var k=String(v||'').trim().toLowerCase();return S_LAB[k]||(/^\d
 function pLab(v){var k=String(v||'').trim().toLowerCase();return P_LAB[k]||(/%|partial/.test(k)?'Part paid':String(v||'').trim()||'-')}
 var E_CUR=['INR','USD','AUD','EUR','GBP'];
 function eOpts(list,v,lab){lab=lab||function(x){return x};var a=list.map(function(x){return [x,lab(x)]});if(v&&list.indexOf(v)<0&&!a.some(function(x){return x[1]===lab(v)}))a.unshift([v,lab(v)]);return a}   // keeps an unusual value from the sheet selectable
+/* Mode of payment: the usual ones, plus any other you have used. Words that are a status (Cancelled, Closed ...) only show on projects that already have them */
+var E_MODE=['Paypal','Escrow','Wise','Wire','Moneybookers','Revolut','UPI','Gpay','NEFT','RTGS','Net Banking','Bank Transfer','Cheque','Cash'];
+function eModeName(v){v=String(v||'').trim();var k=v.toLowerCase();return E_MODE.filter(function(x){return x.toLowerCase()===k})[0]||v}
+function eModeOpts(cur){var a=E_MODE.slice(),has=function(v){return a.some(function(x){return x.toLowerCase()===v.toLowerCase()})};
+  eModes((E.d&&E.d.projects)||[]).forEach(function(v){if(!has(v)&&!/^(cancelled|closed|pending|paid|unpaid|balance|advanced? kept|charity|domain)$/i.test(v))a.push(v)});
+  cur=String(cur||'').trim();if(cur&&!has(cur))a.unshift(cur);
+  return [['','Not set']].concat(a.map(function(x){return [x,x]}),[['__other','Other (type it)']])}
 function eApi(body){
   if(!ekey())return Promise.reject(new Error('Add your admin key first (Studio > Site connection)'));
   return fetch('/api/earnings',{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ekey()},body:JSON.stringify(body)})
@@ -1999,7 +2006,7 @@ function eProjectForm(p){
       {k:'invoice',l:'Invoice / reference no.',ph:'e.g. CD-2026-014'},
       {k:'scope',l:'Scope of work',full:true},
       {k:'source',l:'Source',ph:'Clients, Referral, Behance ...'},
-      {k:'mode',l:'Mode of payment',ph:'UPI, NEFT, PayPal ...'},
+      {k:'mode',l:'Mode of payment',t:'select',opts:eModeOpts(p.mode),syn:eModeName},
       {k:'payout',l:'This project is',t:'select',opts:[['no','Client work: money in'],['yes','A freelancer I paid: money out']],hint:'Source "Freelancer" is always money out.'},
       {k:'notes',l:'Notes',t:'textarea',full:true,ph:'Anything to remember: brief, contacts, what was agreed'}]),
     extra:isNew?[]:[{label:'Delete project',cls:'btn--ghost',fn:function(close){
@@ -2020,6 +2027,8 @@ function eProjectForm(p){
       }).catch(function(e){toast(e.message);throw e});
     }});
   pfx=fxWire(m,'received','currency');
+  /* "Other" turns the dropdown into a box to type a new mode in; it is in the list from then on */
+  var ms=$('[name="mode"]',m.el);ms.addEventListener('change',function(){if(ms.value!=='__other')return;var i=document.createElement('input');i.className='input';i.name='mode';i.type='text';i.maxLength=80;i.placeholder='Type the mode of payment';i.setAttribute('aria-label','Mode of payment');ms.replaceWith(i);i.focus()});
   if(isNew){var wb=document.createElement('div');wb.style.marginTop='var(--sp-5)';$('.mb',m.el).appendChild(wb);
     m.plan=wpEditor(wb,'Add what this project includes. Each stage becomes a task with a due date from its estimate; when you tick one, the next starts. After the last one, a payment task appears. Leave it empty for a project with no tasks.');
     $('.mb',m.el).insertAdjacentHTML('beforeend','<p class="faint" style="margin-top:var(--sp-4);font-size:var(--fs-sm)">After adding, you can record dated payments for this project.</p>');return m}
