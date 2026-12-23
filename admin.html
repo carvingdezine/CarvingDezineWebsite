@@ -236,7 +236,7 @@ tr.canc>td:first-child{box-shadow:inset 3px 0 0 var(--border)}
 .pf-seg button.on,.pf-chips button.on{background:var(--text-strong);border-color:var(--text-strong);color:var(--bg);font-weight:600}
 .pf-seg button.on[data-t="Done"],.pf-seg button.on[data-t="Paid"]{background:var(--green-soft);border-color:var(--green);color:var(--green)}.pf-seg button.on[data-t="In progress"]{background:var(--info-soft);border-color:var(--info);color:var(--info)}.pf-seg button.on[data-t="Unpaid"]:not(.calm){background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
 .pf-seg.big button{flex:1 1 140px;border-radius:var(--r-md);min-height:44px}
-.pf-note{margin:0;font-size:var(--fs-sm);color:var(--text-muted)}.pf-acts{display:flex;flex-wrap:wrap;gap:8px 16px}.pf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.pf-rh{margin:-6px 0 0;font-size:var(--fs-xs);color:var(--text-muted)}.pf-note{margin:0;font-size:var(--fs-sm);color:var(--text-muted)}.pf-acts{display:flex;flex-wrap:wrap;gap:8px 16px}.pf-link{border:0;background:none;padding:4px 0;font:inherit;font-size:var(--fs-sm);font-weight:600;color:var(--accent-text);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .pf-more{border:1px solid var(--border);border-radius:var(--r-md)}.pf-more>summary{padding:12px 16px;cursor:pointer;font-size:var(--fs-sm)}.pf-more>summary b{font-weight:600;color:var(--text-strong)}.pf-in{padding:4px 16px 16px;display:grid;gap:var(--sp-4)}.pfm .mb>.pf-more{margin-top:var(--sp-4)}
 .pf-del{margin-right:auto}
 @media(max-width:560px){.pf-r{grid-template-columns:minmax(0,1fr)}.pf-r.three{grid-template-columns:repeat(2,minmax(0,1fr))}.pfm .input,.pfm .select{font-size:16px}}
@@ -2116,14 +2116,25 @@ function pfLayout(m,p,isNew){
   /* 3. money */
   var s3=sec('Money');row(s3,['cost','cost_currency','mode'],'three');row(s3,['pay_status'],'one');segs('pay_status');
   var note=document.createElement('p');note.className='pf-note';s3.appendChild(note);var na=document.createElement('div');na.className='pf-acts';s3.appendChild(na);
-  /* the money that moved: how much, which currency, when. Foreign money then asks one thing: rupees or not */
+  /* the money, in the order it happens: client paid (their currency) x conversion rate = INR received. Rupee projects show just the INR.
+     In this form 'received' is always rupees; money never converted is put back in its own currency on save (see fix) */
   var pb=document.createElement('div');pb.className='pf-box';s3.appendChild(pb);
-  var mr=row(pb,['orig_amount','orig_currency','paid_on'],'three'),use=document.createElement('div');use.className='pf-acts';pb.appendChild(use);
-  var kq=document.createElement('div');kq.className='field';kq.innerHTML='<span class="label"></span><div class="pf-seg" role="group" aria-label="Count it in"><button type="button" data-k="inr">Rupees</button><button type="button" data-k="own"></button></div>';pb.appendChild(kq);
-  var fr=row(pb,['fx_rate','received']),tr=row(pb,['tds']);
-  $('[data-k="own"]',kq).addEventListener('click',function(){var C=el.orig_currency.value;if(el.currency.value===C)return;el.currency.value=C;if(Number(el.orig_amount.value)>0)fire(el.currency);else el.received.value='';vis()});
-  $('[data-k="inr"]',kq).addEventListener('click',function(){if(el.currency.value==='INR')return;var r=Number(el.received.value)||0;if(gy&&!Number(el.start_year.value)&&!el.paid_on.value){el.start_year.value=gy;el.start_label.value=gy+' (approx.)'}
-    el.orig_amount.value=r||'';el.currency.value='INR';el.fx_rate.value='';fire(el.currency);vis()});
+  var mr=row(pb,['orig_amount','fx_rate','received'],'three'),use=document.createElement('div');use.className='pf-acts';pb.appendChild(use);
+  var tr=row(pb,['paid_on','tds','orig_currency'],'three'),other=false;
+  $('.hint',F('fx_rate')).classList.add('pf-rh');pb.insertBefore($('.hint',F('fx_rate')),use);var rh=$('.pf-rh',pb);
+  var wasOwn=el.currency.value!=='INR',Q0=el.cost_currency.value||'INR';
+  if(wasOwn){if(!(Number(el.orig_amount.value)>0)){el.orig_amount.value=el.received.value;el.orig_currency.value=el.currency.value}el.received.value='';el.fx_rate.value='';el.currency.value='INR'}
+  else if(Q0!=='INR'&&el.orig_currency.value==='INR'&&Number(el.received.value)>0&&!(Number(p.orig_amount)>0)){el.orig_currency.value=Q0;el.orig_amount.value=''}
+  /* rupees that are already known (saved, or typed by you) are never replaced by a market rate */
+  var known=Number(el.received.value)>0,derive=known&&!(Number(el.orig_amount.value)>0),o0=Number(el.orig_amount.value)||0;
+  /* rate = INR / what they paid; the INR itself stays exactly as it was */
+  function realRate(){var o=Number(el.orig_amount.value),a=el.received.value;if(!(o>0)||el.orig_currency.value==='INR'){el.fx_rate.value='';return}el.fx_rate.value=Math.round(a/o*10000)/10000;fire(el.fx_rate,'input');el.received.value=a;rh.textContent='Your real rate, worked out from the INR you received.'}
+  if(known&&o0&&!Number(el.fx_rate.value))realRate();
+  form.addEventListener('input',function(e){var n=e.target.name;
+    if(n==='received'){known=Number(el.received.value)>0;derive=false}
+    else if(n==='orig_amount'&&derive&&el.orig_currency.value!=='INR'){e.stopPropagation();realRate();vis()}},true);
+  form.addEventListener('change',function(e){if(known&&(e.target===el.paid_on||e.target===el.orig_currency)){e.stopPropagation();if(e.target===el.orig_currency){if(el.orig_currency.value==='INR'){el.orig_amount.value='';el.fx_rate.value=''}else{derive=!(Number(el.orig_amount.value)>0);realRate()}}vis()}},true);
+  function market(){known=derive=false;el.received.value='';el.fx_rate.value='';fire(el.orig_amount,'input');vis()}
   F('currency').hidden=true;s3.appendChild(F('currency'));
   var pays=document.createElement('div');
   var pm=more('Paid in parts?',s3);$('summary span',pm).textContent='Record each payment with its date';$('.pf-in',pm).appendChild(pays);if(isNew)pm.hidden=true;
@@ -2138,27 +2149,28 @@ function pfLayout(m,p,isNew){
   function acts(list,box){var use2=box||use;use2.innerHTML='';list.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='pf-link';b.textContent=x[0];b.addEventListener('click',x[1]);use2.appendChild(b)});use2.hidden=!list.length}
   function split(){return !isNew&&((E.d&&E.d.payments)||[]).some(function(x){return x.project_num===p.num&&eManual(x)})}
   /* advance to a freelancer: how much of the agreed price is left to pay */
-  function advNote(){var c=el.cost_currency.value||'INR',got=el.orig_currency.value===c&&Number(el.orig_amount.value)>0?Number(el.orig_amount.value):el.currency.value===c?Number(el.received.value)||0:0,left=(Number(el.cost.value)||0)-got;
+  function advNote(){var c=el.cost_currency.value||'INR',got=c==='INR'?Number(el.received.value)||0:el.orig_currency.value===c?Number(el.orig_amount.value)||0:0,left=(Number(el.cost.value)||0)-got;
     return (got>0&&left>0&&sLab(el.status.value)!=='Cancelled'?em(Math.round(left*100)/100,c)+' of the agreed '+em(Number(el.cost.value),c)+' is left to pay.':'')}
   function vis(){
-    var out=el.payout.value==='yes',pl=pLab(el.pay_status.value),on=/^(Paid|Part paid|Advance (kept|paid))$/.test(pl),C=el.orig_currency.value,K=el.currency.value,parts=split(),
-      home=C==='INR',kept=!home&&K!=='INR',fx=!home&&!kept,rec=Number(el.received.value)||0,cost=Number(el.cost.value)||0,show=on&&!parts;
-    lab('client',out?'Freelancer':'Client');lab('name','Project name *');lab('cost',out?'Agreed price':'Quoted price');lab('cost_currency','Currency');lab('mode',out?'How you paid':'How they paid');lab('pay_status','Payment');
-    var amt=pl==='Advance paid'?'Advance you paid':out?'You paid':pl==='Advance kept'?'Advance you kept':'Client paid';
-    lab('orig_currency','Currency');lab('orig_amount',amt);lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Rupees for 1 '+C);
-    lab('received',fx?(out?'Rupees that left your bank':'Rupees you received'):amt);
-    /* the amount you type sits first; with a conversion, the rupees sit next to the rate */
-    var rf=F('received');if(fx&&rf.parentNode!==fr)fr.appendChild(rf);else if(!fx&&rf.parentNode!==mr)mr.insertBefore(rf,mr.firstChild);
-    pb.hidden=!show;F('orig_amount').hidden=!fx;fr.hidden=!fx;kq.hidden=home;
-    $('.label',kq).textContent=out?'Count it in your totals as':'Did you convert it to rupees?';$('[data-k="inr"]',kq).textContent=out?'Rupees':'Yes, to rupees';$('[data-k="own"]',kq).textContent=out?C:'No, kept in '+C;
-    $$('button',kq).forEach(function(b){var on=(b.dataset.k==='inr')===fx;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
-    tr.hidden=F('tds').hidden=out||!(Number(el.tds.value)>0||home&&/^(india|mumbai|)$/i.test(el.country.value));
+    var out=el.payout.value==='yes',pl=pLab(el.pay_status.value),on=/^(Paid|Part paid|Advance (kept|paid))$/.test(pl),C=el.orig_currency.value,parts=split(),
+      home=C==='INR',inr=Number(el.received.value)||0,paid=Number(el.orig_amount.value)||0,only=!home&&!inr&&paid>0,rec=only?paid:inr,cost=Number(el.cost.value)||0,show=on&&!parts,K=only?C:'INR';
+    lab('client',out?'Freelancer':'Client');lab('name','Project name *');lab('cost',out?'Agreed price':'You quoted');lab('cost_currency','Currency');lab('mode',out?'How you paid':'How they paid');lab('pay_status','Payment');
+    var adv=/^Advance/.test(pl),amt=(out?(adv?'Advance you paid':'You paid'):adv?'Advance client paid':'Client paid');
+    lab('orig_currency',out?'Currency you paid in':'Currency client paid in');lab('orig_amount',amt+' ('+C+')');lab('paid_on',out?'Date paid':'Date received');lab('fx_rate','Conversion rate');
+    lab('received',out?'INR you paid':'INR you received');
+    pb.hidden=!show;F('orig_amount').hidden=F('fx_rate').hidden=home;rh.hidden=home||!rh.textContent||!paid;
+    F('orig_currency').hidden=!(other||C!==(el.cost_currency.value||'INR'));
+    F('tds').hidden=out||!(Number(el.tds.value)>0||home&&/^(india|mumbai|)$/i.test(el.country.value));
     F('start_year').hidden=!!ds.start_label.value;yh.hidden=!gy||Number(el.start_year.value)===gy;F('end_label').hidden=/^(In progress|On hold)$/.test(sLab(el.status.value))&&!el.end_label.value;
     var canc=sLab(el.status.value)==='Cancelled';
-    note.textContent=!on&&rec>0&&!parts?(canc?'This project did not go ahead, but ':'Nothing is marked as paid, but ')+em(rec,K)+' is still saved as '+(out?'paid':'received')+'. Did that money really '+(out?'go out?':'come in?'):!on&&canc?'This project did not go ahead, so there is no money to count.':on&&parts?'The amount comes from the payments listed below.':pl==='Advance kept'?'The project did not go ahead and you kept the advance. It counts as earnings, and nothing more is owed.':pl==='Advance paid'?advNote():'';note.hidden=!note.textContent;
+    var miss=show&&only?'Only the '+C+' amount is saved. Add the INR '+(out?'you paid':'you received')+' and it counts in rupees.':'';
+    note.textContent=miss?miss:!on&&rec>0&&!parts?(canc?'This project did not go ahead, but ':'Nothing is marked as paid, but ')+em(rec,K)+' is still saved as '+(out?'paid':'received')+'. Did that money really '+(out?'go out?':'come in?'):!on&&canc?'This project did not go ahead, so there is no money to count.':on&&parts?'The amount comes from the payments listed below.':pl==='Advance kept'?'The project did not go ahead and you kept the advance. It counts as earnings, and nothing more is owed.':pl==='Advance paid'?advNote():'';note.hidden=!note.textContent;
     var a=[],q=el.cost_currency.value||'INR';
-    if(show&&!rec&&cost>0&&!(Number(el.orig_amount.value)>0)&&pl==='Paid')a.push(['Same as the '+(out?'agreed':'quoted')+' price: '+em(cost,q),function(){
-      el.orig_currency.value=q;el.currency.value='INR';if(q==='INR')el.received.value=cost;else{el.orig_amount.value=cost;fire(el.orig_amount,'input')}vis()}]);
+    /* one tap: they paid what you quoted. With the INR already there, the rate comes from it */
+    if(show&&cost>0&&pl==='Paid'&&(C===q||!rec)&&(home?!inr:!paid))a.push(['Same as the '+(out?'agreed':'quoted')+' price: '+em(cost,q),function(){
+      if(!rec)el.orig_currency.value=q;if(q==='INR'){el.received.value=cost;known=true}else{el.orig_amount.value=cost;fire(el.orig_amount,'input')}vis()}]);
+    if(show&&!home&&paid&&(!inr||!Number(el.fx_rate.value)))a.push(['Fill in the rate and INR for me',market]);
+    if(show&&!other&&F('orig_currency').hidden)a.push([(out?'Paid':'Client paid')+' in another currency?',function(){other=true;vis();el.orig_currency.focus()}]);
     acts(a);
     acts(!on&&rec>0&&!parts?[['No, remove '+em(rec,K),function(){['received','orig_amount','fx_rate','paid_on','tds'].forEach(function(k){el[k].value=''});vis()}],
       [canc?(out?'Yes, it was an advance I paid':'Yes, I kept it as an advance'):'Yes, it was paid',function(){el.pay_status.value=canc?(out?'Advance paid':'Advance kept'):'Paid';fire(el.pay_status)}]]:[],na);
@@ -2167,8 +2179,6 @@ function pfLayout(m,p,isNew){
     if(!pm.dataset.t&&(parts||pl==='Part paid'))pm.open=true;
   }
   $('summary',pm).addEventListener('click',function(){pm.dataset.t=1});
-  /* changing the currency when nothing is converted yet just relabels the amount */
-  el.orig_currency.addEventListener('change',function(){if(!(Number(el.orig_amount.value)>0)){if(el.orig_currency.value==='INR')el.currency.value='INR';else if(el.currency.value!=='INR')el.currency.value=el.orig_currency.value}});
   function empty(){return !(Number(el.received.value)>0||Number(el.orig_amount.value)>0)}
   el.cost_currency.addEventListener('change',function(){if(empty())el.orig_currency.value=el.cost_currency.value||'INR'});
   /* fill in what is already known; never overwrites something you entered */
@@ -2183,12 +2193,14 @@ function pfLayout(m,p,isNew){
   function advSwap(){if(/^advance/i.test(el.pay_status.value)){el.pay_status.value=el.payout.value==='yes'?'Advance paid':'Advance kept';fire(el.pay_status)}}
   el.payout.addEventListener('change',function(){advSwap();if(el.payout.value==='yes'){el.source.value='Freelancer';curFor('INR')}else if(/^freelancers?$/i.test(el.source.value))el.source.value='';names();mdSum()});
   form.addEventListener('change',function(e){if(e.target.name==='source'&&/^freelancers?$/i.test(e.target.value)&&el.payout.value!=='yes'){el.payout.value='yes';paySync();advSwap();names()}});
-  form.addEventListener('change',vis);form.addEventListener('input',function(e){if(/^(cost|received|orig_amount|tds|start_year)$/.test(e.target.name))vis()});
+  form.addEventListener('fxdone',vis);form.addEventListener('change',vis);form.addEventListener('input',function(e){if(/^(cost|received|orig_amount|fx_rate|tds|start_year)$/.test(e.target.name))vis()});
   var db=$$('.mf button',m.el).filter(function(b){return b.textContent==='Delete project'})[0];if(db){db.classList.add('pf-del');db.parentNode.insertBefore(db,db.parentNode.firstChild)}
   vis();
   return {plan:$('.pf-in',wp),pays:pays,refresh:vis,
-    /* the client-paid box is hidden when nothing is converted, so keep it equal to the amount you see */
-    fix:function(v){if((v.orig_currency==='INR'||v.currency!=='INR')&&v.orig_amount!==''&&Number(v.received||0)!==Number(p.received||0))v.orig_amount=v.received}};
+    fix:function(v){var o=Number(v.orig_amount)||0,r=Number(v.received)||0;v.currency='INR';
+      if(wasOwn&&!r&&o===o0){['received','currency','orig_amount','orig_currency','fx_rate'].forEach(function(k){v[k]=p[k]==null?'':p[k]});return}
+      if(v.orig_currency!=='INR'&&o>0&&!r){v.received=v.orig_amount;v.currency=v.orig_currency;v.fx_rate='';if(!(Number(p.orig_amount)>0))v.orig_amount=''}
+      else if(v.orig_currency==='INR'&&o>0&&r!==Number(p.received||0))v.orig_amount=v.received}};
 }
 function eProjectForm(p){
   p=p||{};var isNew=p.num==null;
@@ -2300,7 +2312,7 @@ function fxWire(m,amt,cur){
     fxFetch(c,D.value||(oy?oy+'-07-01':'')).then(function(j){if(id!==seq)return;R.value=j.rate;say('Market rate for '+j.date+'. Type the rupees that reached you and the rate adjusts.')},
       function(){if(id!==seq)return;var y=oy||Number((D.value||today()).slice(0,4));
         if(c==='USD'){R.value=usdRate(y);say('Could not get that day\'s rate, so this is the '+y+' average. Correct it if you know the real one.')}else say('Could not get the rate. Type it here.')})
-      .then(function(){if(id!==seq)return;st.busy=false;calc()})}
+      .then(function(){if(id!==seq)return;st.busy=false;calc();A.dispatchEvent(new Event('fxdone',{bubbles:true}))})}
   O.addEventListener('input',function(){if(st.busy)return;if(C.value!=='INR'&&K.value===C.value){A.value=O.value;return}if(C.value==='INR'||Number(R.value)>0)calc();else if(Number(O.value)>0)load()});
   C.addEventListener('change',load);
   D.addEventListener('change',function(){if(el.year&&/^\d{4}-/.test(D.value))el.year.value=D.value.slice(0,4);if(!own)load();else say('Kept your rate. Clear it to use the market rate for the new date.')});
