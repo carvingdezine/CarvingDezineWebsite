@@ -157,6 +157,10 @@ kbd{font-family:var(--mono);font-size:.75rem;background:var(--surface-2);border:
 .check input{appearance:none;width:20px;height:20px;border:1.5px solid var(--border-strong);border-radius:6px;background:var(--surface);display:grid;place-items:center;margin:0;cursor:pointer;flex:none;transition:all var(--dur-fast)}
 .check input:checked{background:var(--accent);border-color:var(--accent)}
 .check input:checked::after{content:"";width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+#nlMsg{min-height:280px;height:280px;resize:vertical;line-height:1.55}.nl-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-5);align-items:start}.nl-form{display:grid;gap:var(--sp-4)}.nl-form .field{display:grid;gap:8px;min-width:0}.nl-form .seg{justify-self:start}#nlWho{display:grid;gap:8px}.nl-tools{gap:6px;flex-wrap:wrap}.nl-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.nl-go{gap:8px;flex-wrap:wrap}
+.nl-list{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:var(--r-md)}.nl-p{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--border);cursor:pointer;overflow-wrap:anywhere}.nl-p:last-child{border-bottom:0}.nl-p input{margin-top:5px;flex:none}.nl-p.off{opacity:.55;cursor:default}
+.nl-prev{position:sticky;top:84px;display:grid;gap:8px}.nl-prev iframe{width:100%;height:min(680px,72vh);border:1px solid var(--border);border-radius:var(--r-lg);background:#f3f3f5}
+@media(max-width:1000px){.nl-grid{grid-template-columns:minmax(0,1fr)}.nl-prev{position:static}}@media(max-width:560px){.nl-two{grid-template-columns:1fr}}
 .seg{display:inline-flex;padding:3px;border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--border);gap:2px;flex-wrap:wrap}
 .seg button{border:0;background:none;padding:6px 12px;border-radius:var(--r-sm);font-size:var(--fs-sm);font-weight:500;color:var(--text-muted)}
 .seg button.on{background:var(--surface);color:var(--text-strong);box-shadow:var(--shadow-1);font-weight:600}
@@ -457,6 +461,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <a class="nav-item" href="#/leads" data-p="leads"></a>
       <a class="nav-item" href="#/clients" data-p="clients"></a>
       <a class="nav-item" href="#/pf/clients" data-p="pf-clients"></a>
+      <a class="nav-item" href="#/news" data-p="news"></a>
       <a class="nav-item" href="#/docs" data-p="docs"></a>
       <a class="nav-item" href="#/projects" data-p="projects"></a>
       <a class="nav-item" href="#/earn" data-p="earn"></a>
@@ -493,6 +498,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <section class="page" id="page-projects">
         <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Projects</h1><div class="row"><button class="btn btn--primary" id="prjAdd" type="button"></button><button class="btn" id="prjCsv" type="button"></button><button class="btn" id="prjSync" type="button"></button><input type="file" id="prjSyncFile" accept=".xlsx,.xlsm" hidden/><button class="btn" id="prjRup" type="button"></button><input type="file" id="prjRupFile" accept=".xlsx,.xlsm" hidden/></div></div><p class="lead">Every project and payment in one place: this is the master copy. Click a project to edit it, record payments, or add notes. Totals on the Earnings page come from here.</p></div>
         <div id="prjBody"></div>
+      </section>
+      <section class="page" id="page-news">
+        <div class="page-head"><span class="eyebrow">Clients</span><h1>Newsletter</h1><p class="lead">Email all your clients at once, or just one. Write it, check the preview, send yourself a test, then send.</p></div>
+        <div id="nlBody"></div>
       </section>
       <section class="page" id="page-comments">
         <div class="page-head"><span class="eyebrow">Portfolio</span><div class="row-end"><h1>Comments and likes</h1></div><p class="lead">What visitors say about your projects. New comments stay hidden until you approve them.</p></div>
@@ -835,7 +844,7 @@ var IC={
  file:'<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'
 };
-IC.projects='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/>';IC.comments='<path d="M4 5h16v11H9l-5 4z"/>';IC.analytics='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';IC.earn='<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>';IC['pf-add']=IC.plus;IC['pf-manage']=IC.portfolio;IC['pf-testimonials']=IC.docs;IC['pf-tags']=IC.link;IC['pf-clients']=IC.clients;IC['pf-backup']=IC.download;IC['pf-settings']=IC.settings;
+IC.projects='<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16"/>';IC.news='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>';IC.comments='<path d="M4 5h16v11H9l-5 4z"/>';IC.analytics='<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>';IC.earn='<circle cx="12" cy="12" r="9"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v2M12 16v2"/>';IC['pf-add']=IC.plus;IC['pf-manage']=IC.portfolio;IC['pf-testimonials']=IC.docs;IC['pf-tags']=IC.link;IC['pf-clients']=IC.clients;IC['pf-backup']=IC.download;IC['pf-settings']=IC.settings;
 function ic(n){return '<svg class="ni" viewBox="0 0 24 24">'+(IC[n]||'')+'</svg>'}
 
 /* ============ storage layer: one small adapter so a database can replace the browser later ============ */
@@ -947,8 +956,8 @@ function formModal(o){
 
 /* ============ router + chrome ============ */
 var PF={add:'Add project',manage:'Manage projects',testimonials:'Testimonials',tags:'Tags',clients:'Client portal',backup:'Portfolio backup',settings:'Site connection'};
-var PAGES={projects:'Projects',comments:'Comments',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',earn:'Earnings',pf:'Portfolio',files:'Files and links',brand:'Brand Centre',settings:'Settings',doc:'Document'};
-var NAV_LABEL={projects:'Projects',comments:'Comments and likes',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',files:'Files and links',brand:'Brand Centre',settings:'Settings',earn:'Earnings','pf-clients':'Client portal','pf-add':'Add project','pf-manage':'Manage projects','pf-testimonials':'Testimonials','pf-tags':'Tags','pf-backup':'Portfolio backup','pf-settings':'Site connection'};
+var PAGES={news:'Newsletter',projects:'Projects',comments:'Comments',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',earn:'Earnings',pf:'Portfolio',files:'Files and links',brand:'Brand Centre',settings:'Settings',doc:'Document'};
+var NAV_LABEL={news:'Newsletter',projects:'Projects',comments:'Comments and likes',analytics:'Analytics',home:'Home',tasks:'Tasks',leads:'Leads',clients:'Clients',docs:'Quotes and invoices',files:'Files and links',brand:'Brand Centre',settings:'Settings',earn:'Earnings','pf-clients':'Client portal','pf-add':'Add project','pf-manage':'Manage projects','pf-testimonials':'Testimonials','pf-tags':'Tags','pf-backup':'Portfolio backup','pf-settings':'Site connection'};
 function go(p){location.hash='#/'+String(p).replace(/^pf-/,'pf/')}
 function navCounts(){
   var open=S.leads.filter(function(l){return l.status!=='Won'&&l.status!=='Lost'}).length;
@@ -971,7 +980,7 @@ function route(){
   $('#app').classList.remove('nav-open');
   paintNav();renderPage();window.scrollTo(0,0);
 }
-function renderPage(){({projects:rProjects,comments:rComments,analytics:rAnalytics,home:rHome,tasks:rTasks,leads:rLeads,clients:rClients,docs:rDocs,doc:rDoc,pf:rPf,earn:rEarn,files:rFiles,brand:rBrand,settings:rSettings})[cur.p]()}
+function renderPage(){({news:rNews,projects:rProjects,comments:rComments,analytics:rAnalytics,home:rHome,tasks:rTasks,leads:rLeads,clients:rClients,docs:rDocs,doc:rDoc,pf:rPf,earn:rEarn,files:rFiles,brand:rBrand,settings:rSettings})[cur.p]()}
 function refresh(){paintNav();renderPage()}
 
 /* ============ HOME ============ */
@@ -1764,7 +1773,7 @@ function eLoad(){
   }).catch(function(){E.state='offline'}).then(function(){eRedraw()});
 }
 function loadScript(src,test){return new Promise(function(res,rej){if(test())return res();var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error('could not load '+src))};document.head.appendChild(s)})}
-function eReadXlsx(file,fmt){
+function eReadXlsx(file,fmt,plain){
   toast('Reading '+file.name+' ...');
   return loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',function(){return window.XLSX})
   .catch(function(){throw new Error('the spreadsheet reader could not be downloaded. Check your internet connection and try again')})
@@ -1775,7 +1784,7 @@ function eReadXlsx(file,fmt){
     if(fmt)wb.SheetNames.forEach(function(n){var ws=wb.Sheets[n];Object.keys(ws).forEach(function(k){var c=ws[k];if(k[0]==='!'||c.t!=='n'||!c.z)return;
       var cu=/\[\$(rs|\u20b9|inr)|"(rs\.?|\u20b9)"|\u20b9/i.test(c.z)?'Rs.':/\[\$\$|"\$"|^\$/.test(c.z)?'$':'';if(cu){c.v=cu+c.v;c.t='s';delete c.w}})});
     wb.SheetNames.forEach(function(n){sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:false})});
-    return CDEarn.normalize({sheets:sheets})})}
+    return plain?sheets:CDEarn.normalize({sheets:sheets})})}
 function eImportFile(file){
   eReadXlsx(file).then(function(r){E.prev=r;E.prev.name=file.name;rEarn();window.scrollTo(0,0)
   }).catch(function(e){toast('Could not read that file: '+(e&&e.message||e))});
@@ -2040,21 +2049,23 @@ function eYearGuess(p,ds){
   /* a date Excel stored as a plain number of days */
   if(/^4\d{4}$/.test(String(p.start_label||'').trim())){var d=new Date(Date.UTC(1899,11,30)+Number(p.start_label)*864e5).toISOString().slice(0,10);if(Math.abs(+d.slice(0,4)-y)<=1)return {y:+d.slice(0,4),date:d,sure:true,why:'Your sheet stored the date as a number'}}
   var e=dIso(p.end_label);if(e){var ey=+e.slice(0,4),em1=+e.slice(5,7);if(ey===y||ey===y+1&&em1>2&&ys.indexOf(ey)>-1)r={y:ey,sure:true,why:'Finished '+dLab(e)};else if(ey===y+1)r.why+=', finished '+dLab(e)}
+  var ee=String(p.end_label||'').match(/\b(?:19|20)\d\d\b/);if(ee&&+ee[0]<r.y){r.y=+ee[0];r.why='Finished in '+ee[0]}
   return r}
-function eDated(){return ((E.d&&E.d.projects)||[]).filter(function(x){var l=String(x.start_label||'');return x.start_year&&l.indexOf(String(x.start_year))>-1&&!/approx/.test(l)}).sort(function(a,b){return a.num-b.num})}
-function eYearNear(num){var p=((E.d&&E.d.projects)||[]).find(function(x){return x.num===num})||{num:num},g=eYearGuess(p);return g&&g.sure?g.y:0}
+function eDated(){return ((E.d&&E.d.projects)||[]).filter(function(x){var l=String(x.start_label||'');return x.start_year&&l.indexOf(String(x.start_year))>-1&&!/approx/.test(l)&&l.trim()!==String(new Date().getFullYear())}).sort(function(a,b){return a.num-b.num})}
+/* "2026" with no date behind it was an old default. If the projects around it are older, returns the year it should be */
+function eYearSus(p,ds){var yr=new Date().getFullYear(),l=String(p.start_label||'');if(p.start_year!==yr||/unclear|confirmed/.test(l)||/\d/.test(l.replace(String(yr),'')))return 0;var g=eYearGuess(p,ds);return g&&g.y<yr?g.y:0}
 function eNoYear(p){return !p.start_year}
-function eNoYrList(d){var ds=null,yr=new Date().getFullYear();return d.projects.filter(function(p){return eNoYear(p)||p.start_year===yr&&!/\d/.test(String(p.start_label||'').replace(String(yr),''))&&eYearNear(p.num)&&eYearNear(p.num)<=yr-5}).map(function(p){ds=ds||eDated();var g=eYearGuess(p,ds);return g&&{p:p,g:g}}).filter(Boolean).sort(function(a,b){return a.p.num-b.p.num})}
-function eYearHTML(list){if(!list.length)return '';var un=list.filter(function(x){return !x.g.sure}).length;
-  return '<details class="block prj-chk" id="eYears" open><summary><b>Missing start years</b> <span class="faint">('+list.length+')</span></summary><div style="margin-top:var(--sp-4)">'
-    +'<p class="muted" style="margin-bottom:10px">Your projects are numbered in order, so the dated projects around each one show its year. You can correct any year before saving. Estimated years are saved as "approx.", and nothing else on the project changes.'+(un?' <b class="strong">'+un+(un===1?' is':' are')+' only a best guess</b>, listed first.':'')+'</p>'
-    +'<div class="row" style="margin-bottom:12px"><button class="btn btn--primary" type="button" id="yrGo">Fill '+list.length+' year'+(list.length===1?'':'s')+'</button></div>'
+function eNoYrList(d){var ds=eDated();return d.projects.filter(function(p){return eNoYear(p)||eYearSus(p,ds)}).map(function(p){var g=eYearGuess(p,ds);return g&&{p:p,g:g}}).filter(Boolean).sort(function(a,b){return a.p.num-b.p.num})}
+function eYearHTML(list){if(!list.length)return '';var un=list.filter(function(x){return !x.g.sure}).length,wr0=list.filter(function(x){return x.p.start_year}).length,all0=wr0===list.length;
+  return '<details class="block prj-chk" id="eYears" open><summary><b>'+(all0?'Wrong start years':wr0?'Missing and wrong start years':'Missing start years')+'</b> <span class="faint">('+list.length+')</span></summary><div style="margin-top:var(--sp-4)">'
+    +'<p class="muted" style="margin-bottom:10px">Your projects are numbered in order, so the dated projects around each one show its year.'+(wr0?' '+wr0+(wr0===1?' project says ':' projects say ')+new Date().getFullYear()+' but '+(wr0===1?'its':'their')+' neighbours are older.':'')+' You can correct any year before saving. Estimated years are saved as "approx.", and nothing else on the project changes.'+(un?' <b class="strong">'+un+(un===1?' is':' are')+' only a best guess</b>, listed first.':'')+'</p>'
+    +'<div class="row" style="margin-bottom:12px"><button class="btn btn--primary" type="button" id="yrGo">'+(all0?'Fix ':'Fill ')+list.length+' year'+(list.length===1?'':'s')+'</button></div>'
     +'<div class="table-wrap yr-tbl" data-tk="off"><table><thead><tr><th>#</th><th>Project</th><th>Client</th><th>Status</th><th>Year</th><th>How I know</th></tr></thead><tbody>'
-    +list.slice().sort(function(a,b){return (a.g.sure?1:0)-(b.g.sure?1:0)||a.p.num-b.p.num}).map(function(x){var p=x.p;return '<tr><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.client)+'</td><td class="muted">'+esc(sLab(p.status))+'</td><td><input class="input" type="number" min="1991" max="2099" style="width:92px" data-yr="'+p.num+'" value="'+x.g.y+'" aria-label="Year for project '+p.num+'"/></td><td class="muted">'+(x.g.sure?'':'<span class="badge badge--warn">Best guess</span> ')+esc(x.g.why)+'</td></tr>'}).join('')
+    +list.slice().sort(function(a,b){return (a.g.sure?1:0)-(b.g.sure?1:0)||a.p.num-b.p.num}).map(function(x){var p=x.p;return '<tr><td class="pnum">'+p.num+'</td><td>'+esc(p.name)+'</td><td>'+esc(p.client)+'</td><td class="muted">'+esc(sLab(p.status))+'</td><td><input class="input" type="number" min="1991" max="2099" style="width:92px" data-yr="'+p.num+'" value="'+x.g.y+'" aria-label="Year for project '+p.num+'"/></td><td class="muted">'+(x.g.sure?'':'<span class="badge badge--warn">Best guess</span> ')+(p.start_year?'Says '+p.start_year+' now. ':'')+esc(x.g.why)+'</td></tr>'}).join('')
     +'</tbody></table></div></div></details>'}
 function eYearBind(list){var go=$('#yrGo');if(!go)return;go.addEventListener('click',function(){var items=[],bad=0;
     list.forEach(function(x){var v=$('[data-yr="'+x.p.num+'"]').value.trim();if(!v)return;var y=Number(v);if(!(y>1990&&y<2100&&y%1===0)){bad++;return}
-      items.push({num:x.p.num,set:{start_year:y,start_label:x.g.date&&y===x.g.y?dLab(x.g.date):y+' (approx.)'}})});
+      items.push({num:x.p.num,set:{start_year:y,start_label:x.g.date&&y===x.g.y?dLab(x.g.date):y===new Date().getFullYear()?y+' (confirmed)':y+' (approx.)'}})});
     if(bad){toast('Check the years: '+bad+' '+(bad===1?'is':'are')+' not valid');return}if(!items.length){toast('No years to fill');return}
     go.disabled=true;eApi({op:'sync-projects',items:items}).then(function(j){var done={};(j.updated||[]).forEach(function(n){done[n]=1});var n=0;
       items.forEach(function(it){var p=E.d.projects.find(function(q){return q.num===it.num});if(p&&done[it.num]){p.start_year=it.set.start_year;p.start_label=it.set.start_label;n++}});
@@ -2099,7 +2110,7 @@ function pfLayout(m,p,isNew){
   lab('start_year','Year started');
   el.start_year.addEventListener('change',function(){if(ds.start_label.value||String(el.start_label.value).indexOf(el.start_year.value||'-')===0)return;el.start_label.value=el.start_year.value;$('.hint',F('start_label')).textContent=''});
   /* no date in the sheet: projects are numbered in order, so the ones around it give the year */
-  var gy=isNew?0:eYearNear(p.num),yh=document.createElement('button');yh.type='button';yh.className='pf-link';yh.textContent='Use '+gy+' (from nearby projects)';F('start_year').appendChild(yh);
+  var gq=isNew?null:eYearGuess(p),gy=gq&&(gq.sure||eYearSus(p))?gq.y:0,yh=document.createElement('button');yh.type='button';yh.className='pf-link';yh.textContent='Use '+gy+' (from nearby projects)';F('start_year').appendChild(yh);
   yh.addEventListener('click',function(){el.start_year.value=gy;fire(el.start_year);vis()});
 
   /* 3. money */
@@ -2333,7 +2344,7 @@ function eChecks(p,L){
   if(!has&&!(rec>0)&&adv)add('advnoamt',pLab(p.pay_status)+', but no amount');
   if(st==='cancelled'&&(rec>0||has)&&!adv)add('cancmoney',ePay(p)?'Cancelled, but an amount is saved: did you pay it?':'Cancelled, but an amount is saved: did you receive it?');
   if(/progress|progess|^new$/.test(st)&&p.start_year&&p.start_year<yr-1)add('stale','Still In progress since '+p.start_year);
-  if(p.start_year===yr&&!/\d/.test(String(p.start_label||'').replace(String(yr),''))){var ny=eYearNear(p.num);if(ny&&ny<=yr-5)add('yearodd','Year says '+yr+', but nearby projects are from '+ny)}
+  var ny=eYearSus(p);if(ny)add('yearodd','Year says '+yr+', but nearby projects are from '+ny);
   if(p.flag)add('sheet','Sheet amounts disagree: '+p.flag);
   return r;
 }
@@ -2507,6 +2518,114 @@ function eYearList(y){var it=eYearItems(y),tot={},tds=0;it.forEach(function(x){t
     :'<p class="muted">Nothing counted for this period.</p>';
   var m=modal({title:y==='old'?'Earned before 2024':'Earned in '+y,body:body,wide:true,noFocus:true});
   $$('[data-ynum]',m.el).forEach(function(r){r.addEventListener('click',function(){var n=+r.getAttribute('data-ynum'),pj=E.d.projects.find(function(q){return q.num===n});if(pj){m.close();eProjectForm(pj)}})});}
+/* ===== NEWSLETTER: email everyone or chosen people (/api/newsletter, sent through Mailjet) ===== */
+var NL={d:null,state:'idle',mode:'all',pick:{},q:'',busy:false};
+var NL_NEW={subject:'',message:'Hi {name},\n\n',btnText:'',btnUrl:'',extra:''};
+function nlDraft(){if(!NL.v)NL.v=Object.assign({},NL_NEW,rd('nl-draft')||{});return NL.v}
+function nlCall(body){
+  if(!ekey())return Promise.reject(new Error('Add your admin key first (Studio > Site connection)'));
+  return fetch('/api/newsletter'+(body?'':'?t='+Date.now()),{method:body?'POST':'GET',cache:'no-store',headers:Object.assign({Authorization:'Bearer '+ekey()},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined})
+    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'Could not reach the server. Check your connection.');return j})})}
+function nlLoad(){NL.state='loading';return nlCall().then(function(j){NL.d=j;NL.state='ready'}).catch(function(){NL.state=ekey()?'offline':'nokey'}).then(function(){if(cur.p==='news')rNews()})}
+function nlEmails(s){return (String(s||'').match(/[^\s,;<>"()]+@[^\s,;<>"()]+\.[A-Za-z]{2,}/g)||[]).map(function(x){return x.toLowerCase()})}
+/* everyone with an email: clients saved here plus client portal accounts, one entry per address. Freelancers only when chosen by hand */
+function nlPeople(){
+  var by={},off={};((NL.d&&NL.d.unsubscribed)||[]).forEach(function(e){off[e]=1});
+  function add(e,o){e=nlEmails(e)[0];if(e&&!by[e])by[e]=Object.assign({email:e,off:!!off[e]},o)}
+  S.clients.filter(function(c){return !c.sample}).sort(function(a,b){return (a.kind==='freelancer'?1:0)-(b.kind==='freelancer'?1:0)}).forEach(function(c){add(c.email,{name:c.name,company:c.company||'',status:c.status||'',fr:c.kind==='freelancer'})});
+  ((NL.d&&NL.d.portal)||[]).forEach(function(c){add(c.email,{name:c.name,company:'',status:'',fr:false})});
+  return Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return a.name.localeCompare(b.name)})}
+function nlTo(){
+  var P=nlPeople(),out=P.filter(function(p){return !p.off&&(NL.mode==='all'?!p.fr:NL.pick[p.email])});
+  if(NL.mode==='pick'){var has={},off={};P.forEach(function(p){has[p.email]=p});((NL.d&&NL.d.unsubscribed)||[]).forEach(function(e){off[e]=1});
+    nlEmails(nlDraft().extra).forEach(function(e){if(off[e]||out.some(function(p){return p.email===e}))return;out.push(has[e]||{email:e,name:''})})}
+  return out}
+function nlMsg(){var v=nlDraft();return{subject:v.subject,message:v.message,btnText:v.btnText,btnUrl:v.btnUrl,replyTo:cfg().email}}
+function nlReady(){var v=nlDraft();
+  if(!v.subject.trim())return 'Write a subject first';
+  if(!v.message.replace(/\{name\}/gi,'').replace(/^\s*(hi|hello|dear)\s*,?/i,'').trim())return 'Write your message first';
+  if(v.btnText.trim()&&!/^https?:\/\/\S+$/.test(v.btnUrl.trim()))return 'Add the full button link, starting with https://';
+  if(v.btnUrl.trim()&&!v.btnText.trim())return 'Add the words for the button';return ''}
+function rNews(){var box=$('#nlBody');if(!box)return;
+  if(NL.state==='idle'){nlLoad()}
+  if(NL.state!=='ready'&&!NL.d){box.innerHTML='<div class="banner banner--info block"><div>'+({nokey:'Paste your admin key in <b>Studio &rsaquo; Site connection</b> first.',offline:'Could not reach the newsletter service. Refresh the page in a minute.'}[NL.state]||'Loading ...')+'</div></div>';return}
+  var v=nlDraft(),D=NL.d,all=nlPeople(),H=D.history||[];
+  var noMail=S.clients.filter(function(c){return c.kind!=='freelancer'&&!c.sample&&!nlEmails(c.email).length}).length;
+  box.innerHTML=(D.ready?'':'<div class="banner block"><div><b class="strong">One step left before you can send.</b> Your domain already uses Mailjet, so this needs only its two keys. In Mailjet, open <b>Account settings &rsaquo; API key management</b> and copy the API key and secret key. In Cloudflare, open your site under <b>Workers &amp; Pages &rsaquo; Settings &rsaquo; Variables and secrets</b> and add them as <code>MAILJET_API_KEY</code> and <code>MAILJET_SECRET_KEY</code>, then redeploy. You can write and preview now.</div></div>')
+    +'<div class="nl-grid"><div class="card nl-form">'
+    +'<div class="field"><span class="label">Send to</span><div class="seg" id="nlSeg"><button type="button" data-m="all"'+(NL.mode==='all'?' class="on"':'')+'>All clients</button><button type="button" data-m="pick"'+(NL.mode==='pick'?' class="on"':'')+'>Choose people</button></div>'
+    +'<div id="nlWho"></div></div>'
+    +'<div class="field"><label class="label" for="nlSub">Subject</label><input class="input" id="nlSub" maxlength="200" value="'+esc(v.subject)+'" placeholder="What is this email about?"/></div>'
+    +'<div class="field"><label class="label" for="nlMsg">Message</label><div class="row nl-tools"><button class="btn btn--sm" type="button" data-ins="name">Client name</button><button class="btn btn--sm" type="button" data-ins="bold">Bold</button><button class="btn btn--sm" type="button" data-ins="link">Link</button><button class="btn btn--sm" type="button" data-ins="list">List</button>'+((S.projects||[]).length?'<button class="btn btn--sm" type="button" data-ins="work">Latest projects</button>':'')+'</div>'
+    +'<textarea class="input" id="nlMsg" rows="13">'+esc(v.message)+'</textarea><span class="hint">Leave an empty line between paragraphs. {name} becomes each person\'s name.</span></div>'
+    +'<div class="nl-two"><div class="field"><label class="label" for="nlBt">Button words (optional)</label><input class="input" id="nlBt" maxlength="60" value="'+esc(v.btnText)+'" placeholder="See the project"/></div><div class="field"><label class="label" for="nlBu">Button link</label><input class="input" id="nlBu" type="url" value="'+esc(v.btnUrl)+'" placeholder="https://"/></div></div>'
+    +'<div class="row nl-go"><button class="btn btn--primary" type="button" id="nlSend"></button><button class="btn" type="button" id="nlTest">Send me a test</button><button class="btn btn--ghost" type="button" id="nlClear">Start again</button></div><p class="hint" id="nlNote"></p></div>'
+    +'<div class="nl-prev"><div class="label">Preview</div><iframe id="nlPrev" title="Email preview" sandbox=""></iframe><p class="hint">From '+esc(D.from)+'. Replies come to '+esc(cfg().email)+'. Each person gets their own email and cannot see the others.</p></div></div>'
+    +'<div class="block" style="margin-top:var(--sp-6)"><div class="bh"><h3>Client emails</h3></div><div class="card"><p class="muted" style="margin-bottom:12px"><b class="strong">'+all.filter(function(p){return !p.fr}).length+'</b> clients have an email address'+(noMail?', <b class="strong">'+noMail+'</b> do not':'')+'. Your projects sheet has a Client Email column: add those in one go, or type one in on the Clients page.</p><button class="btn" type="button" id="nlXls">Add emails from Excel</button><input type="file" id="nlFile" accept=".xlsx,.xls" hidden/></div></div>'
+    +'<div class="block"><div class="bh"><h3>Sent</h3></div>'+(H.length?'<div class="table-wrap" data-tk="off"><table><thead><tr><th>Date</th><th>Subject</th><th>Sent to</th><th>Not sent</th><th></th></tr></thead><tbody>'+H.map(function(h,i){return '<tr><td class="muted">'+esc(new Date(h.created_at).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}))+'</td><td><b class="strong">'+esc(h.subject)+'</b></td><td>'+(h.sent===1?esc(h.first_to):h.sent+' people')+'</td><td>'+(h.failed||'-')+'</td><td class="r"><button class="btn btn--sm" type="button" data-again="'+i+'">Use again</button></td></tr>'}).join('')+'</tbody></table></div>':'<div class="card muted">Nothing sent yet.</div>')+'</div>';
+
+  function keep(){wr('nl-draft',v)}
+  function count(){var n=nlTo().length;$('#nlSend').textContent=NL.busy?'Sending ...':n?'Send to '+(n===1?'1 person':n+' people'):'Send';$('#nlSend').disabled=NL.busy||!n||!D.ready;$('#nlTest').disabled=NL.busy||!D.ready;
+    $('#nlNote').textContent=n>200?'Mailjet\'s free plan sends 200 emails a day. If you reach the limit, press Send again tomorrow: people who already got it are skipped.':''}
+  function who(){var w=$('#nlWho'),un=all.filter(function(p){return p.off}).length;
+    if(NL.mode==='all'){w.innerHTML='<p class="hint">Every client with an email address'+(un?'. '+un+' unsubscribed and will be skipped':'')+'. Freelancers are left out.</p>';count();return}
+    w.innerHTML='<input class="input" id="nlQ" placeholder="Search by name or email" value="'+esc(NL.q)+'"/><div class="nl-list" id="nlList"></div><label class="label" for="nlEx">Other email addresses</label><input class="input" id="nlEx" value="'+esc(v.extra)+'" placeholder="someone@example.com, another@example.com"/>';
+    function list(){var q=NL.q.toLowerCase(),L=all.filter(function(p){return !q||(p.name+' '+p.company+' '+p.email).toLowerCase().indexOf(q)>-1});
+      $('#nlList').innerHTML=L.length?L.map(function(p){return '<label class="nl-p'+(p.off?' off':'')+'"><input type="checkbox" data-e="'+esc(p.email)+'"'+(NL.pick[p.email]&&!p.off?' checked':'')+(p.off?' disabled':'')+'/><span><b class="strong">'+esc(p.name)+'</b>'+(p.fr?kTag(true):'')+'<br/><span class="faint">'+esc(p.email)+(p.off?' (unsubscribed)':'')+'</span></span></label>'}).join(''):'<p class="muted" style="padding:10px">'+(all.length?'Nobody matches.':'No client has an email address yet. Type one below, or add them from Excel.')+'</p>'}
+    list();count();
+    $('#nlQ').addEventListener('input',function(){NL.q=this.value;list()});
+    $('#nlEx').addEventListener('input',function(){v.extra=this.value;keep();count()});
+    $('#nlList').addEventListener('change',function(e){NL.pick[e.target.getAttribute('data-e')]=e.target.checked;count();prev()})}
+  function prev(){clearTimeout(NL.t);NL.t=setTimeout(function(){var f=$('#nlPrev');if(!f)return;var to=nlTo()[0],n=NL.pn=(NL.pn||0)+1;nlCall(Object.assign({op:'preview',name:to?to.name:'Client name'},nlMsg())).then(function(j){if(n===NL.pn&&$('#nlPrev'))$('#nlPrev').srcdoc=j.html}).catch(function(){})},450)}
+  who();prev();
+  $$('#nlSeg button').forEach(function(b){b.addEventListener('click',function(){NL.mode=b.getAttribute('data-m');$$('#nlSeg button').forEach(function(x){x.classList.toggle('on',x===b)});who();prev()})});
+  [['#nlSub','subject'],['#nlMsg','message'],['#nlBt','btnText'],['#nlBu','btnUrl']].forEach(function(x){$(x[0]).addEventListener('input',function(){v[x[1]]=this.value;keep();prev()})});
+  $$('[data-ins]',box).forEach(function(b){b.addEventListener('click',function(){var t=$('#nlMsg'),a=t.selectionStart,z=t.selectionEnd,sel=t.value.slice(a,z),k=b.getAttribute('data-ins'),x,s0,s1;
+    if(k==='name')x='{name}';
+    else if(k==='bold'){x='**'+(sel||'bold text')+'**';s0=2;s1=x.length-2}
+    else if(k==='link'){x='['+(sel||'link text')+'](https://)';s0=s1=x.length-1}
+    else if(k==='list')x=(a&&t.value[a-1]!=='\n'?'\n':'')+(sel||'First point\nSecond point').split('\n').map(function(l){return '- '+l}).join('\n')+'\n';
+    else x=(a&&t.value[a-1]!=='\n'?'\n\n':'')+'# Latest projects\n'+S.projects.slice(0,3).map(function(p){return '- ['+String(p.title||'').replace(/[\[\]]/g,'')+'](https://carvingdezine.com/project?id='+encodeURIComponent(p.id)+')'}).join('\n')+'\n\n';
+    t.setRangeText(x,a,z,'end');if(s0!=null){t.selectionStart=a+s0;t.selectionEnd=a+s1}t.focus();v.message=t.value;keep();prev()})});
+  $('#nlClear').addEventListener('click',function(){confirmBox('Clear this subject and message?','Clear').then(function(y){if(!y)return;NL.v=Object.assign({},NL_NEW);NL.cid='';wr('nl-draft',NL.v);rNews()})});
+  $('#nlTest').addEventListener('click',function(){var bad=nlReady();if(bad){toast(bad);return}var b=this;b.disabled=true;
+    nlCall(Object.assign({op:'send',test:true,campaign:'test-'+uid()+'-'+Date.now(),to:[{email:cfg().email,name:cfg().owner}]},nlMsg())).then(function(j){var r=j.results[0];toast(r.status==='sent'?'Test sent to '+r.email:'Not sent: '+(r.error||r.status))}).catch(function(e){toast(e.message)}).then(function(){b.disabled=false})});
+  $('#nlSend').addEventListener('click',function(){var bad=nlReady();if(bad){toast(bad);return}var to=nlTo();if(!to.length)return;
+    modal({title:'Send this email?',body:'<p class="muted" style="margin-bottom:10px"><b class="strong">'+esc(v.subject)+'</b></p><p class="muted">It goes to '+(to.length===1?'<b class="strong">'+esc((to[0].name?to[0].name+', ':'')+to[0].email)+'</b>':'<b class="strong">'+to.length+' people</b>: '+esc(to.slice(0,4).map(function(p){return p.name||p.email}).join('; '))+(to.length>4?' and '+(to.length-4)+' more':''))+'. This cannot be undone.</p>',
+      foot:[{label:'Cancel',cls:'btn--ghost',fn:function(c){c()}},{label:'Send now',cls:'btn--primary',fn:function(c){c();nlSendAll(to)}}]})});
+  $$('[data-again]',box).forEach(function(b){b.addEventListener('click',function(){var h=H[+b.getAttribute('data-again')];function use(){NL.v=Object.assign({},NL_NEW,{subject:h.subject,message:h.message});NL.cid='';wr('nl-draft',NL.v);rNews();window.scrollTo(0,0)}
+    if(v.subject.trim())confirmBox('Replace what you are writing with this older email?','Replace').then(function(y){if(y)use()});else use()})});
+  $('#nlXls').addEventListener('click',function(){$('#nlFile').click()});
+  $('#nlFile').addEventListener('change',function(){var f=this.files[0];this.value='';if(f)nlExcel(f)});
+}
+/* 50 at a time. The campaign id stays the same until everything has gone, so pressing Send again only reaches the people left */
+function nlSendAll(to){if(NL.busy)return;NL.busy=true;var M=nlMsg(),key=JSON.stringify(M);if(!NL.cid||NL.ck!==key){NL.cid='c'+Date.now()+'-'+uid();NL.ck=key}
+  var R=[],i=0;rNews();
+  function step(){if(i>=to.length)return Promise.resolve();var part=to.slice(i,i+50);i+=50;return nlCall(Object.assign({op:'send',campaign:NL.cid,to:part.map(function(p){return{email:p.email,name:p.name}})},M)).then(function(j){R=R.concat(j.results||[]);return step()})}
+  step().then(function(){return ''},function(e){return e.message}).then(function(err){NL.busy=false;
+    var ok=R.filter(function(r){return r.status==='sent'}).length,bad=R.filter(function(r){return r.status==='failed'||r.status==='unsure'}),dup=R.filter(function(r){return r.status==='already'}).length,left=to.length-R.length;
+    if(ok)log('Newsletter "'+M.subject+'" sent to '+(ok===1?'1 person':ok+' people'));
+    if(!bad.length&&!err){NL.v=Object.assign({},NL_NEW);NL.cid='';NL.pick={};wr('nl-draft',NL.v)}
+    modal({title:bad.length||err?'Some emails were not sent':'Sent',body:'<p class="muted">Sent to <b class="strong">'+(ok===1?'1 person':ok+' people')+'</b>.'+(dup?' '+dup+' already had it.':'')+(left>0?' '+left+' not tried yet.':'')+'</p>'+(err?'<p class="muted" style="margin-top:10px">'+esc(err)+'</p>':'')
+      +(bad.length?'<ul class="muted" style="margin:12px 0 0;padding-left:18px">'+bad.slice(0,20).map(function(r){return '<li>'+esc(r.email)+': '+esc(r.error)+'</li>'}).join('')+'</ul>':'')+(bad.length||err?'<p class="muted" style="margin-top:12px">Your message is still here. Press Send again to try the rest: anyone who already got it is skipped.</p>':''),
+      foot:[{label:'OK',cls:'btn--primary',fn:function(c){c()}}]});
+    nlLoad()})}
+/* Client Email column of the projects sheet -> saved on the matching client. Stays in this browser with the rest of the client details */
+function nlExcel(file){eReadXlsx(file,false,true).then(function(sheets){
+  var got=null;Object.keys(sheets).forEach(function(n){var A=sheets[n];if(got||!A||!A.length)return;for(var i=0;i<Math.min(5,A.length);i++){var h=(A[i]||[]).map(function(x){return String(x==null?'':x).trim().toLowerCase()}),c=h.indexOf('client name'),e=h.indexOf('client email');if(c>-1&&e>-1){got={rows:A.slice(i+1),c:c,e:e,s:h.indexOf('project source')};break}}});
+  if(!got)throw new Error('no sheet with "Client Name" and "Client Email" columns');
+  function nm(s){return String(s||'').replace(/([^\s@]+)@[^\s@]+\.[a-z]{2,}/gi,'$1').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+  var idx={};S.clients.forEach(function(c){[c.name,c.company?c.name+' '+c.company:''].concat(c.aka||[]).forEach(function(n){var k=nm(n);if(k)(idx[k]=idx[k]||[]).push(c)})});
+  var set=[],had=0,miss={},seen={};
+  got.rows.forEach(function(r){var e=nlEmails(r[got.e])[0];if(!e)return;var fr=got.s>-1&&/freelancer/i.test(String(r[got.s]||'')),k=nm(r[got.c]),c=(idx[k]||[]).filter(function(x){return (x.kind==='freelancer')===fr})[0];
+    if(!c){if(!fr)miss[e]=String(r[got.c]||'').trim();return}if(nlEmails(c.email).length){if(!seen[c.id])had++;seen[c.id]=1;return}if(seen[c.id])return;seen[c.id]=1;set.push([c,e])});
+  set.forEach(function(x){delete miss[x[1]]});
+  return Promise.all(set.map(function(x){return put('clients',Object.assign({},x[0],{email:x[1]}))})).then(function(){
+    var m=Object.keys(miss);if(m.length){var v=nlDraft(),ex=nlEmails(v.extra);m.forEach(function(e){if(ex.indexOf(e)<0)ex.push(e)});v.extra=ex.join(', ');wr('nl-draft',v)}
+    if(set.length)log('Added email addresses to '+set.length+' clients');rNews();
+    modal({title:'Emails from Excel',body:'<p class="muted">Added an email to <b class="strong">'+set.length+'</b> '+(set.length===1?'person':'people')+'.'+(had?' '+had+' already had one.':'')+'</p>'+(m.length?'<p class="muted" style="margin-top:10px">'+m.length+' could not be matched to a client. They are under <b class="strong">Choose people &rsaquo; Other email addresses</b>:</p><ul class="muted" style="margin:8px 0 0;padding-left:18px">'+m.map(function(e){return '<li>'+esc((miss[e]?miss[e]+': ':'')+e)+'</li>'}).join('')+'</ul>':''),foot:[{label:'OK',cls:'btn--primary',fn:function(c){c()}}]})})
+  }).catch(function(e){toast('Could not read that file: '+((e&&e.message)||'unknown problem'))})}
+
 /* ===== COMMENTS AND LIKES on project pages (/api/reactions) ===== */
 var CM={d:null,state:'idle',pending:0};
 function cmLoad(){if(!ekey()){CM.state='nokey';if(cur.p==='comments')rComments();return}CM.state='loading';
