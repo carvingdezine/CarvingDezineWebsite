@@ -474,7 +474,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
       <!-- HOME -->
       <section class="page" id="page-projects">
-        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Projects</h1><div class="row"><button class="btn btn--primary" id="prjAdd" type="button"></button><button class="btn" id="prjCsv" type="button"></button><button class="btn" id="prjRup" type="button"></button><input type="file" id="prjRupFile" accept=".xlsx,.xlsm" hidden/></div></div><p class="lead">Every project and payment in one place: this is the master copy. Click a project to edit it, record payments, or add notes. Totals on the Earnings page come from here.</p></div>
+        <div class="page-head"><span class="eyebrow">Clients</span><div class="row-end"><h1>Projects</h1><div class="row"><button class="btn btn--primary" id="prjAdd" type="button"></button><button class="btn" id="prjCsv" type="button"></button><button class="btn" id="prjSync" type="button"></button><input type="file" id="prjSyncFile" accept=".xlsx,.xlsm" hidden/><button class="btn" id="prjRup" type="button"></button><input type="file" id="prjRupFile" accept=".xlsx,.xlsm" hidden/></div></div><p class="lead">Every project and payment in one place: this is the master copy. Click a project to edit it, record payments, or add notes. Totals on the Earnings page come from here.</p></div>
         <div id="prjBody"></div>
       </section>
       <section class="page" id="page-comments">
@@ -654,7 +654,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       /* amount received: the Payment Received column when it holds an amount, else the older-sheet figure in the
          TDS Deduction column (older rows often have 0 typed in Payment Received and the real amount in TDS Deduction) */
       var made = money(g('Payment Made')); /* newer layout: what was paid out to a freelancer has its own column */
-      var rec = (recv.n != null && recv.n > 0) ? recv : (made.n != null && made.n > 0) ? made : ((tds.n != null && tds.n > 0) ? tds : (recv.n != null ? recv : tds));
+      var rec = (recv.n != null && recv.n > 0) ? recv : (made.n != null && made.n > 0) ? made : C['Payment Made'] >= 0 ? recv : ((tds.n != null && tds.n > 0) ? tds : (recv.n != null ? recv : tds));
       /* the quote and the money received can be in different currencies (quoted in USD, received in INR after
          conversion), so each keeps its own. When the received amount has no currency written:
          far larger than a dollar quote -> rupees; Indian bank/UPI/cheque/Wise payments -> rupees; PayPal-type -> dollars */
@@ -691,7 +691,8 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         source: safe(g('Project Source')), start_label: label(g('Start Date')), start_year: year, end_label: label(g('End Date')),
         mode: safe(g('Mode of Payment')), pay_status: pay, currency: cur, cost_currency: costCur, received: use ? fx.inr : rec.n, cost: cost.n,
         recv_raw: rec === made ? made.raw : recv.raw, cost_raw: cost.raw, tds_raw: tds.raw, pend_raw: pend.raw, counted: counted, flag: flag,
-        payout: payout, location: safe(g('Client Location'))
+        payout: payout, location: safe(g('Client Location')),
+        recv_known: !!rec.cur || !!use, cost_known: !!cost.cur, sheet_tds: C['Payment Made'] >= 0 && tds.n > 0 ? tds.n : null
       });
     }
     return out;
@@ -1745,13 +1746,16 @@ function eLoad(){
   }).catch(function(){E.state='offline'}).then(function(){eRedraw()});
 }
 function loadScript(src,test){return new Promise(function(res,rej){if(test())return res();var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error('could not load '+src))};document.head.appendChild(s)})}
-function eReadXlsx(file){
+function eReadXlsx(file,fmt){
   toast('Reading '+file.name+' ...');
   return loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',function(){return window.XLSX})
   .catch(function(){throw new Error('the spreadsheet reader could not be downloaded. Check your internet connection and try again')})
   .then(function(){return file.arrayBuffer()})
   .then(function(buf){
-    var wb=XLSX.read(buf,{type:'array',cellDates:true}),sheets={};
+    var wb=XLSX.read(buf,{type:'array',cellDates:true,cellNF:!!fmt}),sheets={};
+    /* fmt: a plain number in a cell formatted as $ or Rs. keeps that currency */
+    if(fmt)wb.SheetNames.forEach(function(n){var ws=wb.Sheets[n];Object.keys(ws).forEach(function(k){var c=ws[k];if(k[0]==='!'||c.t!=='n'||!c.z)return;
+      var cu=/\[\$(rs|\u20b9|inr)|"(rs\.?|\u20b9)"|\u20b9/i.test(c.z)?'Rs.':/\[\$\$|"\$"|^\$/.test(c.z)?'$':'';if(cu){c.v=cu+c.v;c.t='s';delete c.w}})});
     wb.SheetNames.forEach(function(n){sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:null,blankrows:false})});
     return CDEarn.normalize({sheets:sheets})})}
 function eImportFile(file){
@@ -1786,6 +1790,71 @@ function eRupeesFile(file){
       var bt=$('.btn--primary',bg);bt.disabled=true;
       eApi({op:'set-rupees',items:pick.map(function(x){return{num:x.p.num,usd:x.f.usd,inr:x.f.inr}})}).then(function(j){
         c();toast(j.updated.length+' projects updated');log('Real rupee amounts set on '+j.updated.length+' projects from '+file.name);E.state='idle';rProjects()}).catch(function(e){bt.disabled=false;toast(e.message)})}}]});
+  }).catch(function(e){toast('Could not read that file: '+(e&&e.message||e))})}
+/* ---- bring corrections from the sheet into the projects already here, matched by project number.
+   Project numbers, names, clients and scope are never changed, and a blank cell in the sheet changes nothing. ---- */
+var SY=[['money','Amounts received or paid'],['pay','Payment status'],['status','Project status'],['cost','Quoted price'],['tds','TDS'],['start','Start date'],['end','End date'],['mode','Mode of payment'],['source','Source']];
+function eSyncPlan(sheet){
+  var L=eLinks(E.d),by={},ch=[],skip={name:[],own:[],missing:[]},nm=function(v){return String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'')},n2=function(v){return Math.round((Number(v)||0)*100)/100};
+  E.d.projects.forEach(function(p){by[p.num]=p});
+  sheet.projects.forEach(function(q){
+    var p=by[q.num];if(!p){skip.missing.push(q);return}
+    if(nm(p.name)!==nm(q.name)){skip.name.push({p:p,q:q});return}
+    function add(k,from,to,set,why){ch.push({p:p,k:k,from:from,to:to,set:set,why:why||''})}
+    /* project status: compared by meaning, so Closed and Finished are the same */
+    var a=sLab(p.status),b=sLab(q.status);
+    if(q.status&&a!==b)add('status',a,b,{status:q.status},(a==='Done'||a==='Cancelled')&&b==='In progress'?'The website looks more up to date':'');
+    var pay=/^advanced?\s+(kept|paid)$/i.test(q.pay_status)?'Advance kept':/^(paid|pad)$/i.test(q.pay_status)?'Paid':q.pay_status;
+    a=pLab(p.pay_status);b=pLab(pay);
+    if(pay&&a!==b&&!(b==='Unpaid'&&a==='-'))add('pay',a,b,{pay_status:pay},b==='Unpaid'&&/paid|kept/i.test(a)?'The website looks more up to date':'');
+    /* money received (or paid to a freelancer), with its conversion */
+    if(q.received!=null&&!(q.orig_amount==null&&!(q.received>0)&&!(Number(p.received)>0))){
+      var cur=q.recv_known||!(Number(p.received)>0)?(q.currency||'INR'):(p.currency||'INR'),was=p.currency||'INR';
+      var show=function(x,c,o,oc){return em(x||0,c)+(o>0?' ('+em(o,oc||'USD')+')':'')};
+      var same=q.orig_amount?(p.orig_amount?n2(p.orig_amount)===n2(q.orig_amount)&&Math.abs(n2(p.received)-n2(q.received))<1:false)
+        :p.orig_amount&&cur!=='INR'?n2(p.orig_amount)===n2(q.received):n2(p.received)===n2(q.received)&&(cur===was||!(q.received>0));
+      if(!same){
+        if(eHasPay(p,L))skip.own.push(p);
+        else{var avg=q.start_year?usdRate(q.start_year):0,w='';
+          if(!(q.received>0))w='The sheet says nothing was received';
+          else if(q.orig_amount&&avg&&(q.fx_rate<avg*0.75||q.fx_rate>avg*1.2))w='\u20b9'+q.fx_rate+' per dollar; the usual rate then was about \u20b9'+avg;
+          else if(p.orig_amount&&!q.orig_amount&&cur!=='INR')w='This would remove the rupee amount';
+          add('money',show(p.received,was,p.orig_amount,p.orig_currency),show(q.received,cur,q.orig_amount,q.orig_currency),
+            {received:n2(q.received),currency:cur,orig_amount:q.orig_amount||null,orig_currency:q.orig_amount?q.orig_currency:null,fx_rate:q.orig_amount?q.fx_rate:null},w)}}}
+    if(q.cost>0){var qc=eQCur(p),cc=q.cost_known||!(Number(p.cost)>0)?(q.cost_currency||'INR'):qc;
+      if(n2(p.cost)!==n2(q.cost)||cc!==qc)add('cost',Number(p.cost)>0?em(p.cost,qc):'blank',em(q.cost,cc),{cost:n2(q.cost),cost_currency:cc})}
+    if(q.sheet_tds&&!eHasPay(p,L)&&n2(q.sheet_tds)!==n2(p.tds))add('tds',Number(p.tds)>0?em(p.tds,'INR'):'blank',em(q.sheet_tds,'INR'),{tds:n2(q.sheet_tds)},q.currency!=='INR'||q.orig_amount||!(q.received>0)||q.sheet_tds>q.received*0.3?'Does not look like TDS':'');
+    var unclear=/unclear/.test(q.start_label);
+    if(q.start_year&&(q.start_year!==p.start_year||!unclear&&nm(q.start_label)!==nm(p.start_label))){var sl=unclear?String(q.start_year):q.start_label;
+      add('start',p.start_label||(p.start_year?String(p.start_year):'blank'),sl,{start_label:sl,start_year:q.start_year})}
+    if(q.end_label&&!/unclear/.test(q.end_label)&&nm(q.end_label)!==nm(p.end_label))add('end',p.end_label||'blank',q.end_label,{end_label:q.end_label});
+    if(q.mode&&nm(q.mode)!==nm(p.mode))add('mode',p.mode||'blank',q.mode,{mode:q.mode});
+    var src=function(v){return nm(v).replace(/s$/,'')};
+    if(q.source&&(src(q.source)!==src(p.source)||q.payout!==ePay(p)))add('source',(p.source||'blank')+(q.payout!==ePay(p)?ePay(p)?' (money out)':' (money in)':''),q.source+(q.payout!==ePay(p)?q.payout?' (money out)':' (money in)':''),{source:q.source,payout:q.payout});
+  });
+  return{ch:ch,skip:skip}}
+function eSyncFile(file){
+  eReadXlsx(file,true).then(function(sheet){
+    var pl=eSyncPlan(sheet),ch=pl.ch,sk=pl.skip;
+    if(!ch.length){toast('Nothing to update: the website already matches that file');return}
+    var list=function(a){return a.map(function(x){return (x.p||x).num}).join(', ')};
+    var body='<p>Tick what the website should take from your sheet. Project numbers, names, clients and scope never change, and blank cells in the sheet are ignored. Rows with a warning start unticked.</p>'
+      +SY.map(function(g){var a=ch.map(function(c,i){return{c:c,i:i}}).filter(function(x){return x.c.k===g[0]}).sort(function(x,y){return (y.c.why?1:0)-(x.c.why?1:0)||y.c.p.num-x.c.p.num});if(!a.length)return '';
+        return '<details class="block" style="margin:14px 0 0"'+(g[0]==='money'?' open':'')+'><summary><label style="display:inline-flex;gap:8px;align-items:center"><input type="checkbox" data-syall="'+g[0]+'" aria-label="All: '+g[1]+'"/><b>'+g[1]+'</b></label> <span class="faint" data-syn="'+g[0]+'"></span></summary>'
+          +'<div class="table-wrap" data-tk="off" style="max-height:300px;margin-top:10px"><table><thead><tr><th></th><th>#</th><th>Project</th><th>Website now</th><th>From the sheet</th></tr></thead><tbody>'
+          +a.map(function(x){var c=x.c;return '<tr><td><input type="checkbox" data-sy="'+x.i+'" data-syk="'+c.k+'"'+(c.why?'':' checked')+' aria-label="Update '+esc(c.p.name)+'"/></td><td class="pnum">'+c.p.num+'</td><td>'+esc(c.p.name)+(c.why?'<div class="faint" style="font-size:var(--fs-xs)">'+esc(c.why)+'</div>':'')+'</td><td class="muted">'+esc(c.from)+'</td><td class="strong">'+esc(c.to)+'</td></tr>'}).join('')+'</tbody></table></div></details>'}).join('')
+      +(sk.own.length?'<p class="muted" style="margin-top:14px"><b>Amounts left alone</b> because you added payments to these projects: '+list(sk.own)+'</p>':'')
+      +(sk.name.length?'<p class="muted" style="margin-top:14px"><b>Skipped</b> because the project name is different: '+sk.name.map(function(x){return x.p.num+' ('+esc(x.p.name)+' here, '+esc(x.q.name)+' in the sheet)'}).join(', ')+'</p>':'')
+      +(sk.missing.length?'<p class="muted" style="margin-top:14px"><b>In the sheet but not on the website:</b> '+sk.missing.map(function(q){return q.num+' '+esc(q.name)}).join(', ')+'. Add these with Add project.</p>':'');
+    var m=modal({title:'Update from '+file.name,body:body,wide:true,noFocus:true,foot:[{label:'Cancel',cls:'btn--ghost',fn:function(c){c()}},{label:'Update',cls:'btn--primary',fn:function(c,bg){
+      var by={},n=0;$$('[data-sy]',bg).forEach(function(i){if(!i.checked)return;var x=ch[+i.getAttribute('data-sy')];n++;by[x.p.num]=Object.assign(by[x.p.num]||{},x.set)});
+      var items=Object.keys(by).map(function(k){return{num:+k,set:by[k]}});if(!items.length){toast('Nothing ticked');return}
+      var bt=$('.mf .btn--primary',bg);bt.disabled=true;bt.textContent='Updating ...';
+      eApi({op:'sync-projects',items:items}).then(function(j){c();toast(j.updated.length+' projects updated');log(n+' corrections on '+j.updated.length+' projects from '+file.name);E.state='idle';rProjects()})
+        .catch(function(e){bt.disabled=false;paint();toast(e.message)})}}]});
+    function paint(){var t=0;SY.forEach(function(g){var a=$$('[data-syk="'+g[0]+'"]',m.el),on=a.filter(function(i){return i.checked}).length;t+=on;if(!a.length)return;var h=$('[data-syall="'+g[0]+'"]',m.el);h.checked=on===a.length;h.indeterminate=on>0&&on<a.length;$('[data-syn="'+g[0]+'"]',m.el).textContent=on+' of '+a.length+' ticked'});
+      $('.mf .btn--primary',m.el).textContent=t?'Make '+t+' change'+(t===1?'':'s'):'Nothing ticked'}
+    m.el.addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-syall');if(k)$$('[data-syk="'+k+'"]',m.el).forEach(function(i){i.checked=e.target.checked});paint()});paint();
   }).catch(function(e){toast('Could not read that file: '+(e&&e.message||e))})}
 function eSave(){
   var p=E.prev;if(!p)return;if(!ekey()){toast('Add your admin key first (Studio > Site connection)');return}
@@ -2325,7 +2394,7 @@ function rProjects(){var box=$('#prjBody');if(!box)return;
   eBindChecks();eCurFixBind(CF);fxBind();
   var sc=$('#prjBody [data-showchk]');if(sc)sc.addEventListener('click',function(e){e.preventDefault();EA.openChk=true;var dt=$('#prjBody .prj-chk');if(dt){dt.open=true;dt.scrollIntoView({behavior:'smooth'})}});
   var dt=$('#prjBody .prj-chk');if(dt)dt.addEventListener('toggle',function(){EA.openChk=dt.open});
-  $('#prjAdd').innerHTML=ic('plus')+'Add project';$('#prjCsv').innerHTML=ic('download')+'Download for Excel';$('#prjRup').innerHTML=ic('upload')+'Rupee amounts from Excel';
+  $('#prjAdd').innerHTML=ic('plus')+'Add project';$('#prjCsv').innerHTML=ic('download')+'Download for Excel';$('#prjRup').innerHTML=ic('upload')+'Rupee amounts from Excel';$('#prjSync').innerHTML=ic('upload')+'Update from Excel';
   eRenderAll();
 }
 /* Excel-friendly download (CSV opens in Excel): projects, and payments with their project */
@@ -2440,6 +2509,7 @@ function rEarn(){
   var gc=$('#earnBody [data-gochk]');if(gc)gc.addEventListener('click',function(){EA.chk=true;EA.pg=1});
 }
 function bindProjects(){var a=$('#prjAdd');if(a)a.addEventListener('click',function(){eProjectForm({})});var c=$('#prjCsv');if(c)c.addEventListener('click',eExport);
+  var sy=$('#prjSync'),sf=$('#prjSyncFile');if(sy){sy.addEventListener('click',function(){if(!E.d||!E.d.projects.length){toast('Your projects are still loading');return}sf.click()});sf.addEventListener('change',function(){var f=sf.files&&sf.files[0];if(f)eSyncFile(f);sf.value=''})}
   var r=$('#prjRup'),rf=$('#prjRupFile');if(r){r.addEventListener('click',function(){if(!E.d||!E.d.projects.length){toast('Your projects are still loading');return}rf.click()});rf.addEventListener('change',function(){var f=rf.files&&rf.files[0];if(f)eRupeesFile(f);rf.value=''})}}
 function bindEarn(){
   $('#earnImport').addEventListener('click',function(){$('#earnFile').click()});

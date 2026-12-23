@@ -7,6 +7,7 @@
 //   POST  { projects, payments, meta }  -> replaces everything with the new import
 //   PATCH { op: 'save-project',   project: {...} }   -> add (no num) or update one project, returns it
 //   PATCH { op: 'set-rupees', items: [{num, usd, inr}] } -> real rupees for dollar projects, from the sheet
+//   PATCH { op: 'sync-projects', items: [{num, set: {...}}] } -> corrections from the sheet; only the fields in set, never name or number
 //   PATCH { op: 'delete-project', num }               -> deletes the project and its payments
 //   PATCH { op: 'save-payment',   payment: {...} }   -> add (no id) or update one dated payment, returns it
 //   PATCH { op: 'delete-payment', id }                -> deletes one payment
@@ -157,6 +158,49 @@ async function editOne(sql, body) {
       WHERE p.num = x.num AND p.orig_amount IS NULL AND abs(p.received - x.usd) < 0.01
         AND NOT EXISTS (SELECT 1 FROM earn_payments y WHERE y.project_num = p.num AND y.src = 'manual')
       RETURNING p.num`;
+    return json({ ok: true, updated: rows.map((r) => r.num) });
+  }
+  if (op === 'sync-projects') {
+    // corrections picked in the "Update from Excel" preview. Only fields that were sent change; the number, name, client and
+    // scope never do. Amounts are left alone on projects that have payments added in the admin.
+    const text = { status: 40, pay_status: 60, start_label: 40, end_label: 40, mode: 80, source: 80 };
+    const items = (Array.isArray(body.items) ? body.items : []).slice(0, 5000).map((x) => {
+      const from = (x && x.set) || {}, set = {};
+      Object.keys(text).forEach((k) => { if (k in from && str(from[k])) set[k] = str(from[k], text[k]); });
+      const year = int(from.start_year);
+      if (year > 1990 && year < 2100) set.start_year = year;
+      if (num(from.cost) != null) { set.cost = num(from.cost); if (CURRENCIES.indexOf(from.cost_currency) > -1) set.cost_currency = from.cost_currency; }
+      if (num(from.tds) != null) set.tds = num(from.tds);
+      if (typeof from.payout === 'boolean') set.payout = from.payout;
+      if (num(from.received) != null && CURRENCIES.indexOf(from.currency) > -1) {
+        const fx = cleanFx(Object.assign({}, from, { orig_amount: from.orig_amount == null ? null : from.orig_amount }));
+        Object.assign(set, { received: num(from.received), currency: from.currency, orig_amount: fx.amount, orig_currency: fx.currency, fx_rate: fx.amount ? fx.rate : null });
+      }
+      return { num: int(x && x.num), set };
+    }).filter((x) => x.num != null && Object.keys(x.set).length);
+    if (!items.length) return json({ error: 'Nothing to update.' }, 400);
+    const I = JSON.stringify(items);
+    const [rows] = await sql.transaction([
+      sql`
+      UPDATE earn_projects p SET
+        status = COALESCE(x.s->>'status', p.status), pay_status = COALESCE(x.s->>'pay_status', p.pay_status),
+        start_label = COALESCE(x.s->>'start_label', p.start_label), start_year = COALESCE((x.s->>'start_year')::integer, p.start_year),
+        end_label = COALESCE(x.s->>'end_label', p.end_label), mode = COALESCE(x.s->>'mode', p.mode), source = COALESCE(x.s->>'source', p.source),
+        payout = COALESCE((x.s->>'payout')::boolean, p.payout), tds = COALESCE((x.s->>'tds')::numeric, p.tds),
+        cost = COALESCE((x.s->>'cost')::numeric, p.cost), cost_raw = COALESCE(x.s->>'cost', p.cost_raw), cost_currency = COALESCE(x.s->>'cost_currency', p.cost_currency),
+        received = CASE WHEN x.money THEN (x.s->>'received')::numeric ELSE p.received END,
+        recv_raw = CASE WHEN x.money THEN x.s->>'received' ELSE p.recv_raw END,
+        currency = CASE WHEN x.money THEN x.s->>'currency' ELSE p.currency END,
+        orig_amount = CASE WHEN x.money THEN (x.s->>'orig_amount')::numeric ELSE p.orig_amount END,
+        orig_currency = CASE WHEN x.money THEN x.s->>'orig_currency' ELSE p.orig_currency END,
+        fx_rate = CASE WHEN x.money THEN (x.s->>'fx_rate')::numeric ELSE p.fx_rate END,
+        flag = CASE WHEN x.money THEN '' ELSE p.flag END
+      FROM (SELECT (i->>'num')::integer AS num, i->'set' AS s,
+              (i->'set'->>'received') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM earn_payments y WHERE y.project_num = (i->>'num')::integer AND y.src = 'manual') AS money
+            FROM jsonb_array_elements(${I}::jsonb) AS i) x
+      WHERE p.num = x.num RETURNING p.num`,
+      sql`UPDATE earn_payments y SET payout = p.payout FROM earn_projects p WHERE y.project_num = p.num AND y.payout <> p.payout`,
+    ]);
     return json({ ok: true, updated: rows.map((r) => r.num) });
   }
   if (op === 'delete-project') {
